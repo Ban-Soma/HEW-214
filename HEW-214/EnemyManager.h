@@ -58,7 +58,10 @@ public:
 
 	//ï`âÊ
 	void DrawEnemyManager();
-
+	void DrawShadow(
+		const DirectX::XMFLOAT4X4& lightView,
+		const DirectX::XMFLOAT4X4& lightProjection
+	);
 	//èIóπ
 	void UnInitEnemyManager();
 

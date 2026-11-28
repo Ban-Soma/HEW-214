@@ -19,6 +19,11 @@ public:
 
     void SetThreshold(float threshold) { m_threshold = threshold; }
     void SetStrength(float strength) { m_strength = strength; }
+    void SetToneMapping(bool enabled) { m_toneMapping = enabled; }
+    void SetExposure(float exposure) { if (exposure > 0.0f) m_exposure = exposure; }
+    ID3D11Texture2D* GetSceneTexture();
+    ID3D11RenderTargetView* GetSceneRTV();
+
 
 private:
     struct Target
@@ -33,6 +38,10 @@ private:
         float strength;
         float invWidth;
         float invHeight;
+        float exposure;
+        float toneMapEnabled;
+        float padding0;
+        float padding1;
     };
 
     bool CreateTarget(Target& t, UINT width, UINT height);
@@ -40,8 +49,8 @@ private:
     void ReleaseTargets();
     void ReleaseShaders();
     void DrawPass(ID3D11PixelShader* shader, ID3D11RenderTargetView* dst,
-        ID3D11ShaderResourceView* input0, ID3D11ShaderResourceView* input1,
-        UINT width, UINT height, const Parameters& parameters);
+                  ID3D11ShaderResourceView* input0, ID3D11ShaderResourceView* input1,
+                  UINT width, UINT height, const Parameters& parameters);
 
     UINT m_width = 0;
     UINT m_height = 0;
@@ -49,6 +58,8 @@ private:
     UINT m_halfHeight = 0;
     float m_threshold = 0.85f;
     float m_strength = 0.85f;
+    float m_exposure = 0.85f;
+    bool m_toneMapping = false;
     bool m_begun = false;
     ID3D11BlendState* m_savedBlend = nullptr;
     ID3D11DepthStencilState* m_savedDepth = nullptr;

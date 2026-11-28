@@ -60,6 +60,10 @@ public:
 	void Update();
 	//描画処理
 	void Draw();
+	void DrawShadow(
+		const DirectX::XMFLOAT4X4& lightView,
+		const DirectX::XMFLOAT4X4& lightProjection
+	);
 	//矢印の描画
 	void DrawArrow();
 	//プレイヤーと敵が重なった時の処理

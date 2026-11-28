@@ -114,9 +114,9 @@ void Enemy::UpdateDead()
 	const float rotate = DirectX::XM_2PI * 5.0f;
 	m_rotation.y +=rotate*dt;
 	
-	m_pos.y -= 3.6f * m_DeadTimer * dt;
+	m_pos.y -= 30.0f * m_DeadTimer * dt;
 
-	if (m_DeadTimer >= 1.0f)
+	if (m_DeadTimer >= 0.5f)
 	{
 		SetState(DEADEND);
 	}
@@ -174,6 +174,56 @@ void Enemy::Draw()
 		SetDepthTest(DEPTH_ENABLE);
 	}
 }
+
+void Enemy::DrawShadow(
+	const DirectX::XMFLOAT4X4& lightView,
+	const DirectX::XMFLOAT4X4& lightProjection)
+{
+	if (m_pModel == nullptr || !IsActive())
+		return;
+
+	using namespace DirectX;
+
+	XMMATRIX T = XMMatrixTranslation(
+		m_pos.x, m_pos.y, m_pos.z);
+
+	XMMATRIX Rx = XMMatrixRotationX(m_rotation.x);
+	XMMATRIX Ry = XMMatrixRotationY(m_rotation.y);
+	XMMATRIX Rz = XMMatrixRotationZ(m_rotation.z);
+
+	XMMATRIX S = XMMatrixScaling(
+		m_scale.x, m_scale.y, m_scale.z);
+
+	XMMATRIX world = S * (Rx * Ry * Rz) * T;
+
+	XMFLOAT4X4 fWorld;
+	XMFLOAT4X4 fView;
+	XMFLOAT4X4 fProjection;
+
+	XMStoreFloat4x4(
+		&fWorld,
+		XMMatrixTranspose(world));
+
+	XMStoreFloat4x4(
+		&fView,
+		XMMatrixTranspose(
+			XMLoadFloat4x4(&lightView)));
+
+	XMStoreFloat4x4(
+		&fProjection,
+		XMMatrixTranspose(
+			XMLoadFloat4x4(&lightProjection)));
+
+	ShaderList::SetWorld(fWorld);
+	ShaderList::SetView(fView);
+	ShaderList::SetProjection(fProjection);
+
+	m_pModel->SetVertexShader(
+		ShaderList::GetVS(ShaderList::VS_WORLD));
+
+	m_pModel->DrawShadow();
+}
+
 
 void Enemy::SetPlayerPos(Player* pPlayer)
 {

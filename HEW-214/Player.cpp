@@ -185,6 +185,63 @@ void Player::Draw()
 	if (m_showArrow) DrawArrow();
 }
 
+void Player::DrawShadow(
+	const DirectX::XMFLOAT4X4& lightView,
+	const DirectX::XMFLOAT4X4& lightProjection)
+{
+	if (m_pModel == nullptr) return;
+
+	using namespace DirectX;
+
+	// 通常描画と同じワールド行列
+	XMMATRIX T = XMMatrixTranslation(
+		m_pos.x, m_pos.y, m_pos.z);
+
+	XMMATRIX Rx = XMMatrixRotationX(m_rotation.x);
+	XMMATRIX Ry = XMMatrixRotationY(m_rotation.y);
+	XMMATRIX Rz = XMMatrixRotationZ(m_rotation.z);
+
+	XMMATRIX R = Rx * Ry * Rz;
+
+	XMMATRIX S = XMMatrixScaling(
+		m_scale.x, m_scale.y, m_scale.z);
+
+	XMMATRIX world = S * R * T;
+
+	XMFLOAT4X4 fWorld;
+	XMStoreFloat4x4(
+		&fWorld,
+		XMMatrixTranspose(world)
+	);
+
+	// ShadowMapから取得するView/Projectionは
+	// 転置前なので、既存のVS_WORLDに合わせて転置
+	XMFLOAT4X4 fLightView;
+	XMFLOAT4X4 fLightProjection;
+
+	XMStoreFloat4x4(
+		&fLightView,
+		XMMatrixTranspose(XMLoadFloat4x4(&lightView))
+	);
+
+	XMStoreFloat4x4(
+		&fLightProjection,
+		XMMatrixTranspose(XMLoadFloat4x4(&lightProjection))
+	);
+
+	ShaderList::SetWorld(fWorld);
+	ShaderList::SetView(fLightView);
+	ShaderList::SetProjection(fLightProjection);
+
+	// 既存のVS_WORLDを使用
+	m_pModel->SetVertexShader(
+		ShaderList::GetVS(ShaderList::VS_WORLD)
+	);
+
+	// モデルだけ深度描画
+	m_pModel->DrawShadow();
+}
+
 void Player::DrawArrow()
 {
 	//プレイヤーの足元の高さ
@@ -286,6 +343,15 @@ void Player::UpdateIdle()
 		{
 			SetState(State::MOVE);
 		}
+	}
+	else if (IsKeyTrigger('F'))
+	{
+		m_dashDirX = 0.0f;
+		m_dashDirZ = 0.0f;
+		m_dashRemaining = m_dashDistance;
+		m_pEnergy->ConsumeDash();
+		m_trajectory->AddPoint(m_pos);
+		SetState(State::DASH);
 	}
 }
 

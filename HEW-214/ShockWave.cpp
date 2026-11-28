@@ -9,7 +9,7 @@
 Shockwave::Shockwave()
     : m_Pos{ 0.0f, 0.2f, 0.0f }
     , m_Timer(0.0f)
-    , m_Duration(0.20f)
+    , m_Duration(0.05f)
     , m_MaxRadius(3.0f)
     , m_Active(false)
 {
@@ -65,7 +65,7 @@ void Shockwave::Draw()
         Geometory::AddLine(
             { x0, y, z0, },
             { x1, y, z1,},
-            { 0.3f, 0.9f, 1.0f, alpha }
+            { 0.5f, 0.9f, 1.0f, alpha }
         );
     }
 }
@@ -89,5 +89,10 @@ float Shockwave::GetProgress() const
 {
     if (m_Duration <= 0.0f)return 1.0f;
     return (std::min)(m_Timer/m_Duration,1.0f);
+}
+
+float Shockwave::GetElapsedTime() const
+{
+    return m_Timer;
 }
 

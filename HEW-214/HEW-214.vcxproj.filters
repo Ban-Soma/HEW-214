@@ -5,10 +5,6 @@
       <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
       <Extensions>cpp;c;cc;cxx;c++;cppm;ixx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
     </Filter>
-    <Filter Include="ヘッダー ファイル">
-      <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
-      <Extensions>h;hh;hpp;hxx;h++;hm;inl;inc;ipp;xsd</Extensions>
-    </Filter>
     <Filter Include="リソース ファイル">
       <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
       <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
@@ -19,26 +15,11 @@
     <Filter Include="ソース ファイル\Application">
       <UniqueIdentifier>{d673194b-5c9e-4080-b67b-7f46a1565ba8}</UniqueIdentifier>
     </Filter>
-    <Filter Include="ヘッダー ファイル\System">
-      <UniqueIdentifier>{5858150b-de72-4b6e-8ecf-8f81d5d8b4f6}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="ヘッダー ファイル\Application">
-      <UniqueIdentifier>{5c1a610b-1606-4f4a-817c-d5b1c7d94851}</UniqueIdentifier>
-    </Filter>
     <Filter Include="ソース ファイル\Work">
       <UniqueIdentifier>{d40b6216-14f8-474d-bd1d-053eaf07e0c5}</UniqueIdentifier>
     </Filter>
-    <Filter Include="ヘッダー ファイル\System\DirectX">
-      <UniqueIdentifier>{f3668724-0776-4a81-bfe4-460b3b211f3f}</UniqueIdentifier>
-    </Filter>
     <Filter Include="ソース ファイル\System\DirectX">
       <UniqueIdentifier>{36a071c1-5faa-4aab-876a-ec9bef09e703}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="ヘッダー ファイル\Work">
-      <UniqueIdentifier>{72926dfd-90f2-4223-9985-9b2a56d14240}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="ヘッダー ファイル\Camera">
-      <UniqueIdentifier>{6f2aea74-53b5-478e-8b49-1574a9e50eea}</UniqueIdentifier>
     </Filter>
     <Filter Include="ソース ファイル\Camera">
       <UniqueIdentifier>{46d4515a-f874-48d2-a565-3b18792ef8c6}</UniqueIdentifier>
@@ -49,20 +30,8 @@
     <Filter Include="ソース ファイル\Player">
       <UniqueIdentifier>{4f534dfc-3aff-40c9-b87a-cdd0b4340b11}</UniqueIdentifier>
     </Filter>
-    <Filter Include="ヘッダー ファイル\Player">
-      <UniqueIdentifier>{8181011c-274e-4806-ad02-bf4a1dfd1c8d}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="ヘッダー ファイル\Enemy">
-      <UniqueIdentifier>{a8d60cba-edcf-4823-abcc-26770cc3f4ae}</UniqueIdentifier>
-    </Filter>
     <Filter Include="ソース ファイル\Font">
       <UniqueIdentifier>{4282ced6-3c0f-46e7-8242-6f5f47dcf330}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="ヘッダー ファイル\Font">
-      <UniqueIdentifier>{4c343b23-eed4-49d6-a500-40a81010a03f}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="ヘッダー ファイル\Shockwave">
-      <UniqueIdentifier>{d7d03566-e244-4644-9c60-5cddcba5457d}</UniqueIdentifier>
     </Filter>
     <Filter Include="ソース ファイル\Shockwave">
       <UniqueIdentifier>{ab99023e-c9a6-49df-820b-bb37b4af63cf}</UniqueIdentifier>
@@ -70,8 +39,57 @@
     <Filter Include="ソース ファイル\Bloom">
       <UniqueIdentifier>{f26df82d-3884-456d-a129-fc5f1dcaff24}</UniqueIdentifier>
     </Filter>
+    <Filter Include="ソース ファイル\Lightning">
+      <UniqueIdentifier>{a2cd5d39-7979-4517-b7a6-36d6f9d6ea26}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ソース ファイル\Particle">
+      <UniqueIdentifier>{4456cdf8-7958-4b80-9cd7-0dfde1f41d40}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ヘッダー ファイル">
+      <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
+      <Extensions>h;hh;hpp;hxx;h++;hm;inl;inc;ipp;xsd</Extensions>
+    </Filter>
+    <Filter Include="ヘッダー ファイル\System">
+      <UniqueIdentifier>{5858150b-de72-4b6e-8ecf-8f81d5d8b4f6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ヘッダー ファイル\System\DirectX">
+      <UniqueIdentifier>{f3668724-0776-4a81-bfe4-460b3b211f3f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ヘッダー ファイル\Application">
+      <UniqueIdentifier>{5c1a610b-1606-4f4a-817c-d5b1c7d94851}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ヘッダー ファイル\Work">
+      <UniqueIdentifier>{72926dfd-90f2-4223-9985-9b2a56d14240}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ヘッダー ファイル\Camera">
+      <UniqueIdentifier>{6f2aea74-53b5-478e-8b49-1574a9e50eea}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ヘッダー ファイル\Player">
+      <UniqueIdentifier>{8181011c-274e-4806-ad02-bf4a1dfd1c8d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ヘッダー ファイル\Enemy">
+      <UniqueIdentifier>{a8d60cba-edcf-4823-abcc-26770cc3f4ae}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ヘッダー ファイル\Font">
+      <UniqueIdentifier>{4c343b23-eed4-49d6-a500-40a81010a03f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ヘッダー ファイル\Shockwave">
+      <UniqueIdentifier>{d7d03566-e244-4644-9c60-5cddcba5457d}</UniqueIdentifier>
+    </Filter>
     <Filter Include="ヘッダー ファイル\Bloom">
       <UniqueIdentifier>{55141dee-8075-4ca4-ba1a-e29081c5e74a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ヘッダー ファイル\Lightning">
+      <UniqueIdentifier>{51978380-1001-416f-9b35-67f94866454e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ヘッダー ファイル\Particle">
+      <UniqueIdentifier>{0be4fb0f-12a6-46e7-a2d2-7c752ef33e08}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ソース ファイル\Floor">
+      <UniqueIdentifier>{a5317a09-7c73-40ea-9066-f46ec67f6d5e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ヘッダー ファイル\Floor">
+      <UniqueIdentifier>{9d0f30d2-ecd2-49d8-b10c-7c98e26f81af}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -231,11 +249,53 @@
     <ClCompile Include="ShockWaveManager.cpp">
       <Filter>ソース ファイル\Shockwave</Filter>
     </ClCompile>
-    <ClCompile Include="ShockwaveRenderer.cpp">
-      <Filter>ソース ファイル\Player</Filter>
-    </ClCompile>
     <ClCompile Include="BllomEffect.cpp">
       <Filter>ソース ファイル\Bloom</Filter>
+    </ClCompile>
+    <ClCompile Include="ShockwaveRenderer.cpp">
+      <Filter>ソース ファイル\Shockwave</Filter>
+    </ClCompile>
+    <ClCompile Include="LightningArc.cpp">
+      <Filter>ソース ファイル\Lightning</Filter>
+    </ClCompile>
+    <ClCompile Include="LightningRenderer.cpp">
+      <Filter>ソース ファイル\Lightning</Filter>
+    </ClCompile>
+    <ClCompile Include="ElectricEffectManager.cpp">
+      <Filter>ソース ファイル\Lightning</Filter>
+    </ClCompile>
+    <ClCompile Include="DustParticle.cpp">
+      <Filter>ソース ファイル\Particle</Filter>
+    </ClCompile>
+    <ClCompile Include="SparkParticle.cpp">
+      <Filter>ソース ファイル\Particle</Filter>
+    </ClCompile>
+    <ClCompile Include="ImpactParticleManager.cpp">
+      <Filter>ソース ファイル\Particle</Filter>
+    </ClCompile>
+    <ClCompile Include="ImpactParticleRenderer.cpp">
+      <Filter>ソース ファイル\Particle</Filter>
+    </ClCompile>
+    <ClCompile Include="GroundDistortionEffect.cpp">
+      <Filter>ソース ファイル\Shockwave</Filter>
+    </ClCompile>
+    <ClCompile Include="FloorRenderer.cpp">
+      <Filter>ソース ファイル\Floor</Filter>
+    </ClCompile>
+    <ClCompile Include="ElectricLightManager.cpp">
+      <Filter>ソース ファイル\System</Filter>
+    </ClCompile>
+    <ClCompile Include="SceneLightManager.cpp">
+      <Filter>ソース ファイル\Lightning</Filter>
+    </ClCompile>
+    <ClCompile Include="RoomReflectionProbe.cpp">
+      <Filter>ソース ファイル\Lightning</Filter>
+    </ClCompile>
+    <ClCompile Include="SpotShadowMap.cpp">
+      <Filter>ソース ファイル\Lightning</Filter>
+    </ClCompile>
+    <ClCompile Include="SceneShadowManager.cpp">
+      <Filter>ソース ファイル\Lightning</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -413,5 +473,52 @@
     <ClInclude Include="BloomEffect.h">
       <Filter>ヘッダー ファイル\Bloom</Filter>
     </ClInclude>
+    <ClInclude Include="LightningArc.h">
+      <Filter>ヘッダー ファイル\Lightning</Filter>
+    </ClInclude>
+    <ClInclude Include="LightningRenderer.h">
+      <Filter>ヘッダー ファイル\Lightning</Filter>
+    </ClInclude>
+    <ClInclude Include="ElectricEffectManager.h">
+      <Filter>ヘッダー ファイル\Lightning</Filter>
+    </ClInclude>
+    <ClInclude Include="DustParticle.h">
+      <Filter>ヘッダー ファイル\Particle</Filter>
+    </ClInclude>
+    <ClInclude Include="SparkParticle.h">
+      <Filter>ヘッダー ファイル\Particle</Filter>
+    </ClInclude>
+    <ClInclude Include="ImpactParticleManager.h">
+      <Filter>ヘッダー ファイル\Particle</Filter>
+    </ClInclude>
+    <ClInclude Include="ImpactParticleRenderer.h">
+      <Filter>ヘッダー ファイル\Particle</Filter>
+    </ClInclude>
+    <ClInclude Include="GroundDistortionEffect.h">
+      <Filter>ヘッダー ファイル\Shockwave</Filter>
+    </ClInclude>
+    <ClInclude Include="FloorRenderer.h">
+      <Filter>ヘッダー ファイル\Floor</Filter>
+    </ClInclude>
+    <ClInclude Include="ElectricLightManager.h">
+      <Filter>ヘッダー ファイル\System</Filter>
+    </ClInclude>
+    <ClInclude Include="SceneLightManager.h">
+      <Filter>ヘッダー ファイル\Lightning</Filter>
+    </ClInclude>
+    <ClInclude Include="RoomReflectionProbe.h">
+      <Filter>ヘッダー ファイル\Lightning</Filter>
+    </ClInclude>
+    <ClInclude Include="SpotShadowMap.h">
+      <Filter>ヘッダー ファイル\Lightning</Filter>
+    </ClInclude>
+    <ClInclude Include="SceneShadowManager.h">
+      <Filter>ヘッダー ファイル\Lightning</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <FxCompile Include="ShockwavePS.hlsl">
+      <Filter>ヘッダー ファイル\Shockwave</Filter>
+    </FxCompile>
   </ItemGroup>
 </Project>

@@ -1,7 +1,7 @@
 
 #include "ShockwaveRenderer.h"
 #include <algorithm>
-
+#include <DirectXTex/TextureLoad.h>
 using namespace DirectX;
 
 namespace
@@ -17,9 +17,7 @@ namespace
 
             DirectX::XMFLOAT4 color;
             DirectX::XMFLOAT4 settings;
-            DirectX::XMFLOAT4 effect;        
     };
-
     const char* WaveVS = R"(
         cbuffer Matrix : register(b0)
         {
@@ -31,13 +29,13 @@ namespace
         struct VS_IN
         {
             float3 pos : POSITION0;
-            float2 uv  : TEXCOORD0;
+            float2 uv : TEXCOORD0;
         };
 
         struct VS_OUT
         {
             float4 pos : SV_POSITION;
-            float2 uv  : TEXCOORD0;
+            float2 uv : TEXCOORD0;
         };
 
         VS_OUT main(VS_IN input)
@@ -58,134 +56,93 @@ namespace
     )";
 
     const char* WavePS = R"(
-        
-cbuffer WaveBuffer : register(b0)
-{
-    float4 waveColor;
-    float4 settings;
-    // x = progress
-    // y = ringWidth
-    // z = glowWidth
-    // w = opacity
+        Texture2D ringTex : register(t0);
+        Texture2D noiseTex : register(t1);
+        Texture2D glowTex : register(t2);
 
-    float4 effect;
-    // x = mode (0: electric ring, 1: floor glow)
-    // y = time
-    // z,w = unused
-};
+        SamplerState clampSampler : register(s0);
+        SamplerState wrapSampler : register(s1);
 
-struct PS_IN
-{
-    float4 pos : SV_POSITION;
-    float2 uv  : TEXCOORD0;
-};
+        cbuffer WaveBuffer : register(b0)
+        {
+            float4 waveColor;
+            float4 settings;
+        };
 
-// 擬似乱数
-float Hash(float n)
-{
-    return frac(sin(n * 127.1) * 43758.5453);
-}
+        struct PS_IN
+        {
+            float4 pos : SV_POSITION;
+            float2 uv : TEXCOORD0;
+        };
 
-// 連続したノイズ
-float Noise(float n)
-{
-    float i = floor(n);
-    float f = frac(n);
+        float4 main(PS_IN input) : SV_TARGET0
+        {
+            float progress = saturate(settings.x);
+            float time = settings.y;
+            float distortion = settings.z;
+            float mode = settings.w;
 
-    f = f * f * (3.0 - 2.0 * f);
+            float fade = 1.0f - progress;
 
-    return lerp(Hash(i), Hash(i + 1.0), f);
-}
+            // 床の発光
+            if (mode > 0.5f)
+            {
+                float4 glow = glowTex.Sample(
+                    clampSampler, input.uv
+                );
 
-float4 main(PS_IN input) : SV_TARGET0
-{
-    float2 uv = input.uv * 2.0 - 1.0;
-    float dist = length(uv);
+                float alpha = glow.a * fade * 0.55f;
 
-    float progress = saturate(settings.x);
-    float opacity = settings.w;
-    float fade = 1.0 - progress;
+                return float4(
+                    waveColor.rgb * 1.5f,
+                    alpha
+                );
+            }
 
-    // 床の発光用
-    if (effect.x > 0.5)
-    {
-        float light = exp(-dist * dist * 4.0);
+            // ノイズを時間で動かす
+            float2 noiseUV = input.uv * 2.0f;
+            noiseUV += float2(time * 0.8f, time * 0.5f);
 
-        // 中心付近を強く発光
-        light *= 0.55 + 0.45 * (1.0 - progress);
+            float2 noise = noiseTex.Sample(
+                wrapSampler, noiseUV
+            ).rg;
 
-        float alpha =
-            light * opacity * fade * waveColor.a;
-        
-        float3 emission =waveColor.rgb*3.0f;
+            float2 uv = input.uv +
+                (noise - 0.5f) * distortion;
 
-        return float4(emission, saturate(alpha));
-    }
+            // 雷リングPNG
+            float4 ring = ringTex.Sample(
+                clampSampler, saturate(uv)
+            );
 
-    // ------------------------
-    // 電撃リング
-    // ------------------------
+            // 電撃の明滅
+            float flicker =
+                0.8f + 0.2f * sin(time * 60.0f);
 
-    float angle = atan2(uv.y, uv.x);
+            float alpha =
+                ring.a * fade * flicker;
 
-    // 時間変化する輪郭の歪み
-    float noise1 = Noise(angle * 23.0 + effect.y * 17.0);
-    float noise2 = Noise(angle * 61.0 - effect.y * 29.0);
+            // HDRに対応した発光色
+            float3 color =
+                ring.rgb * waveColor.rgb *
+                3.0f * flicker;
 
-    float distortion =
-        (noise1 - 0.5) * 0.075 +
-        (noise2 - 0.5) * 0.035;
-
-    // リングが外側へ広がる
-    float radius = 0.08 + progress * 0.82;
-
-    radius += distortion;
-
-    float d = abs(dist - radius);
-
-    // 明るい芯
-    float core =
-        1.0 - smoothstep(0.0, settings.y, d);
-
-    // 周辺の青い光
-    float glow =
-        1.0 - smoothstep(0.0, settings.z, d);
-
-    // 部分的な明滅
-    float flicker =
-        0.65 + 0.35 *
-        Noise(angle * 47.0 + effect.y * 38.0);
-
-    // 稲妻の枝のような小さな突出
-    float branchNoise =
-        Noise(angle * 38.0 + effect.y * 12.0);
-
-    float branch =
-        smoothstep(0.82, 0.98, branchNoise);
-
-    float branchDist =
-        abs(dist - radius - branch * 0.07);
-
-    float sparks =
-        (1.0 - smoothstep(0.0, 0.02, branchDist))
-        * branch * 0.55;
-
-    float edgeFade =
-        1.0 - smoothstep(0.88, 1.0, dist);
-
-    float intensity =
-        (core + glow * 0.35 + sparks)
-        * flicker
-        * edgeFade
-        * fade;
-
-    float alpha =
-        saturate(intensity * opacity * waveColor.a);
-
-    return float4(waveColor.rgb, alpha);
-}
-
+            return float4(color, alpha);
+        }
     )";
+
+    bool LoadWaveTexture(const wchar_t* file, ID3D11ShaderResourceView** srv)
+    {
+        DirectX::TexMetadata metadata;
+        DirectX::ScratchImage image;
+
+        HRESULT hr = DirectX::LoadFromWICFile(file, DirectX::WIC_FLAGS_NONE, &metadata, image);
+
+        if (FAILED(hr))return false;
+
+        hr = DirectX::CreateShaderResourceView(GetDevice(), image.GetImages(), image.GetImageCount(), metadata, srv);
+        return SUCCEEDED(hr);
+    }
 }
 
 ShockwaveRenderer::ShockwaveRenderer()
@@ -291,6 +248,29 @@ bool ShockwaveRenderer::Init()
         return false;
     }
 
+    if (!LoadWaveTexture(L"Assets/Texture/shockwave_ring.png", &m_pRingSRV) ||
+        !LoadWaveTexture(L"Assets/Texture/shockwave_noise.png", &m_pNoiseSRV) ||
+        !LoadWaveTexture(L"Assets/Texture/shockwave_glow.png", &m_pGlowSRV))
+    {
+        Uninit();
+        return false;
+    }
+    D3D11_SAMPLER_DESC desc = {};
+    desc.Filter = D3D11_FILTER_MIN_MAG_MIP_LINEAR;
+    desc.AddressU = D3D11_TEXTURE_ADDRESS_CLAMP;
+    desc.AddressV = D3D11_TEXTURE_ADDRESS_CLAMP;
+    desc.AddressW = D3D11_TEXTURE_ADDRESS_CLAMP;
+
+    desc.MaxLOD = D3D11_FLOAT32_MAX;
+
+    hr = GetDevice()->CreateSamplerState(&desc, &m_pClampSampler);
+    if (FAILED(hr))return false;
+    desc.AddressU = D3D11_TEXTURE_ADDRESS_WRAP;
+    desc.AddressV = D3D11_TEXTURE_ADDRESS_WRAP;
+    desc.AddressW = D3D11_TEXTURE_ADDRESS_WRAP;
+
+    hr = GetDevice()->CreateSamplerState(&desc, &m_pWrapSampler);
+    if (FAILED(hr))return false;
     return true;
 }
 
@@ -303,69 +283,36 @@ void ShockwaveRenderer::Uninit()
 
     SAFE_DELETE(m_pVS);
     SAFE_DELETE(m_pPS);
+    SAFE_RELEASE(m_pRingSRV);
+    SAFE_RELEASE(m_pNoiseSRV);
+    SAFE_RELEASE(m_pGlowSRV);
+    SAFE_RELEASE(m_pClampSampler);
+    SAFE_RELEASE(m_pWrapSampler);
+
 }
+
 
 void ShockwaveRenderer::Draw(
     const XMFLOAT3& pos,
     float maxRadius,
     float progress,
+    float elapsedSeconds,
     const XMFLOAT4X4& view,
     const XMFLOAT4X4& projection,
     bool floorGlow)
 {
-    if (!m_pVS || !m_pPS || !m_pVertexBuffer)
+    if (!m_pVS || !m_pPS || !m_pVertexBuffer ||
+        !m_pRingSRV || !m_pNoiseSRV || !m_pGlowSRV ||
+        !m_pClampSampler || !m_pWrapSampler)
         return;
 
     auto* context = GetContext();
 
-    // ワールド行列
-    XMMATRIX world =
-        XMMatrixScaling(maxRadius, 1.0f, maxRadius) *
-        XMMatrixTranslation(
-            pos.x,
-            0.5f,
-            pos.z
+    progress = (std::max)(
+        0.0f, (std::min)(progress, 1.0f)
         );
 
-    // 既存のGeometoryと同じ行列の渡し方
-    XMFLOAT4X4 matrices[3];
-
-    XMStoreFloat4x4(
-        &matrices[0],
-        XMMatrixTranspose(world)
-    );
-
-    // Camera側の行列は既存の
-    // ShaderListと同じ形式を使用
-    matrices[1] = view;
-    matrices[2] = projection;
-
-    m_pVS->WriteBuffer(0, matrices);
-
-    // 衝撃波のパラメータ
-    WaveParams params = {};
-
-    params.color = DirectX::XMFLOAT4(
-        0.25f, 0.85f, 1.0f, 1.0f
-    );
-
-    params.settings = DirectX::XMFLOAT4(
-       ( std::max)(0.0f, (std::min)(progress, 1.0f)),
-        0.025f,  // 電撃の芯の太さ
-        0.12f,   // 周囲の発光
-        floorGlow ? 0.45f : 1.0f
-    );
-
-    params.effect = DirectX::XMFLOAT4(
-        floorGlow ? 1.0f : 0.0f,
-        progress * 2.0f,
-        0.0f,
-        0.0f
-    );
-
-    m_pPS->WriteBuffer(0, &params);
-
-    // 既存の描画ステートを退避
+    // 元の描画ステートを保存
     ID3D11BlendState* oldBlend = nullptr;
     ID3D11DepthStencilState* oldDepth = nullptr;
     ID3D11RasterizerState* oldRaster = nullptr;
@@ -384,44 +331,134 @@ void ShockwaveRenderer::Draw(
 
     context->RSGetState(&oldRaster);
 
-    // 衝撃波用の描画ステート
-    const FLOAT blendFactor[4] = { 0, 0, 0, 0 };
+    // 描画ステート設定
+    const FLOAT blendFactor[4] = {};
 
     context->OMSetBlendState(
         m_pBlendState, blendFactor, 0xffffffff
     );
+
     context->OMSetDepthStencilState(
         m_pDepthState, 0
     );
+
     context->RSSetState(m_pRasterState);
 
     // シェーダー設定
     m_pVS->Bind();
     m_pPS->Bind();
 
+    // PNGテクスチャ
+    ID3D11ShaderResourceView* textures[3] =
+    {
+        m_pRingSRV,
+        m_pNoiseSRV,
+        m_pGlowSRV
+    };
+
+    context->PSSetShaderResources(
+        0, 3, textures
+    );
+
+    // サンプラー
+    ID3D11SamplerState* samplers[2] =
+    {
+        m_pClampSampler,
+        m_pWrapSampler
+    };
+
+    context->PSSetSamplers(
+        0, 2, samplers
+    );
+
+    // 頂点バッファ
     UINT stride = sizeof(WaveVertex);
     UINT offset = 0;
 
     context->IASetVertexBuffers(
-        0, 1, &m_pVertexBuffer, &stride, &offset
+        0, 1,
+        &m_pVertexBuffer,
+        &stride,
+        &offset
     );
 
     context->IASetPrimitiveTopology(
         D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST
     );
 
+    // PNGを使ってリング全体を拡大
+    float scale = maxRadius *
+        (0.08f + progress * 0.92f);
+
+    // 発光部分は少し広くする
+    if (floorGlow)
+        scale = maxRadius * 1.2f;
+
+    // 床の高さ
+    // 現在のフィールドに合わせて調整
+    const float groundY = 0.5f;
+
+    XMMATRIX world =
+        XMMatrixScaling(scale, 1.0f, scale) *
+        XMMatrixTranslation(
+            pos.x,
+            groundY + (floorGlow ? 0.02f : 0.04f),
+            pos.z
+        );
+
+    XMFLOAT4X4 matrices[3];
+
+    XMStoreFloat4x4(
+        &matrices[0],
+        XMMatrixTranspose(world)
+    );
+
+    matrices[1] = view;
+    matrices[2] = projection;
+
+    m_pVS->WriteBuffer(0, matrices);
+
+    WaveParams params = {};
+
+    params.color = XMFLOAT4(
+        0.35f, 0.85f, 1.0f, 1.0f
+    );
+
+    params.settings = XMFLOAT4(
+        progress,
+        elapsedSeconds,
+        0.025f,
+        floorGlow ? 1.0f : 0.0f
+    );
+
+    m_pPS->WriteBuffer(0, &params);
+
+    // 1回描画
     context->Draw(6, 0);
 
-    // 描画ステートを復元
+    // SRVのバインドを解除
+    ID3D11ShaderResourceView* nullSRV[3] =
+    {
+        nullptr, nullptr, nullptr
+    };
+
+    context->PSSetShaderResources(
+        0, 3, nullSRV
+    );
+
+    // 元の描画ステートへ戻す
     context->OMSetBlendState(
         oldBlend, oldBlendFactor, oldSampleMask
     );
+
     context->OMSetDepthStencilState(
         oldDepth, oldStencilRef
     );
+
     context->RSSetState(oldRaster);
 
     SAFE_RELEASE(oldBlend);
     SAFE_RELEASE(oldDepth);
     SAFE_RELEASE(oldRaster);
 }
+

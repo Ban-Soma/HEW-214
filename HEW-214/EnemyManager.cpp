@@ -47,7 +47,7 @@ void EnemyManager::InitEnemyManager(Player* player)
             SAFE_DELETE(m_pEnemy[i]);
             continue;
         }
-        m_pEnemy[i]->SetScale(0.20f, 0.20f, 0.20f);
+        m_pEnemy[i]->SetScale(0.10f, 0.10f, 0.10f);
         m_pEnemy[i]->SetPlayerPos(g_player);
         m_pEnemy[i]->SetBulletPool(&m_BulletPool);
         m_pEnemy[i]->SetEnemyList(m_pEnemy, MAX_ENEMY);
@@ -90,7 +90,22 @@ void EnemyManager::DrawEnemyManager()
     }
     m_BulletPool.Draw();
 }
+void EnemyManager::DrawShadow(
+    const DirectX::XMFLOAT4X4& lightView,
+    const DirectX::XMFLOAT4X4& lightProjection)
+{
+    for (int i = 0; i < MAX_ENEMY; ++i)
+    {
+        Enemy* enemy = m_pEnemy[i];
 
+        if (enemy == nullptr || !enemy->IsActive())
+        {
+            continue;
+        }
+
+        enemy->DrawShadow(lightView, lightProjection);
+    }
+}
 //èIóπ
 void EnemyManager::UnInitEnemyManager()
 {

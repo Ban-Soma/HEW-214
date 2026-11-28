@@ -273,7 +273,39 @@ void Model::Draw(int meshNo)
 		m_meshes[i].pMesh->Draw();
 	}
 }
+void Model::DrawShadow(int meshNo)
+{
+	if (m_pVS == nullptr) return;
 
+	ID3D11DeviceContext* context = GetContext();
+
+	// 頂点シェーダーと入力レイアウトを設定
+	m_pVS->Bind();
+
+	// シャドウマップでは色を描画しない
+	context->PSSetShader(nullptr, nullptr, 0);
+
+	const int meshCount =
+		static_cast<int>(m_meshes.size());
+
+	if (meshNo == -1)
+	{
+		for (int i = 0; i < meshCount; ++i)
+		{
+			if (m_meshes[i].pMesh != nullptr)
+			{
+				m_meshes[i].pMesh->Draw();
+			}
+		}
+	}
+	else if (meshNo >= 0 && meshNo < meshCount)
+	{
+		if (m_meshes[meshNo].pMesh != nullptr)
+		{
+			m_meshes[meshNo].pMesh->Draw();
+		}
+	}
+}
 /*
 * @brief メッシュ情報取得
 * @param[in] index メッシュ番号

@@ -37,7 +37,7 @@ bool DebugInfo::Initialize(ID3D11Device* device,ID3D11DeviceContext* context,con
     m_text = std::make_unique<TextObject>(m_fontSystem);
 
     m_text->SetPosition(20.0f, 20.0f);
-    m_text->SetColor(0.0f, 0.0f, 0.0f, 1.0f);
+    m_text->SetColor(1.0f, 1.0f, 1.0f, 1.0f);
     m_text->SetScale(1.0f);
     m_text->SetLineSpacing(5.0f);
     

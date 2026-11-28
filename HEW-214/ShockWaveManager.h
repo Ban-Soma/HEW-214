@@ -2,7 +2,10 @@
 #include "Shockwave.h"
 #include "ShockwaveRenderer.h"
 #include <array>
-
+#include "ImpactParticleManager.h"
+#include "Camera.h"
+#include "GroundDistortionEffect.h"
+#include "BloomEffect.h"
 class ShockwaveManager
 {
 public:
@@ -10,11 +13,13 @@ public:
 
     void Spawn(const DirectX::XMFLOAT3& pos);
     void Update();
-    void Draw(const DirectX::XMFLOAT4X4& view,const DirectX::XMFLOAT4X4& projection);
+    void Draw(Camera* camera,BloomEffect* bloom);
     bool Init();
     void Uninit();
 
 private:
     std::array<Shockwave, MAX_SHOCKWAVES> m_Shockwaves;
     ShockwaveRenderer m_Renderer;
+    ImpactParticleManager m_particles;
+    GroundDistortionEffect m_distortion;
 };

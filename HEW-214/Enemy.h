@@ -55,7 +55,7 @@ public:
 	void Update();
 	//•`‰æˆ—
 	void Draw();
-
+	void DrawShadow(const DirectX::XMFLOAT4X4& lightView,const DirectX::XMFLOAT4X4& lightProjection);
 	//“G‚Ìî•ñ‚ğ‹‚Á‚Ä‚é”z—ñ
 	void SetEnemyList(Enemy** enmey, int count);
 	//“G‚ÌXV

@@ -13,6 +13,7 @@ public:
     DirectX::XMFLOAT3 GetPos()const;
     float GetMaxRadius()const;
     float GetProgress() const;
+    float GetElapsedTime()const;
 private:
     DirectX::XMFLOAT3 m_Pos;
 

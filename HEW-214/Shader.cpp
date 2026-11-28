@@ -46,26 +46,91 @@ HRESULT Shader::Load(const char* pFileName)
 	if (pData) { delete[] pData; }
 	return hr;
 }
-HRESULT Shader::Compile(const char *pCode)
+//HRESULT Shader::Compile(const char *pCode)
+//{
+//	static const char *pTargetList[] = 
+//	{
+//		"vs_5_0",
+//		"ps_5_0"
+//	};
+//
+//	HRESULT hr;
+//	ID3DBlob *pBlob;
+//	ID3DBlob *error;
+//	UINT compileFlag = D3DCOMPILE_DEBUG | D3DCOMPILE_SKIP_OPTIMIZATION;
+//	hr = D3DCompile(pCode, strlen(pCode), nullptr, nullptr, nullptr,
+//		"main", pTargetList[m_kind], compileFlag, 0, &pBlob, &error);
+//	if (FAILED(hr)) { return hr; }
+//
+//	// シェーダ作成
+//	hr = Make(pBlob->GetBufferPointer(), (UINT)pBlob->GetBufferSize());
+//	SAFE_RELEASE(pBlob);
+//	SAFE_RELEASE(error);
+//	return hr;
+//}
+
+HRESULT Shader::Compile(const char* pCode)
 {
-	static const char *pTargetList[] = 
+	static const char* pTargetList[] =
 	{
 		"vs_5_0",
 		"ps_5_0"
 	};
 
-	HRESULT hr;
-	ID3DBlob *pBlob;
-	ID3DBlob *error;
-	UINT compileFlag = D3DCOMPILE_DEBUG | D3DCOMPILE_SKIP_OPTIMIZATION;
-	hr = D3DCompile(pCode, strlen(pCode), nullptr, nullptr, nullptr,
-		"main", pTargetList[m_kind], compileFlag, 0, &pBlob, &error);
-	if (FAILED(hr)) { return hr; }
+	ID3DBlob* pBlob = nullptr;
+	ID3DBlob* error = nullptr;
 
-	// シェーダ作成
-	hr = Make(pBlob->GetBufferPointer(), (UINT)pBlob->GetBufferSize());
-	SAFE_RELEASE(pBlob);
+	UINT compileFlag =
+		D3DCOMPILE_DEBUG |
+		D3DCOMPILE_SKIP_OPTIMIZATION;
+
+	HRESULT hr = D3DCompile(
+		pCode,
+		strlen(pCode),
+		nullptr,
+		nullptr,
+		nullptr,
+		"main",
+		pTargetList[m_kind],
+		compileFlag,
+		0,
+		&pBlob,
+		&error
+	);
+
+	// コンパイルエラー・警告を表示
+	if (error != nullptr)
+	{
+		OutputDebugStringA(
+			static_cast<const char*>(
+				error->GetBufferPointer()
+				)
+		);
+	}
+
 	SAFE_RELEASE(error);
+
+	if (FAILED(hr))
+	{
+		SAFE_RELEASE(pBlob);
+		return hr;
+	}
+
+	// シェーダー作成
+	hr = Make(
+		pBlob->GetBufferPointer(),
+		static_cast<UINT>(pBlob->GetBufferSize())
+	);
+
+	SAFE_RELEASE(pBlob);
+
+	if (FAILED(hr))
+	{
+		OutputDebugStringA(
+			"Shader::Make() failed.\n"
+		);
+	}
+
 	return hr;
 }
 

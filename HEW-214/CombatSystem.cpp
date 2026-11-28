@@ -4,16 +4,22 @@
 #include "Enemy.h"
 #include "EnemyManager.h"
 #include "GameTime.h"
+#include "BloomEffect.h"
+#include "ElectricLightManager.h"
+
 CombatSystem::CombatSystem()
 {
 	m_ShockwaveManager.Init();
+	m_ElectricEffectManager.Init();
 }
 CombatSystem::~CombatSystem()
 {
 	m_ShockwaveManager.Uninit();
+	m_ElectricEffectManager.Uninit();
 }
 void CombatSystem::Update(Player& player, EnemyManager& enemyManager) {
 	m_ShockwaveManager.Update();
+	m_ElectricEffectManager.Update(GameTime::UnScaleDeltaTime());
 	if (!player.IsDashing())return;
 
 	const auto start = player.GetDashPreviousPos();
@@ -51,7 +57,37 @@ void CombatSystem::Update(Player& player, EnemyManager& enemyManager) {
 		if (!hitEnemy->IsAlive()||!hitEnemy->IsActive())
 		{
 			player.GetEnergy()->OnEnemyKilled();
+			if (m_pElectricLights)
+			{
+				DirectX::XMFLOAT3 pos = hitEnemy->GetPos();
+
+				// 床上面をY=0.5とした場合
+				pos.y = 1.5f;
+
+				m_pElectricLights->SpawnFlash(
+					pos,
+					10.0f,  // 照射半径
+					50.0f,  // 光の強さ
+					0.40f  // 持続時間
+				);
+			}
 			m_ShockwaveManager.Spawn(hitEnemy->GetPos());
+			DirectX::XMFLOAT3 pos=hitEnemy->GetPos();
+			LightningSettings settings;
+
+			settings.width = 0.007f;
+			settings.jitter = 0.06f;
+			settings.segments = 12;
+			settings.lifetime = 0.15f;
+
+			settings.refreshInterval = 0.035f;
+			settings.branchProbability = 0.25f;
+			settings.branchLength = 0.30f;
+			settings.maxBranches = 6;
+
+			// 床の上面Y座標に合わせる
+			pos.y = 0.5f;
+			m_ElectricEffectManager.SpawnRadial(pos, 9, 0.7f, 2.8f, settings);
 			GameTime::Killslow();
 		}
 		//ここのオンオフで貫通を切り替えれます
@@ -59,7 +95,8 @@ void CombatSystem::Update(Player& player, EnemyManager& enemyManager) {
 	}
 	player.FinalizeDashStep();
 }
-void CombatSystem::Draw(Camera* camera)
+void CombatSystem::Draw(Camera* camera,BloomEffect* bloom)
 {
-	m_ShockwaveManager.Draw(camera->GetViewMatrix(),camera->GetProjectionMatrix());
+	m_ShockwaveManager.Draw(camera,bloom);
+	m_ElectricEffectManager.Draw(camera->GetPos(), camera->GetViewMatrix(), camera->GetProjectionMatrix());
 }

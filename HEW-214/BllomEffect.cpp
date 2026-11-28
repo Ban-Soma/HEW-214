@@ -28,6 +28,10 @@ namespace
             float strength;
             float invWidth;
             float invHeight;
+            float exposure;
+            float toneMapEnabled;
+            float padding0;
+            float padding1;
         };
         Texture2D source0 : register(t0);
         Texture2D source1 : register(t1);
@@ -68,15 +72,32 @@ namespace
         }
     )";
     const char* kComposite = R"(
-        float4 main(Input i) : SV_TARGET
-        {
-            float3 scene = source0.Sample(linearSampler, i.uv).rgb;
-            float3 blurred = source1.Sample(linearSampler, i.uv).rgb;
-            float3 c = max(scene + blurred * strength, 0.0);
-            // Simple output clamp for an SDR back buffer.
-            // Replace with exposure + tonemapping when moving to full HDR.
-            return float4(saturate(c), 1.0);
-        }
+        
+float4 main(Input i) : SV_TARGET
+{
+    float3 scene =
+        source0.Sample(linearSampler, i.uv).rgb;
+
+    float3 blurred =
+        source1.Sample(linearSampler, i.uv).rgb;
+
+    float3 c = max(
+        scene + blurred * strength,
+        0.0f
+    );
+
+    if (toneMapEnabled > 0.5f)
+    {
+        // トーンマッピングのみ
+        float3 mapped =
+            1.0f - exp(-c * exposure);
+
+        return float4(mapped, 1.0f);
+    }
+
+    return float4(saturate(c), 1.0f);
+}
+
     )";
 
     HRESULT Compile(const char* src, const char* profile, ID3DBlob** blob)
@@ -225,7 +246,7 @@ bool BloomEffect::BeginScene(ID3D11DepthStencilView* sceneDepth)
 {
     if (!m_scene.rtv || !sceneDepth) return false;
     auto* ctx = GetContext();
-    // Save game pipeline state so the next frame's 3D draw still has depth testing.
+    
     Release(m_savedBlend);
     Release(m_savedDepth);
     Release(m_savedRaster);
@@ -282,15 +303,17 @@ void BloomEffect::EndScene(ID3D11RenderTargetView* backBuffer)
     ctx->OMSetDepthStencilState(m_noDepth, 0);
     ctx->RSSetState(m_noCull);
 
-    // Threshold at half resolution, then horizontal and vertical blur.
-    const Parameters bright = { m_threshold, m_strength, 1.0f / m_halfWidth, 1.0f / m_halfHeight };
+    
+    const Parameters bright = { m_threshold, m_strength,
+        1.0f / m_halfWidth, 1.0f / m_halfHeight,
+        m_exposure, m_toneMapping ? 1.0f : 0.0f, 0.0f, 0.0f };
     DrawPass(m_brightPS, m_ping.rtv, m_scene.srv, nullptr, m_halfWidth, m_halfHeight, bright);
     DrawPass(m_blurHPS, m_pong.rtv, m_ping.srv, nullptr, m_halfWidth, m_halfHeight, bright);
     DrawPass(m_blurVPS, m_ping.rtv, m_pong.srv, nullptr, m_halfWidth, m_halfHeight, bright);
 
     DrawPass(m_compositePS, backBuffer, m_scene.srv, m_ping.srv, m_width, m_height, bright);
 
-    // Restore OM/RS state for subsequent HUD and following frames.
+    
     ctx->OMSetBlendState(m_savedBlend, m_savedBlendFactor, m_savedSampleMask);
     ctx->OMSetDepthStencilState(m_savedDepth, m_savedStencilRef);
     ctx->RSSetState(m_savedRaster);
@@ -299,6 +322,14 @@ void BloomEffect::EndScene(ID3D11RenderTargetView* backBuffer)
     Release(m_savedDepth);
     Release(m_savedRaster);
     Release(m_savedDSV);
-    // The post-process pass modified VS, PS, IA and PS SRV/sampler bindings.
-    // Rebind the appropriate shaders/input layout before any further 3D drawing.
+}
+
+ID3D11Texture2D* BloomEffect::GetSceneTexture()
+{
+    return m_scene.texture;
+}
+
+ID3D11RenderTargetView* BloomEffect::GetSceneRTV()
+{
+    return m_scene.rtv;
 }
