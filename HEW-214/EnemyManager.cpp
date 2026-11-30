@@ -372,8 +372,6 @@ void EnemyManager::DeadEnemy()
             continue;
             t_combo->AddCombo(combonum);
             if (combonum > 0 && combonum <= 30) {
-                g_player->GetDishX(dishSpeed);
-                g_player->GetDishZ(dishSpeed);
                 g_player->GetAddDishSpeed(dishSpeed);
             }
             delete m_pEnemy[i];

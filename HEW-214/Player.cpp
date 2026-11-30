@@ -486,6 +486,8 @@ bool Player::IsDashing() const
 void Player::TakeDamage(int damage)
 {
 	m_Life -= 1;
+}
+
 float Player::GetAddDishSpeed(float Addspeed)
 {
 	return m_dashDistance += Addspeed;
