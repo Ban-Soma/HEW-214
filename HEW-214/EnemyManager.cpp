@@ -350,7 +350,7 @@ void EnemyManager::SetEnemyCamera(Camera* camera)
 void EnemyManager::DeadEnemy()
 {
     const int combonum = 1; //コンボの加算
-    const float dishSpeed = 0.01;
+    const float dishSpeed = 0.1f;
 
     //コントローラーのバイブレーション
     XINPUT_VIBRATION vibration;

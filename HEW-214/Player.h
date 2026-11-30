@@ -82,6 +82,7 @@ public:
 	State GetState();
 
 	Energy* GetEnergy();
+	Combo* GetCombo();
 
 	float GetDishX(float addDish);
 	float GetDishZ(float addDish);

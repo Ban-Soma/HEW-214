@@ -431,6 +431,11 @@ float Player::GetDishZ(float addDish)
 	return m_dashDirX += addDish;
 }
 
+Combo* Player:: GetCombo()
+{
+	return m_pCombo;
+}
+
 DirectX::XMFLOAT3 Player::GetDashPreviousPos() const
 {
 	return m_dashPreviousPos;
