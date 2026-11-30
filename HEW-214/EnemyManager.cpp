@@ -23,10 +23,10 @@
 //終了
 EnemyManager::~EnemyManager()
 {
-    
     for (int i = 0; i < MAX_ENEMY; i++) {
         SAFE_DELETE(m_pEnemy[i]);
     }
+
 }
 
 //初期化
@@ -179,6 +179,7 @@ bool EnemyManager::IsValidSpawnPosition(float x, float z)
     return true;
 }
 
+//敵の生成
 void EnemyManager::CreateEnemy(int slot, int spawnIndex)
 {
     if (slot < 0 || slot >= MAX_ENEMY) return;
@@ -337,11 +338,12 @@ Enemy* const* EnemyManager::GetEnemies() const
     return m_pEnemy;
 }
 
+//エネミーのカメラ
 void EnemyManager::SetEnemyCamera(Camera* camera)
 {
     m_pCamera = camera;
 }
-
+//敵が死んだら
 void EnemyManager::DeadEnemy()
 {
     //コントローラーのバイブレーション
