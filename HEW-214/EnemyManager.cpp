@@ -6,6 +6,7 @@
 #include "GameTime.h"
 #include "Profiler.h"
 #include "CollisionManager.h"
+#include "Xinput.h"
  Player* g_player = nullptr;
 
  EnemyManager::EnemyManager()
