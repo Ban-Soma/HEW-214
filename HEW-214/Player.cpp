@@ -369,14 +369,9 @@ Combo* Player::GetCombo()
 	return m_pCombo;
 }
 
-float Player::GetDishSpeedX(float Addspeed)
+float Player::GetAddDishSpeed(float Addspeed)
 {
-	return m_dashDirX += Addspeed;
-}
-
-float Player::GetDishSpeedZ(float Addspeed)
-{
-	return  m_dashDirZ + Addspeed;
+	return m_dashDistance += Addspeed;
 }
 
 

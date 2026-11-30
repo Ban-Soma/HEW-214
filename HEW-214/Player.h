@@ -82,8 +82,7 @@ public:
 	Combo* GetCombo();
 
 	//ダッシュのスピードの獲得
-	float GetDishSpeedX(float Addspeed);
-	float GetDishSpeedZ(float Addspeed);
+	float GetAddDishSpeed(float Addspeed);
 
 	// 状態別の更新処理
 	void UpdateIdle();
