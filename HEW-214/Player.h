@@ -90,6 +90,8 @@ public:
 	void FinalizeDashStep();
 	void StopDashAt(const DirectX::XMFLOAT3& pos);
 	bool IsDashing()const;
+	//ダッシュのスピードの獲得
+	float GetAddDishSpeed(float Addspeed);
 
 	void EndDash();
 	void TakeDamage(int damage);
