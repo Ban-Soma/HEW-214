@@ -44,7 +44,7 @@ private:
 	float m_stickDirX;   //X軸のスティックを保持
 	float m_stickDirZ;	//Y軸のスティックを保持
 	bool m_showArrow;//矢印を表示するか
-
+	int m_Life;
 
 	// 軌跡
 	PlayerTrajectory* m_trajectory;
@@ -85,7 +85,8 @@ public:
 	bool IsDashing()const;
 
 	void EndDash();
-	
+	void TakeDamage(int damage);
+	int GetLife();
 private:
 	// 状態別の更新処理
 	void UpdateIdle();

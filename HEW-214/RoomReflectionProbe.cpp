@@ -54,6 +54,7 @@ namespace
             float v = ((int)(floorf(x / 5.0f) + floorf(z / 5.0f)) & 1) ? 0.027f : 0.035f;
             return { v,v * 1.08f,v * 1.18f };
         }
+
         float seam = (fabsf(fmodf(fabsf(x + z) + 1.5f, 3.0f) - 1.5f) > 1.45f) ? 0.65f : 1.0f;
         float band = (fabsf(y) < 0.35f) ? 0.045f : 0.0f;
         float blue = (y > 2.0f) ? 0.008f : 0.0f;

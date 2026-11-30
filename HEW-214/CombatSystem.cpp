@@ -25,13 +25,14 @@ void CombatSystem::Update(Player& player, EnemyManager& enemyManager) {
 	{
 		std::array < Bullet, BulletPool::MAX_BULLETS>* pBullets=enemyManager.Getbullets();
 		const auto plaeryPos = player.GetPos();
-		for (const auto& bullet : *pBullets)
+		for (auto& bullet : *pBullets)
 		{
 			if (!bullet.IsActive() || !bullet.IsAlive()) continue;
 			if (CollisionManager::CheckSphereCollision(plaeryPos, PLAYER_COLLISION, bullet.GetPos(), 0.1f))
 			{
 				//DebugBreak();
-					
+				player.TakeDamage(1);
+				bullet.SetActive(false);
 			}
 		}
 		

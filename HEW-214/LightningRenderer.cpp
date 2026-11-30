@@ -149,7 +149,7 @@ void LightningRenderer::Add(const LightningArc& arc, const XMFLOAT3& cameraPos)
     float alpha = arc.GetAlpha();
     XMFLOAT3 base = arc.GetColor();
     XMFLOAT4 glow(base.x * 1.8f, base.y * 1.8f, base.z * 1.8f, 0.15f * alpha);
-    XMFLOAT4 core(3.2f, 3.5f, 4.0f, 0.85f * alpha);
+    XMFLOAT4 core(10.2f, 3.5f, 8.0f, 0.85f * alpha);
     for (size_t i = 1; i < points.size(); ++i)
     {
         AppendSegment(m_glow, points[i - 1], points[i], cameraPos,

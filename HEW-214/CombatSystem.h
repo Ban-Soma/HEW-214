@@ -18,6 +18,7 @@ public:
 	{
 		m_pElectricLights = manager;
 	}
+	
 private:
 	ShockwaveManager m_ShockwaveManager;
 	ElectricEffectManager m_ElectricEffectManager;

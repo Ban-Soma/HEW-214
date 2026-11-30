@@ -35,6 +35,7 @@ Player::Player()
 	//ƒJƒƒ‰
 	, m_pCamera(nullptr)
 	, m_trajectory(nullptr)
+	,m_Life(3)
 {
 	m_pEnergy = new Energy;
 	m_trajectory = new PlayerTrajectory;
@@ -48,6 +49,10 @@ Player::~Player()
 
 void Player::Update()
 {
+	if (m_Life <= 0)
+	{
+		//GameOver
+	}
 	const float MoveSpeed = 5.0f;
 
 	//‰¼‚ÌŒo‰ßŠÔ(60FPS‘z’è)
@@ -178,7 +183,7 @@ void Player::Draw()
 			SetDepthTest(DEPTH_ENABLE);
 		}
 	}
-	CollisionManager::DrawDebugSphere(m_pos, PLAYER_COLLISION);
+	CollisionManager::DrawDebugSphere(m_pos, PLAYER_COLLISION+0.3);
 	// ‹OÕ‚Ì•`‰æ
 	m_trajectory->Draw();
 	//–îˆó‚Ì•`‰æ
@@ -454,9 +459,19 @@ void Player::EndDash()
 	}
 }
 
+
+
 bool Player::IsDashing() const
 {
 	return m_state == State::DASH;
 }
+void Player::TakeDamage(int damage)
+{
+	m_Life -= 1;
+}
 
+int Player::GetLife()
+{
+	return m_Life;
+}
 

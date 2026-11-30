@@ -60,9 +60,10 @@ void DebugInfo::Update()
     values.playerX=SavePos.x;
     values.playerY = SavePos.y;
     values.playerZ = SavePos.z;
+    values.life = g_InfoPlayer->GetLife();
 
     values.energy = g_InfoEnergy->GetEnergy();
-
+    
     
 
 
