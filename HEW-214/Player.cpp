@@ -421,6 +421,16 @@ Energy* Player::GetEnergy()
 	return m_pEnergy;
 }
 
+float Player::GetDishX(float addDish)
+{
+	return m_dashDirX += addDish;
+}
+
+float Player::GetDishZ(float addDish)
+{
+	return m_dashDirX += addDish;
+}
+
 DirectX::XMFLOAT3 Player::GetDashPreviousPos() const
 {
 	return m_dashPreviousPos;
