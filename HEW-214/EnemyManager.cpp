@@ -351,14 +351,14 @@ void EnemyManager::DeadEnemy()
 {
     const int combonum = 1; //コンボの加算
     const float dishSpeed = 0.1f;
+    Combo* t_combo = g_player->GetCombo();
 
     //コントローラーのバイブレーション
     XINPUT_VIBRATION vibration;
     ZeroMemory(&vibration, sizeof(XINPUT_VIBRATION));
 
-    const int combonum = 1;
-    const float dishSpeed = 0.01f;
-    Combo* t_combo = g_player->GetCombo();
+   
+   
 
     for(int i=0; i<MAX_ENEMY; i++)
     {
