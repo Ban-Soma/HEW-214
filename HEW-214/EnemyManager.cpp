@@ -356,6 +356,8 @@ void EnemyManager::DeadEnemy()
     XINPUT_VIBRATION vibration;
     ZeroMemory(&vibration, sizeof(XINPUT_VIBRATION));
 
+    Combo* t_combo = g_player->GetCombo();
+
     for(int i=0; i<MAX_ENEMY; i++)
     {
 		Enemy* enemy = m_pEnemy[i];
