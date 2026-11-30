@@ -350,7 +350,7 @@ void EnemyManager::SetEnemyCamera(Camera* camera)
 void EnemyManager::DeadEnemy()
 {
     const int combonum = 1; //コンボの加算
-    const float dishSpeed = 0.5f;
+    const float dishSpeed = 0.3f;
     Combo* t_combo = g_player->GetCombo();
 
     //コントローラーのバイブレーション
@@ -367,9 +367,9 @@ void EnemyManager::DeadEnemy()
             m_activeSpawnIndex[i] = -1;
             
             t_combo->AddCombo(combonum);
-          /*  if (t_combo->GetCombo()<= 30) {
+            if (t_combo->GetCombo()<= 30) {
                 g_player->GetAddDishSpeed(dishSpeed);
-            }*/
+            }
             continue;
             delete m_pEnemy[i];
             m_pEnemy[i] = nullptr;
