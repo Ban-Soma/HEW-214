@@ -175,6 +175,7 @@ void EnemyManager::UpdateEnemyPopulation()
 
         if (index < 0 || index >= (int)m_spawnPoint.size())
         {
+   
             delete m_pEnemy[i];
             m_pEnemy[i] = nullptr;
             m_activeSpawnIndex[i] = -1;
@@ -314,7 +315,7 @@ void EnemyManager::DeadEnemy()
         if (enemy->GetState() == Enemy::DEADEND)
         {
             t_combo->AddCombo(combonum);
-            if (combonum <= 30) {
+            if (combonum == 1 && combonum <= 30) {
                 g_player->GetDishSpeedX(dishSpeed);
                 g_player->GetDishSpeedZ(dishSpeed);
             }
