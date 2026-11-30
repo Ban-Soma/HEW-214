@@ -343,6 +343,10 @@ void EnemyManager::SetEnemyCamera(Camera* camera)
 
 void EnemyManager::DeadEnemy()
 {
+    //コントローラーのバイブレーション
+    XINPUT_VIBRATION vibration;
+    ZeroMemory(&vibration, sizeof(XINPUT_VIBRATION));
+
     for(int i=0; i<MAX_ENEMY; i++)
     {
 		Enemy* enemy = m_pEnemy[i];
