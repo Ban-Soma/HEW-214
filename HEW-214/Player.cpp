@@ -34,8 +34,8 @@ Player::Player()
 	//ÉJÉÅÉâ
 	, m_pCamera(nullptr)
 	, m_trajectory(nullptr)
-	,m_pEnergy(nullptr)
-	,m_pCombo(nullptr)
+	, m_pEnergy(nullptr)
+	, m_pCombo(nullptr)
 {
 	m_pCombo = new Combo;
 	m_pEnergy = new Energy;
@@ -367,6 +367,16 @@ Energy* Player::GetEnergy()
 Combo* Player::GetCombo()
 {
 	return m_pCombo;
+}
+
+float Player::GetDishSpeedX(float Addspeed)
+{
+	return m_dashDirX += Addspeed;
+}
+
+float Player::GetDishSpeedZ(float Addspeed)
+{
+	return  m_dashDirZ + Addspeed;
 }
 
 

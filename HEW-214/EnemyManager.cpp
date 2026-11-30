@@ -304,6 +304,7 @@ void EnemyManager::SetEnemyCamera(Camera* camera)
 void EnemyManager::DeadEnemy()
 {
     const int combonum = 1;
+    const float dishSpeed = 0.01;
     Combo* t_combo = g_player->GetCombo();
     for(int i=0; i<MAX_ENEMY; i++)
     {
@@ -313,6 +314,10 @@ void EnemyManager::DeadEnemy()
         if (enemy->GetState() == Enemy::DEADEND)
         {
             t_combo->AddCombo(combonum);
+            if (combonum <= 30) {
+                g_player->GetDishSpeedX(dishSpeed);
+                g_player->GetDishSpeedZ(dishSpeed);
+            }
             delete m_pEnemy[i];
             m_pEnemy[i] = nullptr;
         }

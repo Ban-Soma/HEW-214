@@ -1,4 +1,5 @@
 #include "Combo.h"
+#include "Player.h"
 Combo::Combo()
 	:m_CountCombo(0)
 {
@@ -24,6 +25,7 @@ void Combo::AddCombo(int num)
 	if (m_CountCombo >= 999) {
 		m_CountCombo = 999;
 	}
+
 }
 
 void Combo:: ResetCombo()
