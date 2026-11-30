@@ -365,16 +365,17 @@ void EnemyManager::DeadEnemy()
         {
             enemy->SetActive(false);
             m_activeSpawnIndex[i] = -1;
-            continue;
+            
             t_combo->AddCombo(combonum);
-            if (t_combo->GetCombo()<= 30) {
+          /*  if (t_combo->GetCombo()<= 30) {
                 g_player->GetAddDishSpeed(dishSpeed);
-            }
+            }*/
+            continue;
             delete m_pEnemy[i];
             m_pEnemy[i] = nullptr;
         }
         if(enemy->GetState()==Enemy::DEAD)continue;
-        t_combo->ResetCombo();
+       // t_combo->ResetCombo();
         
         enemy->SetState(Enemy::DEAD);
 	}

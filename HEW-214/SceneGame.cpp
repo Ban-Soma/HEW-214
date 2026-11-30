@@ -14,6 +14,7 @@
 SceneGame::SceneGame()
 	:m_pGround(nullptr)
 	, m_pGoal(nullptr)
+	,m_combo(nullptr)
 	, m_pCamera(nullptr)
 	, m_pModel(nullptr)
 	, m_pPlayer(nullptr)
@@ -114,6 +115,7 @@ SceneGame::SceneGame()
 	m_debugInfo.RegisterPlayer(m_pPlayer);
 	m_debugInfo.RegisterEnemyManager(m_pEnemyManager);
 	m_debugInfo.RegisterEnergy(m_pPlayer->GetEnergy());
+	m_debugInfo.RegisterCombo(m_pPlayer->GetCombo());
 }
 
 SceneGame::~SceneGame()
