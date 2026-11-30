@@ -9,7 +9,7 @@
 Shockwave::Shockwave()
     : m_Pos{ 0.0f, 0.2f, 0.0f }
     , m_Timer(0.0f)
-    , m_Duration(0.05f)
+    , m_Duration(0.5f)
     , m_MaxRadius(3.0f)
     , m_Active(false)
 {

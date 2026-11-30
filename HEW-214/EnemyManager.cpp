@@ -55,6 +55,7 @@ void EnemyManager::InitEnemyManager(Player* player)
         // 初期状態では非アクティブ
         m_pEnemy[i]->SetActive(false);
     }
+    m_bullet = m_BulletPool.GetBullet();
     UpdateEnemyPopulation();
 }
 
@@ -74,6 +75,10 @@ void EnemyManager::UpdateEnemyManager()
         enemy->Update();
     }
     m_BulletPool.Update();
+    for (const auto& bullet : *m_bullet)
+    {
+        if (!bullet.IsActive())continue;
+    }
 }
 
 //描画
@@ -192,6 +197,8 @@ void EnemyManager::CreateEnemy(int slot, int spawnIndex)
     m_activeSpawnIndex[slot] = spawnIndex;
 
 }
+
+
 
 //敵の数、配置の管理
 void EnemyManager::UpdateEnemyPopulation()
@@ -351,4 +358,9 @@ void EnemyManager::DeadEnemy()
         
         enemy->SetState(Enemy::DEAD);
 	}
+}
+
+std::array<Bullet, BulletPool::MAX_BULLETS>* EnemyManager::Getbullets()
+{
+    return m_bullet;
 }

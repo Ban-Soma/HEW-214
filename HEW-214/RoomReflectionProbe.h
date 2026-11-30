@@ -1,10 +1,8 @@
 #pragma once
-#include "Shader.h" // project GetDevice/GetContext/SAFE_RELEASE
+#include "Shader.h" 
 #include <d3d11.h>
 #include <cstdint>
 
-// STATIC example reflection probe: generated procedural laboratory cube map.
-// A scene may later replace this with a captured or authored HDR cubemap.
 class RoomReflectionProbe
 {
 public:

@@ -12,7 +12,7 @@ public:
 	void Update();
 	void Draw();
 	int GetActiveCount()const;
-
+	std::array<Bullet, MAX_BULLETS>* GetBullet();
 private:
 	std::array<Bullet, MAX_BULLETS>m_Bullets;
 };

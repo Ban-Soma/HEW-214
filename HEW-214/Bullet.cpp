@@ -78,3 +78,7 @@ bool Bullet::IsActive()const
 {
 	return m_active;
 }
+DirectX::XMFLOAT3 Bullet::GetPos()const
+{
+	return m_pos;
+}

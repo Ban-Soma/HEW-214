@@ -35,46 +35,31 @@ SceneGame::SceneGame()
 	{
 		DebugBreak();
 	}
-	// 環境反射用キューブマップを生成
+	
 	if (!m_roomProbe.Init(128)) {
 		DebugBreak();
 	};
 
-	// 反射プローブを床に登録
+	
 	m_floorRenderer.SetReflectionProbe(&m_roomProbe);
 
-	// 反射を計算する部屋の範囲
+	
 	m_floorRenderer.SetProbeBox(
 		{ 0.0f, 3.0f, 0.0f },
 		{ 25.0f, 6.0f, 25.0f }
 	);
 
-	// IBLの強さ
+	
 	m_floorRenderer.SetIBLStrength(
-		1.0f, // 環境光
-		0.00f  // 鏡面反射
+		1.0f, 
+		0.00f 
 	);
 
-	// 古い疑似反射は使用しない
+	
 	m_floorRenderer.SetReflection(0.0f, 0.0f);
 	m_floorRenderer.SetMaterial(1.0f, 1.0f);
 	
 	m_sceneLights.Clear();
-	//for (int y = 0;y < 1;++y)
-	//{
-	//	for (int x = 0;x < 1;++x)
-	//	{
-	//		m_sceneLights.AddSpotLight(
-	//			{ -10.0f+x*10.0f, 5.0f, -10.0f + y * 10.0f },   // 光源のワールド座標
-	//			{ 0.0f, -1.0f, 0.0f },  // 照射方向（真下）
-	//			15.0f,                 // 光の届く半径
-	//			80.0f,                 // 光の強さ
-	//			18.0f,                 // 内側の角度
-	//			60.0f,                 // 外側の角度
-	//			{ 1.0f, 0.96f, 0.88f } // 光の色
-	//		);
-	//	}
-	//}
 			m_sceneLights.AddSpotLight(
 				{ 0.0f, 5.0f, 0.0f },   // 光源のワールド座標
 				{ 0.0f, -1.0f, 0.0f },  // 照射方向（真下）
@@ -114,6 +99,7 @@ SceneGame::SceneGame()
 	m_pPlayer->SetPos(0.0f, 0.2f, 0.0f);
 	m_pPlayer->SetScale(0.2f, 0.2f, 0.2f);
 	m_pPlayer->SetCamera(m_pCamera);
+	
 
 	m_pEnemyManager = new EnemyManager();
 	m_pEnemyManager->SetEnemyCamera(m_pCamera);

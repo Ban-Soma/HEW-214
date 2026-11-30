@@ -521,4 +521,7 @@
       <Filter>ヘッダー ファイル\Shockwave</Filter>
     </FxCompile>
   </ItemGroup>
+  <ItemGroup>
+    <None Include="ClassDiagram.cd" />
+  </ItemGroup>
 </Project>

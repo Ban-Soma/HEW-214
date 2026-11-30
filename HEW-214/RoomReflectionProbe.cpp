@@ -34,9 +34,6 @@ namespace
     }
     Vec3 RoomRadiance(Vec3 d)
     {
-        // A stylized static room, NOT a realtime render of game objects.
-        // Intersect ray with room centered at (0,3,0), half extents (25,6,25).
-        // Wall/ceiling panels are in world-space so the cube data has coherent structure.
         float tx = 25.0f / (std::max)(fabsf(d.x), 0.00001f);
         float ty = 6.0f / (std::max)(fabsf(d.y), 0.00001f);
         float tz = 25.0f / (std::max)(fabsf(d.z), 0.00001f);
@@ -44,7 +41,6 @@ namespace
         float x = d.x * t, y = d.y * t, z = d.z * t;
         if (ty <= tx && ty <= tz && d.y > 0)
         {
-            // Ceiling: broad gray panels and local rectangular softboxes.
             float fx = fabsf(fmodf(fabsf(x) + 2.5f, 5.0f) - 2.5f);
             float fz = fabsf(fmodf(fabsf(z) + 2.5f, 5.0f) - 2.5f);
             const float gap = (fx > 2.42f || fz > 2.42f) ? 0.60f : 1.0f;
@@ -58,7 +54,6 @@ namespace
             float v = ((int)(floorf(x / 5.0f) + floorf(z / 5.0f)) & 1) ? 0.027f : 0.035f;
             return { v,v * 1.08f,v * 1.18f };
         }
-        // Walls: muted machine-room panels; lighter horizontal trim at y=0.
         float seam = (fabsf(fmodf(fabsf(x + z) + 1.5f, 3.0f) - 1.5f) > 1.45f) ? 0.65f : 1.0f;
         float band = (fabsf(y) < 0.35f) ? 0.045f : 0.0f;
         float blue = (y > 2.0f) ? 0.008f : 0.0f;

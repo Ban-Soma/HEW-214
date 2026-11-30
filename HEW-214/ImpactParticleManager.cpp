@@ -73,7 +73,7 @@ void ImpactParticleManager::SpawnImpact(const XMFLOAT3& pos, float floorY)
         const float speed = Random(2.0f, 7.0f);
         const XMFLOAT3 vel(std::cos(angle) * speed, Random(1.5f, 5.0f), std::sin(angle) * speed);
         const SparkColorType type = (i % 3 == 0) ? SparkColorType::MetalWarm : SparkColorType::ElectricBlue;
-        AcquireSpark().Start(origin, vel, Random(50.0f, 130.0f), Random(0.01f, 0.024f), type);
+        AcquireSpark().Start(origin, vel, Random(50.0f, 130.0f), Random(0.02f, 0.048f), type);
     }
 }
 

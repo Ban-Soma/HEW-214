@@ -31,4 +31,5 @@ public:
     void SetActive(bool active);
     bool IsActive()const;
     bool IsAlive() const;
+    DirectX::XMFLOAT3 GetPos()const;
 };

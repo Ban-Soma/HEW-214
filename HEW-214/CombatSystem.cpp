@@ -6,7 +6,7 @@
 #include "GameTime.h"
 #include "BloomEffect.h"
 #include "ElectricLightManager.h"
-
+#include "BulletPool.h"
 CombatSystem::CombatSystem()
 {
 	m_ShockwaveManager.Init();
@@ -18,9 +18,24 @@ CombatSystem::~CombatSystem()
 	m_ElectricEffectManager.Uninit();
 }
 void CombatSystem::Update(Player& player, EnemyManager& enemyManager) {
+
 	m_ShockwaveManager.Update();
 	m_ElectricEffectManager.Update(GameTime::UnScaleDeltaTime());
-	if (!player.IsDashing())return;
+	if (!player.IsDashing())
+	{
+		std::array < Bullet, BulletPool::MAX_BULLETS>* pBullets=enemyManager.Getbullets();
+		const auto plaeryPos = player.GetPos();
+		for (const auto& bullet : *pBullets)
+		{
+			if (!bullet.IsActive() || !bullet.IsAlive()) continue;
+			if (CollisionManager::CheckSphereCollision(plaeryPos, PLAYER_COLLISION, bullet.GetPos(), 0.1f))
+			{
+				//DebugBreak();
+					
+			}
+		}
+		
+	}
 
 	const auto start = player.GetDashPreviousPos();
 	const auto end = player.GetPos();
@@ -66,8 +81,8 @@ void CombatSystem::Update(Player& player, EnemyManager& enemyManager) {
 
 				m_pElectricLights->SpawnFlash(
 					pos,
-					10.0f,  // ÆË”¼Œa
-					50.0f,  // Œõ‚Ì‹­‚³
+					50.0f,  // ÆË”¼Œa
+					300.0f,  // Œõ‚Ì‹­‚³
 					0.40f  // ‘±ŠÔ
 				);
 			}

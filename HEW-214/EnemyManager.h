@@ -28,10 +28,11 @@ private:
 	BulletPool m_BulletPool;
 	//スポーン位置の保持
 	vector< EnemySpawnPoint> m_spawnPoint;
-
+	std::array<Bullet, BulletPool::MAX_BULLETS>* m_bullet;
 	//現在使用している位置 -1の場合は未使用
     int m_activeSpawnIndex[MAX_ENEMY];
 
+	
 private:
 	//プレイヤーを中心とした範囲判定
 	//Inside...(～の中に、中へなど)
@@ -43,6 +44,7 @@ private:
 
 	// 敵の生成
 	void CreateEnemy(int slot, int spawnIndex);
+	
 
 public:
 	//コンストラクタ
@@ -76,6 +78,8 @@ public:
 
 	//死亡した敵の処理
 	void DeadEnemy();
+
+	std::array<Bullet, BulletPool::MAX_BULLETS>* Getbullets();
 
 
 };

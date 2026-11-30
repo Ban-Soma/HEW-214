@@ -51,7 +51,7 @@ namespace
             float2 dir = p / max(r, 0.001);
             float2 pixel = float2(params.z, params.w);
             float2 uv = i.pos.xy * pixel;
-            float2 shift = dir * pixel * (18.0 * params.y * mask);
+            float2 shift = dir * pixel * (180.0 * params.y * mask);
             return sceneCopy.Sample(clampSampler, saturate(uv + shift));
         }
     )";

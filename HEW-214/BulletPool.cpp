@@ -49,3 +49,8 @@ int BulletPool::GetActiveCount() const
 
     return count;
 }
+
+std::array<Bullet, BulletPool::MAX_BULLETS>* BulletPool::GetBullet()
+{
+    return &m_Bullets;
+}
