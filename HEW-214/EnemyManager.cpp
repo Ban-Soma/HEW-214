@@ -13,6 +13,7 @@
     :m_pEnemy{nullptr}
     ,m_pCamera(nullptr)
     ,m_activeSpawnIndex{}
+    ,m_DeadEnemyCount(0)
 {
      for (int i = 0;i < MAX_ENEMY;i++)
      {
@@ -350,7 +351,7 @@ void EnemyManager::SetEnemyCamera(Camera* camera)
 void EnemyManager::DeadEnemy()
 {
     const int combonum = 1; //コンボの加算
-    const float dishSpeed = 0.3f;
+    const float dishSpeed = 0.3f;//どれだけ距離が延びるか
     Combo* t_combo = g_player->GetCombo();
 
     //コントローラーのバイブレーション
@@ -367,18 +368,25 @@ void EnemyManager::DeadEnemy()
             m_activeSpawnIndex[i] = -1;
             
             t_combo->AddCombo(combonum);
+            m_DeadEnemyCount++;
             if (t_combo->GetCombo()<= 30) {
                 g_player->GetAddDishSpeed(dishSpeed);
             }
+
             continue;
             delete m_pEnemy[i];
             m_pEnemy[i] = nullptr;
         }
         if(enemy->GetState()==Enemy::DEAD)continue;
-       // t_combo->ResetCombo();
+        t_combo->ResetCombo();
         
         enemy->SetState(Enemy::DEAD);
 	}
+}
+
+int EnemyManager::GetDeadEnemyCount() const
+{
+    return m_DeadEnemyCount;
 }
 
 std::array<Bullet, BulletPool::MAX_BULLETS>* EnemyManager::Getbullets()
