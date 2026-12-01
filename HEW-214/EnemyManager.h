@@ -1,6 +1,7 @@
 #pragma once
 #include "Enemy.h"
 #include "Camera.h"
+#include "WaveManager.h"
 #include "Defines.h"
 #include "BulletPool.h"
 #include <vector>
@@ -23,6 +24,7 @@ class EnemyManager{
 private:
 	Enemy* m_pEnemy[MAX_ENEMY];
 	Camera* m_pCamera;
+	WaveManager* m_pWaveManager;
 	//enemyManagerに球のオブジェクトプールを持たせ
 	//Enemyがそのポインタから球を発射する設計に変更
 	BulletPool m_BulletPool;
@@ -82,6 +84,8 @@ public:
 	void DeadEnemy();
 	//死亡した敵の数を取得
 	int GetDeadEnemyCount() const;
+
+	void SetWaveManager(WaveManager* waveManager);
 
 	std::array<Bullet, BulletPool::MAX_BULLETS>* Getbullets();
 

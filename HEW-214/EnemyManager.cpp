@@ -12,6 +12,7 @@
  EnemyManager::EnemyManager()
     :m_pEnemy{nullptr}
     ,m_pCamera(nullptr)
+	, m_pWaveManager(new WaveManager())
     ,m_activeSpawnIndex{}
     ,m_DeadEnemyCount(0)
 {
@@ -368,7 +369,7 @@ void EnemyManager::DeadEnemy()
             m_activeSpawnIndex[i] = -1;
             
             t_combo->AddCombo(combonum);
-            m_DeadEnemyCount++;
+			m_pWaveManager->AddDeadEnemyCount();
             if (t_combo->GetCombo()<= 30) {
                 g_player->GetAddDishSpeed(dishSpeed);
             }
@@ -378,7 +379,6 @@ void EnemyManager::DeadEnemy()
             m_pEnemy[i] = nullptr;
         }
         if(enemy->GetState()==Enemy::DEAD)continue;
-        t_combo->ResetCombo();
         
         enemy->SetState(Enemy::DEAD);
 	}
@@ -387,6 +387,11 @@ void EnemyManager::DeadEnemy()
 int EnemyManager::GetDeadEnemyCount() const
 {
     return m_DeadEnemyCount;
+}
+
+void EnemyManager::SetWaveManager(WaveManager* waveManager)
+{
+	m_pWaveManager = waveManager;
 }
 
 std::array<Bullet, BulletPool::MAX_BULLETS>* EnemyManager::Getbullets()

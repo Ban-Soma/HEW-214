@@ -8,6 +8,7 @@
 #include "Model.h"
 #include "Player.h"
 #include "EnemyManager.h"
+#include "WaveManager.h"
 #include "CombatSystem.h"
 #include "Defines.h"
 #include "DebugInfo.h"
@@ -37,6 +38,7 @@ private:
 	Model* m_pModel;
 	Player* m_pPlayer;
 	EnemyManager* m_pEnemyManager;
+	WaveManager* m_pWaveManager;
 	Combo* m_combo;
 	CombatSystem* m_combatSystem;
 	BulletPool m_BulletPool;
