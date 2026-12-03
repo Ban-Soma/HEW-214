@@ -91,8 +91,17 @@
     <Filter Include="ヘッダー ファイル\Floor">
       <UniqueIdentifier>{9d0f30d2-ecd2-49d8-b10c-7c98e26f81af}</UniqueIdentifier>
     </Filter>
+    <Filter Include="ヘッダー ファイル\Wave">
+      <UniqueIdentifier>{bf13aeb2-8b65-4255-a485-849027d0b2a1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ソース ファイル\Wave">
+      <UniqueIdentifier>{88bf46d0-7a3f-4634-9fde-f7179596d6e6}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="Startup.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
     <ClCompile Include="Sprite.cpp">
       <Filter>ソース ファイル\System</Filter>
     </ClCompile>
@@ -171,62 +180,8 @@
     <ClCompile Include="GameObject.cpp">
       <Filter>ソース ファイル\System\DirectX</Filter>
     </ClCompile>
-    <ClCompile Include="Font\AtlasTexture.cpp">
-      <Filter>ソース ファイル\Font</Filter>
-    </ClCompile>
-    <ClCompile Include="Font\BinaryReader.cpp">
-      <Filter>ソース ファイル\Font</Filter>
-    </ClCompile>
-    <ClCompile Include="Font\BitmapDebugWriter.cpp">
-      <Filter>ソース ファイル\Font</Filter>
-    </ClCompile>
-    <ClCompile Include="Font\DebugFontRenderer.cpp">
-      <Filter>ソース ファイル\Font</Filter>
-    </ClCompile>
-    <ClCompile Include="Font\DebugImage.cpp">
-      <Filter>ソース ファイル\Font</Filter>
-    </ClCompile>
-    <ClCompile Include="Font\DebugRenderer.cpp">
-      <Filter>ソース ファイル\Font</Filter>
-    </ClCompile>
-    <ClCompile Include="Font\DebugRenderercpp.cpp">
-      <Filter>ソース ファイル\Font</Filter>
-    </ClCompile>
-    <ClCompile Include="Font\Font.cpp">
-      <Filter>ソース ファイル\Font</Filter>
-    </ClCompile>
-    <ClCompile Include="Font\FontSystem.cpp">
-      <Filter>ソース ファイル\Font</Filter>
-    </ClCompile>
-    <ClCompile Include="Font\GlyphBitmap.cpp">
-      <Filter>ソース ファイル\Font</Filter>
-    </ClCompile>
-    <ClCompile Include="Font\GlyphCache.cpp">
-      <Filter>ソース ファイル\Font</Filter>
-    </ClCompile>
-    <ClCompile Include="Font\Rasterizer.cpp">
-      <Filter>ソース ファイル\Font</Filter>
-    </ClCompile>
-    <ClCompile Include="Font\SpriteFontRenderer.cpp">
-      <Filter>ソース ファイル\Font</Filter>
-    </ClCompile>
-    <ClCompile Include="Startup.cpp">
-      <Filter>ソース ファイル\Font</Filter>
-    </ClCompile>
-    <ClCompile Include="Font\TextObject.cpp">
-      <Filter>ソース ファイル\Font</Filter>
-    </ClCompile>
-    <ClCompile Include="Font\TextRenderercpp.cpp">
-      <Filter>ソース ファイル\Font</Filter>
-    </ClCompile>
-    <ClCompile Include="Font\TextureAtlas.cpp">
-      <Filter>ソース ファイル\Font</Filter>
-    </ClCompile>
-    <ClCompile Include="Font\TTFParser.cpp">
-      <Filter>ソース ファイル\Font</Filter>
-    </ClCompile>
-    <ClCompile Include="Font\Utf8Decoder.cpp">
-      <Filter>ソース ファイル\Font</Filter>
+    <ClCompile Include="Combo.cpp">
+      <Filter>ソース ファイル\Player</Filter>
     </ClCompile>
     <ClCompile Include="Energy.cpp">
       <Filter>ソース ファイル\Player</Filter>
@@ -297,8 +252,71 @@
     <ClCompile Include="SceneShadowManager.cpp">
       <Filter>ソース ファイル\Lightning</Filter>
     </ClCompile>
+    <ClCompile Include="DebugInfo.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Font\AtlasTexture.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Font\BinaryReader.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Font\BitmapDebugWriter.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Font\DebugFontRenderer.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Font\DebugImage.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Font\DebugRenderer.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Font\DebugRenderercpp.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Font\Font.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Font\FontSystem.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Font\GlyphBitmap.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Font\GlyphCache.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Font\Rasterizer.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Font\SpriteFontRenderer.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Font\TextObject.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Font\TextRenderercpp.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Font\TextureAtlas.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Font\TTFParser.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Font\Utf8Decoder.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="WaveManager.cpp">
+      <Filter>ソース ファイル\Wave</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="Defines.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
     <ClInclude Include="Geometory.h">
       <Filter>ヘッダー ファイル\System</Filter>
     </ClInclude>
@@ -371,85 +389,85 @@
     <ClInclude Include="GameObject.h">
       <Filter>ヘッダー ファイル\System\DirectX</Filter>
     </ClInclude>
-    <ClInclude Include="Font\AtlasTexture.h">
-      <Filter>ヘッダー ファイル\Font</Filter>
-    </ClInclude>
-    <ClInclude Include="Font\BinaryReader.h">
-      <Filter>ヘッダー ファイル\Font</Filter>
-    </ClInclude>
-    <ClInclude Include="Font\BitmapDebugWriter.h">
-      <Filter>ヘッダー ファイル\Font</Filter>
-    </ClInclude>
-    <ClInclude Include="Font\DebugFontRenderer.h">
-      <Filter>ヘッダー ファイル\Font</Filter>
-    </ClInclude>
-    <ClInclude Include="Font\DebugImage.h">
-      <Filter>ヘッダー ファイル\Font</Filter>
-    </ClInclude>
-    <ClInclude Include="Font\DebugRenderer.h">
-      <Filter>ヘッダー ファイル\Font</Filter>
-    </ClInclude>
-    <ClInclude Include="Font\Font.h">
-      <Filter>ヘッダー ファイル\Font</Filter>
-    </ClInclude>
-    <ClInclude Include="Font\FontSystem.h">
-      <Filter>ヘッダー ファイル\Font</Filter>
-    </ClInclude>
-    <ClInclude Include="Font\Glyph.h">
-      <Filter>ヘッダー ファイル\Font</Filter>
-    </ClInclude>
-    <ClInclude Include="Font\GlyphBitmap.h">
-      <Filter>ヘッダー ファイル\Font</Filter>
-    </ClInclude>
-    <ClInclude Include="Font\GlyphCache.h">
-      <Filter>ヘッダー ファイル\Font</Filter>
-    </ClInclude>
-    <ClInclude Include="Font\IFontRenderer.h">
-      <Filter>ヘッダー ファイル\Font</Filter>
-    </ClInclude>
-    <ClInclude Include="Font\Rasterizer.h">
-      <Filter>ヘッダー ファイル\Font</Filter>
-    </ClInclude>
-    <ClInclude Include="Font\SpriteFontRenderer.h">
-      <Filter>ヘッダー ファイル\Font</Filter>
-    </ClInclude>
-    <ClInclude Include="Font\Tables.h">
-      <Filter>ヘッダー ファイル\Font</Filter>
-    </ClInclude>
-    <ClInclude Include="Font\Tag.h">
-      <Filter>ヘッダー ファイル\Font</Filter>
-    </ClInclude>
-    <ClInclude Include="Font\TextBitmap.h">
-      <Filter>ヘッダー ファイル\Font</Filter>
-    </ClInclude>
-    <ClInclude Include="Font\TextLayout.h">
-      <Filter>ヘッダー ファイル\Font</Filter>
-    </ClInclude>
-    <ClInclude Include="Font\TextMesh.h">
-      <Filter>ヘッダー ファイル\Font</Filter>
-    </ClInclude>
-    <ClInclude Include="Font\TextObject.h">
-      <Filter>ヘッダー ファイル\Font</Filter>
-    </ClInclude>
-    <ClInclude Include="Font\TextRenderer.h">
-      <Filter>ヘッダー ファイル\Font</Filter>
-    </ClInclude>
-    <ClInclude Include="Font\TextureAtlas.h">
-      <Filter>ヘッダー ファイル\Font</Filter>
-    </ClInclude>
-    <ClInclude Include="Font\TTFParser.h">
-      <Filter>ヘッダー ファイル\Font</Filter>
-    </ClInclude>
-    <ClInclude Include="Font\Utf8Decoder.h">
-      <Filter>ヘッダー ファイル\Font</Filter>
-    </ClInclude>
-    <ClInclude Include="Defines.h">
-      <Filter>ヘッダー ファイル\System</Filter>
-    </ClInclude>
     <ClInclude Include="DebugInfo.h">
-      <Filter>ヘッダー ファイル\System</Filter>
+      <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
     <ClInclude Include="Energy.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Font\AtlasTexture.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Font\BinaryReader.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Font\BitmapDebugWriter.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Font\DebugFontRenderer.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Font\DebugImage.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Font\DebugRenderer.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Font\Font.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Font\FontSystem.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Font\Glyph.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Font\GlyphBitmap.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Font\GlyphCache.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Font\IFontRenderer.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Font\Rasterizer.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Font\SpriteFontRenderer.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Font\Tables.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Font\Tag.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Font\TextBitmap.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Font\TextLayout.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Font\TextMesh.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Font\TextObject.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Font\TextRenderer.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Font\TextureAtlas.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Font\TTFParser.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Font\Utf8Decoder.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Combo.h">
       <Filter>ヘッダー ファイル\Player</Filter>
     </ClInclude>
     <ClInclude Include="GameTime.h">
@@ -514,6 +532,9 @@
     </ClInclude>
     <ClInclude Include="SceneShadowManager.h">
       <Filter>ヘッダー ファイル\Lightning</Filter>
+    </ClInclude>
+    <ClInclude Include="WaveManager.h">
+      <Filter>ヘッダー ファイル\Wave</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

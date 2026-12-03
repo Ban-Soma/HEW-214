@@ -4,6 +4,7 @@
 #include"PlayerTrajectory.h"
 #include "Model.h"
 #include "Camera.h"
+#include "Combo.h"
 #include "Energy.h"
 #include "WallManager.h"
 #include <cstdint>
@@ -57,6 +58,8 @@ private:
 	Energy* m_pEnergy;
 
 	std::uint64_t m_dashId = 0;
+
+	Combo* m_pCombo;
 public:
 	Player();
 	~Player();
@@ -85,6 +88,10 @@ public:
 	Energy* GetEnergy();
 	std::uint64_t GetDashId() const;
 	void SetWallManager(WallManager* wallManager);
+	Combo* GetCombo();
+
+	float GetDishX(float addDish);
+	float GetDishZ(float addDish);
 	DirectX::XMFLOAT3 GetDashPreviousPos()const;
 	void FinalizeDashStep();
 	void StopDashAt(const DirectX::XMFLOAT3& pos);
@@ -103,6 +110,8 @@ public:
 
 	// 残りダッシュ距離を取得
 	float GetDashRemaining() const;
+	//ダッシュのスピードの獲得
+	float GetAddDishSpeed(float Addspeed);
 
 	void EndDash();
 	void TakeDamage(int damage);

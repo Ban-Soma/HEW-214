@@ -12,7 +12,9 @@
  EnemyManager::EnemyManager()
     :m_pEnemy{nullptr}
     ,m_pCamera(nullptr)
+	, m_pWaveManager(new WaveManager())
     ,m_activeSpawnIndex{}
+    ,m_DeadEnemyCount(0)
 {
      for (int i = 0;i < MAX_ENEMY;i++)
      {
@@ -23,10 +25,10 @@
 //終了
 EnemyManager::~EnemyManager()
 {
-    
     for (int i = 0; i < MAX_ENEMY; i++) {
         SAFE_DELETE(m_pEnemy[i]);
     }
+
 }
 
 //初期化
@@ -186,6 +188,7 @@ bool EnemyManager::IsValidSpawnPosition(float x, float z)
     return true;
 }
 
+//敵の生成
 void EnemyManager::CreateEnemy(int slot, int spawnIndex)
 {
     if (slot < 0 || slot >= MAX_ENEMY) return;
@@ -225,6 +228,9 @@ void EnemyManager::UpdateEnemyPopulation()
         if (index < 0 || index >= (int)m_spawnPoint.size())
         {
             m_pEnemy[i]->SetActive(false);
+   
+            delete m_pEnemy[i];
+            m_pEnemy[i] = nullptr;
             m_activeSpawnIndex[i] = -1;
             continue;
         }
@@ -344,17 +350,21 @@ Enemy* const* EnemyManager::GetEnemies() const
     return m_pEnemy;
 }
 
+//エネミーのカメラ
 void EnemyManager::SetEnemyCamera(Camera* camera)
 {
     m_pCamera = camera;
 }
-
+//敵が死んだら
 void EnemyManager::DeadEnemy()
 {
+    const int combonum = 1; //コンボの加算
+    const float dishSpeed = 0.3f;//どれだけ距離が延びるか
+    Combo* t_combo = g_player->GetCombo();
+
     //コントローラーのバイブレーション
     XINPUT_VIBRATION vibration;
     ZeroMemory(&vibration, sizeof(XINPUT_VIBRATION));
-
     for(int i=0; i<MAX_ENEMY; i++)
     {
 		Enemy* enemy = m_pEnemy[i];
@@ -364,12 +374,31 @@ void EnemyManager::DeadEnemy()
         {
             enemy->SetActive(false);
             m_activeSpawnIndex[i] = -1;
+            
+            t_combo->AddCombo(combonum);
+			m_pWaveManager->AddDeadEnemyCount();
+            if (t_combo->GetCombo()<= 30) {
+                g_player->GetAddDishSpeed(dishSpeed);
+            }
+
             continue;
+            delete m_pEnemy[i];
+            m_pEnemy[i] = nullptr;
         }
         if(enemy->GetState()==Enemy::DEAD)continue;
         
         enemy->SetState(Enemy::DEAD);
 	}
+}
+
+int EnemyManager::GetDeadEnemyCount() const
+{
+    return m_DeadEnemyCount;
+}
+
+void EnemyManager::SetWaveManager(WaveManager* waveManager)
+{
+	m_pWaveManager = waveManager;
 }
 
 std::array<Bullet, BulletPool::MAX_BULLETS>* EnemyManager::Getbullets()

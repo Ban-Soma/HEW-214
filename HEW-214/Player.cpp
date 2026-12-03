@@ -38,14 +38,17 @@ Player::Player()
 	, m_trajectory(nullptr)
 	,m_Life(3)
 {
+	m_pCombo = new Combo;
 	m_pEnergy = new Energy;
 	m_trajectory = new PlayerTrajectory;
 }
 
 Player::~Player()
 {
-	SAFE_DELETE(m_pModel);
+	SAFE_DELETE(m_trajectory);
 	SAFE_DELETE(m_pEnergy);
+	SAFE_DELETE(m_pCombo);
+	SAFE_DELETE(m_pModel);
 }
 
 void Player::Update()
@@ -688,6 +691,11 @@ WallManager* Player::GetWallManager() const
 void Player::TakeDamage(int damage)
 {
 	m_Life -= 1;
+}
+
+float Player::GetAddDishSpeed(float Addspeed)
+{
+	return m_dashDistance += Addspeed;
 }
 
 int Player::GetLife()

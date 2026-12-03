@@ -14,10 +14,12 @@
 SceneGame::SceneGame()
 	:m_pGround(nullptr)
 	, m_pGoal(nullptr)
+	,m_combo(nullptr)
 	, m_pCamera(nullptr)
 	, m_pModel(nullptr)
 	, m_pPlayer(nullptr)
 	, m_pEnemyManager(nullptr)
+	, m_pWaveManager(nullptr)
 	, m_combatSystem(nullptr)
 {
 	// 乱数の初期化
@@ -102,9 +104,13 @@ SceneGame::SceneGame()
 	m_pPlayer->SetCamera(m_pCamera);
 	m_pPlayer->SetWallManager(&m_wallManager);
 
+	
+	m_pWaveManager = new WaveManager();
 	m_pEnemyManager = new EnemyManager();
 	m_pEnemyManager->SetEnemyCamera(m_pCamera);
+	m_pEnemyManager->SetWaveManager(m_pWaveManager);
 	m_pEnemyManager->InitEnemyManager(m_pPlayer);
+
 
 	m_combatSystem = new CombatSystem;
 	m_combatSystem->SetElectricLightManager(&m_electricLights);
@@ -115,10 +121,12 @@ SceneGame::SceneGame()
 	m_debugInfo.RegisterPlayer(m_pPlayer);
 	m_debugInfo.RegisterEnemyManager(m_pEnemyManager);
 	m_debugInfo.RegisterEnergy(m_pPlayer->GetEnergy());
+	m_debugInfo.RegisterCombo(m_pPlayer->GetCombo());
 }
 
 SceneGame::~SceneGame()
 {
+	SAFE_DELETE(m_pWaveManager);
 	SAFE_DELETE(m_pEnemyManager);
 	SAFE_DELETE(m_pPlayer);
 	SAFE_DELETE(m_pModel);
@@ -149,7 +157,9 @@ void SceneGame::Update()
 	m_electricLights.Update(GameTime::UnScaleDeltaTime());
 	m_pEnemyManager->DeadEnemy();
 	
-	
+	//waveの更新
+	m_pWaveManager->UpdateWaveManager();
+
 	//動いた後のプレイヤーの位置をカメラの注視点に設定
 	m_pCamera->SetLook(m_pPlayer->GetPos());
 	//新しい注視点を使ってカメラの位置を計算
