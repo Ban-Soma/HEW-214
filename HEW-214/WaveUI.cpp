@@ -46,7 +46,7 @@ bool WaveUI::Initialize(
     );
 
     // Žc‚èŽžŠÔ
-    m_timeText->SetScale(1.0f);
+    m_timeText->SetScale(2.0f);
     m_timeText->SetColor(
         1.0f, 1.0f, 1.0f, 1.0f
     );

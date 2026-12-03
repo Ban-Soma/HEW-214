@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|Win32">
@@ -143,6 +143,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="AutoDashGauge.cpp" />
     <ClCompile Include="BllomEffect.cpp" />
     <ClCompile Include="Bullet.cpp" />
     <ClCompile Include="BulletPool.cpp" />
@@ -195,6 +196,7 @@
     <ClCompile Include="Player.cpp" />
     <ClCompile Include="PlayerTrajectory.cpp" />
     <ClCompile Include="Profiler.cpp" />
+    <ClCompile Include="Rect2DRenderer.cpp" />
     <ClCompile Include="RoomReflectionProbe.cpp" />
     <ClCompile Include="Scene.cpp" />
     <ClCompile Include="SceneGame.cpp" />
@@ -276,6 +278,7 @@
     <ClInclude Include="Player.h" />
     <ClInclude Include="PlayerTrajectory.h" />
     <ClInclude Include="Profiler.h" />
+    <ClInclude Include="Rect2DRenderer.h" />
     <ClInclude Include="RoomReflectionProbe.h" />
     <ClInclude Include="Scene.h" />
     <ClInclude Include="SceneGame.h" />
@@ -291,6 +294,7 @@
     <ClInclude Include="Sprite.h" />
     <ClInclude Include="Texture.h" />
     <ClInclude Include="CollisionManager.h" />
+    <ClInclude Include="AutoDashGauge.h" />
     <ClInclude Include="WaveManager.h" />
     <ClInclude Include="Wall.h" />
     <ClInclude Include="WallManager.h" />
