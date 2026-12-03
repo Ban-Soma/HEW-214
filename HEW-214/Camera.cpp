@@ -69,3 +69,8 @@ void Camera::SetLook(DirectX::XMFLOAT3 SetLook)
 {
 	m_look = SetLook;
 }
+
+void Camera::FollowPlayer(const DirectX::XMFLOAT3& playerPos,bool isDashing)
+{
+	
+}

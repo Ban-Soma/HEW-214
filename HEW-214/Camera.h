@@ -30,4 +30,5 @@ public:
 	//注視点のセット
 	void SetLook(DirectX::XMFLOAT3);
 
+	virtual void FollowPlayer(const DirectX::XMFLOAT3& playerPos,bool isDashing);
 };

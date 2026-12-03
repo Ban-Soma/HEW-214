@@ -123,7 +123,7 @@ SceneGame::SceneGame()
 	m_debugInfo.RegisterEnergy(m_pPlayer->GetEnergy());
 	m_debugInfo.RegisterCombo(m_pPlayer->GetCombo());
 	m_waveUI.Initialize(device, context, "Assets/Fonts/APJapanesefont.ttf");
-	
+	m_autoDashGauge.Initialize(device);
 }
 
 SceneGame::~SceneGame()
@@ -137,6 +137,7 @@ SceneGame::~SceneGame()
 	SAFE_DELETE(m_pGround);
 	m_debugInfo.Finalize();
 	m_waveUI.Finalize();
+	m_autoDashGauge.Finalize();
 	m_floorRenderer.SetReflectionProbe(nullptr);
 	m_roomProbe.Uninit();
 	m_floorRenderer.Uninit();
@@ -163,9 +164,11 @@ void SceneGame::Update()
 	//waveの更新
 	m_pWaveManager->UpdateWaveManager();
 	m_waveUI.Update(*m_pWaveManager);
-	//動いた後のプレイヤーの位置をカメラの注視点に設定
-	m_pCamera->SetLook(m_pPlayer->GetPos());
-	//新しい注視点を使ってカメラの位置を計算
+	////動いた後のプレイヤーの位置をカメラの注視点に設定
+	//m_pCamera->SetLook(m_pPlayer->GetPos());
+	////新しい注視点を使ってカメラの位置を計算
+	//m_pCamera->Update();
+	m_pCamera->FollowPlayer(m_pPlayer->GetPos(),m_pPlayer->IsDashing());
 	m_pCamera->Update();
 
 	if (GetAsyncKeyState(VK_F3) & 1)//F3で表示切替
@@ -234,6 +237,7 @@ void SceneGame::Draw()
 
 	
 	m_waveUI.Draw();
+	m_autoDashGauge.Draw(GetContext(), *m_pPlayer, *m_pCamera);
 	//デバッグ用数値の描画
 	m_debugInfo.Draw();
 

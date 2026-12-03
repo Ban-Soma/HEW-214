@@ -25,9 +25,15 @@ void AutoDashGauge::Draw(
 	const XMFLOAT3 playerscale = player.GetScale();
 
 	const XMVECTOR footPos = XMVectorSet(playerPos.x, playerPos.y - playerscale.y * 0.5f, playerPos.z, 1.0f);
-	const XMMATRIX view = XMLoadFloat4x4(&camera.GetViewMatrix());
-	const XMMATRIX projection = XMLoadFloat4x4(&camera.GetProjectionMatrix());
 
+	const XMFLOAT4X4 viewMatrix =camera.GetViewMatrix(false);
+	const XMFLOAT4X4 projectionMatrix =camera.GetProjectionMatrix(false);
+
+	const XMMATRIX view =
+		XMLoadFloat4x4(&viewMatrix);
+
+	const XMMATRIX projection =
+		XMLoadFloat4x4(&projectionMatrix);
 	XMVECTOR clipPos = XMVector4Transform(footPos, view*projection);
 	if (XMVectorGetW(clipPos) <= 0.0f)return;	
 	XMVECTOR screen = XMVector3Project(footPos, viewport.TopLeftX, viewport.TopLeftY, viewport.Width, viewport.Height, viewport.MinDepth, viewport.MaxDepth, projection, view, XMMatrixIdentity());

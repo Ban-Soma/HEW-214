@@ -52,3 +52,62 @@ void CameraDebug::Update()
 	m_pos.y = sin(m_radY) * m_radius + m_look.y;
 	m_pos.z = cos(m_radY) * -cos(m_radXZ) * m_radius + m_look.z;
 }
+
+#include "GameTime.h"
+#include <cmath>
+
+void CameraDebug::FollowPlayer(
+    const DirectX::XMFLOAT3& playerPos,
+    bool isDashing)
+{
+    // 初回はプレイヤーの位置に合わせる
+    if (!m_followInitialized)
+    {
+        m_previousPlayerPos = playerPos;
+        m_followTarget = playerPos;
+        m_look = playerPos;
+
+        m_followInitialized = true;
+        return;
+    }
+
+    // ======================================
+    // 1. プレイヤーの移動量を計算
+    // ======================================
+    const float dx =playerPos.x - m_previousPlayerPos.x;
+
+    const float dy =playerPos.y - m_previousPlayerPos.y;
+
+    const float dz =playerPos.z - m_previousPlayerPos.z;
+
+    // ======================================
+    // 2. 移動量を目標位置に加算
+    // ======================================
+    m_followTarget.x += dx;
+    m_followTarget.y += dy;
+    m_followTarget.z += dz;
+
+    // ======================================
+    // 3. 状態によって追従速度を変える
+    // ======================================
+    const float followSpeed =isDashing ? 5.0f : 15.0f;
+
+    // FPSに依存しない補間
+    const float dt = GameTime::UnScaleDeltaTime();
+
+    const float t =1.0f - expf(-followSpeed * dt);
+
+    // ======================================
+    // 4. 注視点を徐々に追従させる
+    // ======================================
+    m_look.x +=(m_followTarget.x - m_look.x) * t;
+
+    m_look.y +=(m_followTarget.y - m_look.y) * t;
+
+    m_look.z +=(m_followTarget.z - m_look.z) * t;
+
+    // ======================================
+    // 5. 次フレーム用に保存
+    // ======================================
+    m_previousPlayerPos = playerPos;
+}
