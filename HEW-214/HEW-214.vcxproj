@@ -145,6 +145,7 @@
   <ItemGroup>
     <ClCompile Include="BllomEffect.cpp" />
     <ClCompile Include="Bullet.cpp" />
+    <ClCompile Include="BulletEnemy.cpp" />
     <ClCompile Include="BulletPool.cpp" />
     <ClCompile Include="Camera.cpp" />
     <ClCompile Include="CameraDebug.cpp" />
@@ -217,6 +218,7 @@
   <ItemGroup>
     <ClInclude Include="BloomEffect.h" />
     <ClInclude Include="Bullet.h" />
+    <ClInclude Include="BulletEnemy.h" />
     <ClInclude Include="BulletPool.h" />
     <ClInclude Include="Camera.h" />
     <ClInclude Include="CameraDebug.h" />
