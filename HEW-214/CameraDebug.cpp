@@ -3,6 +3,8 @@
 #include "Defines.h"
 #include "Player.h"
 #include <Xinput.h>
+#include "GameTime.h"
+#include <cmath>
 
 CameraDebug::CameraDebug()
 	:m_radXZ(0.0f)
@@ -53,8 +55,6 @@ void CameraDebug::Update()
 	m_pos.z = cos(m_radY) * -cos(m_radXZ) * m_radius + m_look.z;
 }
 
-#include "GameTime.h"
-#include <cmath>
 
 void CameraDebug::FollowPlayer(
     const DirectX::XMFLOAT3& playerPos,
