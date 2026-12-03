@@ -15,6 +15,7 @@
 #include "BulletPool.h"
 #include "BloomEffect.h"
 #include "FloorRenderer.h"
+#include "WallManager.h"
 #include "ElectricLightManager.h"
 #include "SceneLightManager.h"
 #include "RoomReflectionProbe.h"
@@ -40,6 +41,7 @@ private:
 	BulletPool m_BulletPool;
 	BloomEffect m_bloom;
 	FloorRenderer m_floorRenderer;
+	WallManager m_wallManager;
 	ElectricLightManager m_electricLights;
 	SceneLightManager m_sceneLights;
 	RoomReflectionProbe m_roomProbe;

@@ -78,6 +78,8 @@ private:
 		NodeIndex			parent;		// 親ボーン
 		Children			children;	// 子ボーン
 		DirectX::XMMATRIX	mat;		// 変換行列
+
+		DirectX::XMMATRIX   bindLocal;//初期ローカル変換
 	};
 	using Nodes = std::vector<Node>;
 
@@ -171,12 +173,18 @@ public:
 	// アニメーションの現在再生時間を変更
 	void SetAnimationTime(AnimeNo no, float time);
 
+	void SetMeshBones(unsigned int meshIndex);
 	// 再生フラグ
 	bool IsPlay(AnimeNo no);
 	// 現在再生中のアニメ番号
 	AnimeNo GetPlayNo();
 	// ブレンド中のアニメ番号
 	AnimeNo GetBlendNo();
+
+	bool BuildGlobalBonePalette();
+	void SetGlobalBones();
+	bool UsesGlobalBones()const;
+	
 
 #ifdef _DEBUG
 	static std::string GetError();
@@ -198,7 +206,9 @@ private:
 	void UpdateAnime(AnimeNo no, float tick);
 	void CalcBones(NodeIndex node, const DirectX::XMMATRIX parent);
 	void LerpTransform(Transform* pOut, const Transform& a, const Transform& b, float rate);
+	bool OptimizeMeshes();
 
+	
 private:
 	static VertexShader*	m_pDefVS;		// デフォルト頂点シェーダー
 	static PixelShader*		m_pDefPS;		// デフォルトピクセルシェーダー
@@ -227,6 +237,9 @@ private:
 	float			m_parametricBlend;	// パラメトリックの再生割合
 
 	Transforms		m_nodeTransform[MAX_TRANSFORM];	// アニメーション別変形情報
+	std::vector<bool> m_hasAnime[MAX_TRANSFORM];
+	std::vector<Bone> m_globalBones;
+	bool m_useGlobalBones = false;
 
 };
 

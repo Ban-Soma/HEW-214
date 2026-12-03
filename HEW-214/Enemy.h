@@ -30,6 +30,10 @@ private:
 	Enemy** m_pEnemy;
 	Camera* m_pCamera;
 	Model* m_pModel;
+	Model::AnimeNo m_idleAnime = Model::ANIME_NONE;
+	Model::AnimeNo m_moveAnime = Model::ANIME_NONE;
+
+	Model::AnimeNo m_currentAnime = Model::ANIME_NONE;
 	BulletPool* m_pBulletPool;
 	bool m_Active;
 
@@ -84,6 +88,7 @@ public:
 	void SetState(State state);
 	// ó‘Ô‚Ìæ“¾
 	State GetState();
+
 private:
 	// ó‘Ô•Ê‚ÌXVˆ—
 	void UpdateIdle();
@@ -93,4 +98,5 @@ private:
 	void UpdateStun();
 	void UpdateDead();
 	void UpdateDeadEnd();
+	void ChangeAnimation(Model::AnimeNo anime, bool loop = true);
 };

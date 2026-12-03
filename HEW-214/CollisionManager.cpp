@@ -9,7 +9,6 @@ bool CollisionManager::CheckCollision(const DirectX::XMFLOAT3& APos, const Direc
 
 	float radius = (AScale.x + BScale.x) * 0.5f; // Assuming uniform scaling for simplicity
 	return distanceSq <= radius * radius;
-	return false;
 }
 bool CollisionManager::CheckSphereCollision(const DirectX::XMFLOAT3& aPos,float aRadius,const DirectX::XMFLOAT3& bPos,float bRadius)
 {

@@ -6,6 +6,7 @@
 #include "GameTime.h"
 #include "Profiler.h"
 #include "CollisionManager.h"
+#include "Xinput.h"
  Player* g_player = nullptr;
 
  EnemyManager::EnemyManager()
@@ -42,12 +43,13 @@ void EnemyManager::InitEnemyManager(Player* player)
         m_pEnemy[i]->SetEnemyCamera(m_pCamera);
 
         //ƒ‚ƒfƒ‹“Ç‚Ýž‚Ý‚Í‰Šú‰»Žž‚Ì‚Ý
-        if (!m_pEnemy[i]->LoadEnemyFbx("Assets/Model/teki.fbx"))
+        if (!m_pEnemy[i]->LoadEnemyFbx("Assets/Model/teki_gun.fbx"))
         {
             SAFE_DELETE(m_pEnemy[i]);
             continue;
         }
-        m_pEnemy[i]->SetScale(0.10f, 0.10f, 0.10f);
+        
+        m_pEnemy[i]->SetScale(0.2f, 0.2f, 0.2f);
         m_pEnemy[i]->SetPlayerPos(g_player);
         m_pEnemy[i]->SetBulletPool(&m_BulletPool);
         m_pEnemy[i]->SetEnemyList(m_pEnemy, MAX_ENEMY);
@@ -84,14 +86,20 @@ void EnemyManager::UpdateEnemyManager()
 //•`‰æ
 void EnemyManager::DrawEnemyManager()
 {
+    PROFILE_SCOPE("DrawEnemyManager");
+    const auto cameraPos = m_pCamera->GetPos();
+    constexpr float DRAW_DISTANCE = 20.0f;
+    constexpr float DRAW_DISTANCE_SQ = DRAW_DISTANCE * DRAW_DISTANCE;
     for (int i = 0; i < MAX_ENEMY; i++) {
         Enemy* enemy = m_pEnemy[i];
-        
         if (enemy == nullptr|| !enemy->IsActive()) continue;
+        const auto pos = enemy->GetPos();
+        const float dx = pos.x - cameraPos.x;
+        const float dz = pos.z - cameraPos.z;
+
+        if (dx * dx + dz * dz > DRAW_DISTANCE_SQ)continue;
+
         enemy->Draw();
-#ifdef _DEBUG
-        CollisionManager::DrawDebugSphere(enemy->GetPos(), ENEMY_COLLISON);
-#endif
     }
     m_BulletPool.Draw();
 }
@@ -190,7 +198,7 @@ void EnemyManager::CreateEnemy(int slot, int spawnIndex)
 
     enemy->Reset();
     enemy->SetPos(point.x, 0.2f, point.z);
-    enemy->SetScale(0.20f, 0.20f, 0.20f);
+    enemy->SetScale(0.10f, 0.10f, 0.10f);
     enemy->SetActive(true);
 
 

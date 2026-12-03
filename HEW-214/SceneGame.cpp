@@ -61,12 +61,12 @@ SceneGame::SceneGame()
 	
 	m_sceneLights.Clear();
 			m_sceneLights.AddSpotLight(
-				{ 0.0f, 5.0f, 0.0f },   // 光源のワールド座標
+				{ 0.0f, 8.0f, 0.0f },   // 光源のワールド座標
 				{ 0.0f, -1.0f, 0.0f },  // 照射方向（真下）
-				15.0f,                 // 光の届く半径
-				80.0f,                 // 光の強さ
+				120.0f,                 // 光の届く半径
+				100.0f,                 // 光の強さ
 				18.0f,                 // 内側の角度
-				60.0f,                 // 外側の角度
+				80.0f,                 // 外側の角度
 				{ 1.0f, 0.96f, 0.88f } // 光の色
 			);
 	if (!m_sceneShadows.Init(1024))
@@ -81,6 +81,7 @@ SceneGame::SceneGame()
 
 	m_floorRenderer.SetSceneShadows(&m_sceneShadows);
 
+	m_wallManager.Init();
 	m_bloom.SetThreshold(1.3f);
 
 	m_bloom.SetStrength(0.65f);
@@ -99,7 +100,7 @@ SceneGame::SceneGame()
 	m_pPlayer->SetPos(0.0f, 0.2f, 0.0f);
 	m_pPlayer->SetScale(0.2f, 0.2f, 0.2f);
 	m_pPlayer->SetCamera(m_pCamera);
-	
+	m_pPlayer->SetWallManager(&m_wallManager);
 
 	m_pEnemyManager = new EnemyManager();
 	m_pEnemyManager->SetEnemyCamera(m_pCamera);
@@ -133,7 +134,7 @@ SceneGame::~SceneGame()
 
 void SceneGame::Update()
 {	
-	PROFILE_SCOPE("SceGame.Update");
+	PROFILE_SCOPE("SceneGame.Update");
 	m_pGoal->Update();
 	m_pGround->Update();
 
@@ -165,6 +166,7 @@ void SceneGame::Update()
 
 void SceneGame::Draw()
 {
+	PROFILE_SCOPE("SceneGame:Draw");
 #if 0
 	Geometory::DrawBox();
 	Geometory::DrawCylinder();
@@ -204,13 +206,13 @@ void SceneGame::Draw()
 		lights,
 		ElectricLightManager::MaxShaderLights
 	);
-
+	
 	// 床に光源データを渡す
 	m_floorRenderer.SetElectricLights(lights, count);
-
 	m_floorRenderer.SetSceneLights(m_sceneLights);
-
 	m_floorRenderer.Draw(m_pCamera->GetViewMatrix(), m_pCamera->GetProjectionMatrix(),m_pCamera->GetPos());
+	SetDepthTest(DEPTH_ENABLE);
+	m_wallManager.Draw();
 	m_pGoal->Draw();
 	m_pPlayer->Draw();	
 	m_pEnemyManager->DrawEnemyManager();

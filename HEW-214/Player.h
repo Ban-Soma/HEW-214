@@ -5,8 +5,8 @@
 #include "Model.h"
 #include "Camera.h"
 #include "Energy.h"
-
-
+#include "WallManager.h"
+#include <cstdint>
 
 class Enemy;
 
@@ -27,7 +27,7 @@ private:
 	State m_state; // 現在の状態
 
 	Model* m_pModel;
-
+	WallManager* m_pWallManager;
 	//DirectX::XMFLOAT3 m_pos;//座標
 	//DirectX::XMFLOAT3  m_scale;//拡大率
 	// ダッシュ用
@@ -38,6 +38,10 @@ private:
 	float m_dashRemaining; // 残りの移動距離
 	bool m_prevRT;        // 前フレームRT入力状態
 	bool m_nowRT;         // RTボタンが押されているか
+	// このフレームで移動する予定の線分
+	DirectX::XMFLOAT3 m_dashStepStart = {};
+	DirectX::XMFLOAT3 m_dashStepEnd = {};
+	bool m_hasDashStep = false;
 
 	//矢印
 	float m_arrowAngle;  //矢印の回転速度
@@ -48,11 +52,11 @@ private:
 
 	// 軌跡
 	PlayerTrajectory* m_trajectory;
-
 	//カメラ
 	Camera* m_pCamera; //カメラ
-
 	Energy* m_pEnergy;
+
+	std::uint64_t m_dashId = 0;
 public:
 	Player();
 	~Player();
@@ -79,10 +83,26 @@ public:
 	State GetState();
 
 	Energy* GetEnergy();
+	std::uint64_t GetDashId() const;
+	void SetWallManager(WallManager* wallManager);
 	DirectX::XMFLOAT3 GetDashPreviousPos()const;
 	void FinalizeDashStep();
 	void StopDashAt(const DirectX::XMFLOAT3& pos);
 	bool IsDashing()const;
+	bool HasDashStep() const;
+	const DirectX::XMFLOAT3& GetDashStepStart() const;
+	const DirectX::XMFLOAT3& GetDashStepEnd() const;
+	WallManager* GetWallManager() const;
+	void CommitDashStep(float t);
+	void ReflectDash(const DirectX::XMFLOAT3& normal);
+	// 現在位置からダッシュ移動線分を作り直す
+	void PrepareDashSegment(float distance);
+
+	// 反射後に残り移動距離を延長
+	void AddDashDistance(float distance);
+
+	// 残りダッシュ距離を取得
+	float GetDashRemaining() const;
 
 	void EndDash();
 	void TakeDamage(int damage);

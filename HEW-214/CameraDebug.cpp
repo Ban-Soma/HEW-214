@@ -7,7 +7,7 @@
 CameraDebug::CameraDebug()
 	:m_radXZ(0.0f)
 	,m_radY(0.0f)
-	,m_radius(METER(4.0f))
+	,m_radius(METER(8.0f))
 {
 	m_radY = 19.8f;
 }
@@ -42,12 +42,10 @@ void CameraDebug::Update()
 		}
 
 		if (IsKeyPress(VK_RIGHT)) {}
-
-		//カメラの距離を替える処理
-		if (IsKeyPress('Q')) { m_radius += speed; }
-		if (IsKeyPress('E')) { m_radius -= speed; }
-
 	}
+	//カメラの距離を替える処理
+	if (IsKeyPress('Q')) { m_radius += speed; }
+	if (IsKeyPress('E')) { m_radius -= speed; }
 
 	//カメラ位置の計算
 	m_pos.x = cos(m_radY) * -sin(m_radXZ) * m_radius + m_look.x;
