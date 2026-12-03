@@ -200,12 +200,9 @@ void CombatSystem::Update(Player& player, EnemyManager& enemyManager)
                     );
                 }
 
-                m_ShockwaveManager.Spawn(
-                    hitEnemy->GetPos()
-                );
+                m_ShockwaveManager.Spawn(hitEnemy->GetPos());
 
-                DirectX::XMFLOAT3 pos =
-                    hitEnemy->GetPos();
+                DirectX::XMFLOAT3 pos =hitEnemy->GetPos();
 
                 LightningSettings settings;
 

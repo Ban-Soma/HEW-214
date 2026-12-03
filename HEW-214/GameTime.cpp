@@ -134,7 +134,7 @@ float GameTime::GetTimeScale()
 }
 void GameTime::Killslow()
 {
-	m_HitStopRemaining = 0.08f;
+	m_HitStopRemaining = 0.02f;
 	m_SlowRemaining = 0.08f;
 }
 

@@ -53,21 +53,11 @@ Player::~Player()
 
 void Player::Update()
 {
-	if (m_Life <= 0)
-	{
-		//GameOver
-	}
 	m_nowRT = false;
 	m_showArrow = false;
-
 	const float MoveSpeed = 5.0f;
-
-	//仮の経過時間(60FPS想定)
-	//後で実際のdeltaTimeni置き換える
 	const float dt = GameTime::DeltaTime();
 	m_pEnergy->Update(dt);
-
-
 	// ===== キーボード方向入力 =====
 	float keyX = 0.0f;
 	float keyZ = 0.0f;
@@ -154,15 +144,49 @@ void Player::Update()
 		m_nowRT = state.Gamepad.bRightTrigger > 30;
 	}
 
+
+	const bool dashPressed =IsKeyTrigger(VK_SPACE) ||(m_nowRT && !m_prevRT);
+
+	// 待機・通常移動中だけカウント
+	if (m_state == State::IDLE ||
+		m_state == State::MOVE)
+	{
+		// 通常ダッシュ入力があった場合
+		if (dashPressed && m_showArrow &&
+			!m_pEnergy->IsOverheated())
+		{
+			StartDash(
+				m_stickDirX,
+				m_stickDirZ
+			);
+		}
+		else
+		{
+			const float interval = GetAutoDashInterval();
+			if (!m_pEnergy->IsOverheated() && interval > 0.0f)
+			{
+				m_autoDashTimer += GameTime::UnScaleDeltaTime();
+				if (m_autoDashTimer >= interval)
+				{
+					const float angle = m_rotation.y;
+					const float dirX = sinf(angle);
+					const float dirZ = cosf(angle);
+
+					StartDash(dirX, dirZ);
+				}
+			}
+		}
+	}
+		
 	// ステート別の更新処理
 	switch (m_state)
 	{
 	case State::IDLE: UpdateIdle(); break;
 	case State::MOVE: UpdateMove(); break;
 	case State::DASH: UpdateDash(); break;
-	case State::DAMAGE: UpdateDash(); break;
-	case State::STUN: UpdateDash(); break;
-	case State::DEAD: UpdateDash(); break;
+	case State::DAMAGE: UpdateDamage(); break;
+	case State::STUN: UpdateStun(); break;
+	case State::DEAD: UpdateDead(); break;
 	}
 
 	// 前フレームのRT入力状態を取得
@@ -387,31 +411,14 @@ Player::State Player::GetState()
 // 待機状態
 void Player::UpdateIdle()
 {
-	// SpaceまたはRTを押した瞬間
-  	const bool dashTrigger =IsKeyPress(VK_SPACE) ||(m_nowRT && !m_prevRT);
-
 	// 方向が指定されている場合
 	if (m_showArrow)
 	{
-		if (dashTrigger && !m_pEnergy->IsOverheated())
-		{
-			m_dashDirX = m_stickDirX;
-			m_dashDirZ = m_stickDirZ;
-
-			m_dashRemaining = m_dashDistance;
-
-			m_pEnergy->ConsumeDash();
-
-			m_trajectory->AddPoint(m_pos);
-			++m_dashId;
 			SetState(State::DASH);
-		}
-		else
-		{
-			SetState(State::MOVE);
-		}
 	}
 }
+	
+
 
 // 通常移動
 void Player::UpdateMove()
@@ -421,23 +428,6 @@ void Player::UpdateMove()
 	{
 		SetState(State::IDLE);
 		return;
-	}
-
-	// SpaceまたはRTを押した瞬間
-	const bool dashTrigger =IsKeyTrigger(VK_SPACE) ||(m_nowRT && !m_prevRT);
-
-	if (dashTrigger && !m_pEnergy->IsOverheated())
-	{
-		m_dashDirX = m_stickDirX;
-		m_dashDirZ = m_stickDirZ;
-
-		m_dashRemaining = m_dashDistance;
-
-		m_pEnergy->ConsumeDash();
-
-		m_trajectory->AddPoint(m_pos);
-		++m_dashId;
-		SetState(State::DASH);
 	}
 }
 
@@ -639,6 +629,50 @@ void Player::FinalizeDashStep()
 }
 
 
+void Player::StartDash(float dirX, float dirZ)
+{
+	if (IsDashing())
+		return;
+
+	if (m_pEnergy->IsOverheated())
+		return;
+
+	const float length = sqrtf(
+		dirX * dirX + dirZ * dirZ
+	);
+
+	if (length < 0.0001f)
+		return;
+
+	// ダッシュ方向を正規化
+	m_dashDirX = dirX / length;
+	m_dashDirZ = dirZ / length;
+
+	// ダッシュ距離
+	m_dashRemaining = m_dashDistance;
+
+	// 新しいダッシュID
+	++m_dashId;
+
+	// 未入力時間をリセット
+	m_autoDashTimer = 0.0f;
+
+	// エネルギー消費
+	m_pEnergy->ConsumeDash();
+
+	// 軌跡の開始地点
+	m_trajectory->AddPoint(m_pos);
+
+	// プレイヤーの向きをダッシュ方向にする
+	m_rotation.y = atan2f(
+		m_dashDirX,
+		m_dashDirZ
+	);
+
+	// ダッシュ状態に変更
+	SetState(State::DASH);
+}
+
 void Player::StopDashAt(const DirectX::XMFLOAT3& pos)
 {
 	if (!IsDashing())return;
@@ -666,6 +700,50 @@ void Player::EndDash()
 	}
 }
 
+
+float Player::GetAutoDashInterval() const
+{
+	constexpr float BASE_INTERVAL = 2.0f;
+	constexpr float MIN_INTERVAL = 0.1f;
+
+	constexpr int COMBO_STEP = 10;
+	constexpr float REDUCTION_PER_STEP = 0.2f;
+
+	const int combo = m_pCombo->GetCombo();
+
+	// 10コンボごとに0.2秒短縮
+	const int stepCount = combo / COMBO_STEP;
+
+	const float interval =
+		BASE_INTERVAL -
+		stepCount * REDUCTION_PER_STEP;
+
+	return (std::max)(MIN_INTERVAL, interval);
+}
+
+float Player::GetAutoDashRemaining() const
+{
+	return (std::max)(
+		0.0f,
+		GetAutoDashInterval() - m_autoDashTimer
+		);
+}
+
+float Player::GetAutoDashRatio() const
+{
+	const float interval = GetAutoDashInterval();
+
+	if (interval <= 0.0f)
+		return 0.0f;
+
+	const float ratio =
+		GetAutoDashRemaining() / interval;
+
+	return (std::max)(
+		0.0f,
+		(std::min)(ratio, 1.0f)
+		);
+}
 
 
 bool Player::IsDashing() const
