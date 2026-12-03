@@ -90,7 +90,7 @@ void CameraDebug::FollowPlayer(
     // ======================================
     // 3. ó‘Ô‚É‚æ‚Á‚Ä’Ç]‘¬“x‚ğ•Ï‚¦‚é
     // ======================================
-    const float followSpeed =isDashing ? 5.0f : 15.0f;
+    const float followSpeed =isDashing ? 2.0f : 15.0f;
 
     // FPS‚ÉˆË‘¶‚µ‚È‚¢•âŠÔ
     const float dt = GameTime::UnScaleDeltaTime();
