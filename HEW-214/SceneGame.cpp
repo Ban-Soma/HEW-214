@@ -124,7 +124,6 @@ SceneGame::SceneGame()
 	m_debugInfo.RegisterCombo(m_pPlayer->GetCombo());
 	m_waveUI.Initialize(device, context, "Assets/Fonts/APJapanesefont.ttf");
 	
-	m_autoDashGauge.Initialize(device);
 }
 
 SceneGame::~SceneGame()
@@ -137,7 +136,6 @@ SceneGame::~SceneGame()
 	SAFE_DELETE(m_pGoal);
 	SAFE_DELETE(m_pGround);
 	m_debugInfo.Finalize();
-	m_autoDashGauge.Finalize();
 	m_waveUI.Finalize();
 	m_floorRenderer.SetReflectionProbe(nullptr);
 	m_roomProbe.Uninit();
@@ -234,11 +232,7 @@ void SceneGame::Draw()
 	m_combatSystem->Draw(m_pCamera,&m_bloom);
 	m_bloom.EndScene(GetDefaultRTV()->GetView());
 
-	m_autoDashGauge.Draw(
-		GetContext(),
-		*m_pPlayer,
-		*m_pCamera
-	);
+	
 	m_waveUI.Draw();
 	//デバッグ用数値の描画
 	m_debugInfo.Draw();

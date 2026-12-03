@@ -97,18 +97,6 @@
     <Filter Include="ソース ファイル\Wave">
       <UniqueIdentifier>{88bf46d0-7a3f-4634-9fde-f7179596d6e6}</UniqueIdentifier>
     </Filter>
-    <Filter Include="ヘッダー ファイル\Wall">
-      <UniqueIdentifier>{6104625e-1f0c-4118-bb06-fc13bc53675e}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="ヘッダー ファイル\UI">
-      <UniqueIdentifier>{4a736ea3-2393-4f3c-88ad-3da78a368b38}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="ソース ファイル\UI">
-      <UniqueIdentifier>{7b73d385-d66d-4a11-9bd6-c1c031a6ab0a}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="ソース ファイル\Wall">
-      <UniqueIdentifier>{4dc8f738-0b61-43e9-b31c-a9fca539df2f}</UniqueIdentifier>
-    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Startup.cpp">
@@ -267,9 +255,6 @@
     <ClCompile Include="DebugInfo.cpp">
       <Filter>ソース ファイル</Filter>
     </ClCompile>
-    <ClCompile Include="WaveManager.cpp">
-      <Filter>ソース ファイル\Wave</Filter>
-    </ClCompile>
     <ClCompile Include="Font\AtlasTexture.cpp">
       <Filter>ソース ファイル\System\Font</Filter>
     </ClCompile>
@@ -311,9 +296,6 @@
     </ClCompile>
     <ClCompile Include="Font\Rasterizer.cpp">
       <Filter>ソース ファイル\System\Font</Filter>
-    </ClCompile>
-    <ClCompile Include="Rect2DRenderer.cpp">
-      <Filter>ソース ファイル\Font</Filter>
     </ClCompile>
     <ClCompile Include="Font\SpriteFontRenderer.cpp">
       <Filter>ソース ファイル\System\Font</Filter>
@@ -381,17 +363,8 @@
     <ClCompile Include="GroundDistortionEffect.cpp">
       <Filter>ソース ファイル\Shockwave</Filter>
     </ClCompile>
-    <ClCompile Include="WaveUI.cpp">
-      <Filter>ソース ファイル\UI</Filter>
-    </ClCompile>
-    <ClCompile Include="WallManager.cpp">
-      <Filter>ソース ファイル\Wall</Filter>
-    </ClCompile>
-    <ClCompile Include="Wall.cpp">
-      <Filter>ソース ファイル\Wall</Filter>
-    </ClCompile>
-    <ClCompile Include="AutoDashGauge.cpp">
-      <Filter>ソース ファイル\UI</Filter>
+    <ClCompile Include="WaveManager.cpp">
+      <Filter>ソース ファイル\Wave</Filter>
     </ClCompile>
     <ClCompile Include="SceneLightManager.cpp">
       <Filter>ソース ファイル\Lightning</Filter>
@@ -481,6 +454,84 @@
     </ClInclude>
     <ClInclude Include="GameObject.h">
       <Filter>ヘッダー ファイル\System\DirectX</Filter>
+    </ClInclude>
+    <ClInclude Include="DebugInfo.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Energy.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Font\AtlasTexture.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Font\BinaryReader.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Font\BitmapDebugWriter.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Font\DebugFontRenderer.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Font\DebugImage.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Font\DebugRenderer.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Font\Font.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Font\FontSystem.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Font\Glyph.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Font\GlyphBitmap.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Font\GlyphCache.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Font\IFontRenderer.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Font\Rasterizer.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Font\SpriteFontRenderer.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Font\Tables.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Font\Tag.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Font\TextBitmap.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Font\TextLayout.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Font\TextMesh.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Font\TextObject.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Font\TextRenderer.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Font\TextureAtlas.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Font\TTFParser.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Font\Utf8Decoder.h">
+      <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
     <ClInclude Include="Combo.h">
       <Filter>ヘッダー ファイル\Player</Filter>

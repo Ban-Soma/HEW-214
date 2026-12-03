@@ -23,7 +23,6 @@
 #include "RoomReflectionProbe.h"
 #include "SceneShadowManager.h"
 #include "WaveUI.h"
-#include "AutoDashGauge.h"
 
 class SceneGame : public Scene
 {
@@ -55,7 +54,6 @@ private:
 	DebugInfo m_debugInfo; // デバッグ情報表示用
 	DebugValues m_debugValues; // デバッグ情報の値
 	WaveUI m_waveUI; // Wave UI表示用
-	AutoDashGauge m_autoDashGauge;
 };
 
 #endif // __SCENE_GAME_H__
