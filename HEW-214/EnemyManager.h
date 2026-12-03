@@ -34,6 +34,7 @@ private:
 	//現在使用している位置 -1の場合は未使用
     int m_activeSpawnIndex[MAX_ENEMY];
 
+	
 private:
 	int m_DeadEnemyCount;  //死亡した敵の数をカウントする変数
 
@@ -86,6 +87,8 @@ public:
 	int GetDeadEnemyCount() const;
 
 	void SetWaveManager(WaveManager* waveManager);
+
+	std::array<Bullet, BulletPool::MAX_BULLETS>* Getbullets();
 
 	std::array<Bullet, BulletPool::MAX_BULLETS>* Getbullets();
 
