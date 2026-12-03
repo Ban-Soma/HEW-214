@@ -614,6 +614,11 @@ void Player::SetWallManager(WallManager* wallManager)
 	m_pWallManager = wallManager;
 }
 
+Combo* Player::GetCombo()
+{
+	return m_pCombo;
+}
+
 DirectX::XMFLOAT3 Player::GetDashPreviousPos() const
 {
 	return m_dashPreviousPos;

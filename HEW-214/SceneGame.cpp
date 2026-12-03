@@ -122,6 +122,8 @@ SceneGame::SceneGame()
 	m_debugInfo.RegisterEnemyManager(m_pEnemyManager);
 	m_debugInfo.RegisterEnergy(m_pPlayer->GetEnergy());
 	m_debugInfo.RegisterCombo(m_pPlayer->GetCombo());
+	m_waveUI.Initialize(device, context, "Assets/Fonts/APJapanesefont.ttf");
+	
 }
 
 SceneGame::~SceneGame()
@@ -134,6 +136,7 @@ SceneGame::~SceneGame()
 	SAFE_DELETE(m_pGoal);
 	SAFE_DELETE(m_pGround);
 	m_debugInfo.Finalize();
+	m_waveUI.Finalize();
 	m_floorRenderer.SetReflectionProbe(nullptr);
 	m_roomProbe.Uninit();
 	m_floorRenderer.Uninit();
@@ -159,7 +162,7 @@ void SceneGame::Update()
 	
 	//waveの更新
 	m_pWaveManager->UpdateWaveManager();
-
+	m_waveUI.Update(*m_pWaveManager);
 	//動いた後のプレイヤーの位置をカメラの注視点に設定
 	m_pCamera->SetLook(m_pPlayer->GetPos());
 	//新しい注視点を使ってカメラの位置を計算
@@ -230,7 +233,7 @@ void SceneGame::Draw()
 	m_bloom.EndScene(GetDefaultRTV()->GetView());
 
 	
-	
+	m_waveUI.Draw();
 	//デバッグ用数値の描画
 	m_debugInfo.Draw();
 

@@ -22,6 +22,7 @@
 #include "SceneLightManager.h"
 #include "RoomReflectionProbe.h"
 #include "SceneShadowManager.h"
+#include "WaveUI.h"
 
 class SceneGame : public Scene
 {
@@ -52,6 +53,7 @@ private:
 	SceneShadowManager m_sceneShadows;
 	DebugInfo m_debugInfo; // デバッグ情報表示用
 	DebugValues m_debugValues; // デバッグ情報の値
+	WaveUI m_waveUI; // Wave UI表示用
 };
 
 #endif // __SCENE_GAME_H__
