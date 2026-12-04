@@ -28,6 +28,10 @@ private:
 	State m_state; // 現在の状態
 
 	Model* m_pModel;
+	Model::AnimeNo m_idleAnime = Model::ANIME_NONE;
+	Model::AnimeNo m_moveAnime = Model::ANIME_NONE;
+	Model::AnimeNo m_currentAnime = Model::ANIME_NONE;
+
 	WallManager* m_pWallManager;
 	//DirectX::XMFLOAT3 m_pos;//座標
 	//DirectX::XMFLOAT3  m_scale;//拡大率
@@ -136,5 +140,6 @@ private:
 	void UpdateDamage();
 	void UpdateStun();
 	void UpdateDead();
+	void ChangeAnimation(Model::AnimeNo anime, bool loop);
 	DirectX::XMFLOAT3 m_dashPreviousPos{};
 };
