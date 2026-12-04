@@ -11,10 +11,17 @@
 class Player;
 class EnemyManager;
 class Energy;
+class Combo;
 // デバッグ表示する情報
 struct DebugValues
 {
     float fps = 0.0f;
+    float UpdateMs = 0.0f;
+    float DrawMs = 0.0f;
+    float FrameMs = 0.0f;
+    float maxFrameMs=0.0f;
+    float maxUpdateMs = 0.0f;
+    float maxDrawMs = 0.0f;
 
     float playerX = 0.0f;
     float playerY = 0.0f;
@@ -37,6 +44,7 @@ public:
     void RegisterPlayer(Player* player);
     void RegisterEnemyManager(EnemyManager* manager);
     void RegisterEnergy(Energy* energy);
+    void RegisterCombo(Combo* combo);
     //=============================================
     void Update();
     void Draw();
@@ -60,5 +68,6 @@ private:
     int m_frameCount = 0;
     float m_fps = 0.0f;
     float m_elapsedTime = 0.0f;
+    
     
 };

@@ -12,6 +12,13 @@
 #include "Defines.h"
 #include "DebugInfo.h"
 #include "Energy.h"
+#include "BulletPool.h"
+#include "BloomEffect.h"
+#include "FloorRenderer.h"
+#include "ElectricLightManager.h"
+#include "SceneLightManager.h"
+#include "RoomReflectionProbe.h"
+#include "SceneShadowManager.h"
 
 class SceneGame : public Scene
 {
@@ -30,7 +37,13 @@ private:
 	Player* m_pPlayer;
 	EnemyManager* m_pEnemyManager;
 	CombatSystem* m_combatSystem;
-
+	BulletPool m_BulletPool;
+	BloomEffect m_bloom;
+	FloorRenderer m_floorRenderer;
+	ElectricLightManager m_electricLights;
+	SceneLightManager m_sceneLights;
+	RoomReflectionProbe m_roomProbe;
+	SceneShadowManager m_sceneShadows;
 	DebugInfo m_debugInfo; // デバッグ情報表示用
 	DebugValues m_debugValues; // デバッグ情報の値
 };

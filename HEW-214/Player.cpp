@@ -10,6 +10,7 @@
 #include <cmath>
 #include<algorithm>
 #include "PlayerTrajectory.h"
+#include "GameTime.h"
 
 #pragma comment(lib, "Xinput.lib")
 
@@ -21,8 +22,8 @@ Player::Player()
 	// ダッシュ用
 	, m_dashDirX(0.0f)     // 移動方向X
 	, m_dashDirZ(0.0f)      // 移動方向Z
-	, m_dashDistance(3.0f)  // ダッシュ距離
-	, m_dashSpeed(0.3f)    // 1フレームの移動量
+	, m_dashDistance(3.6f)  // ダッシュ距離
+	, m_dashSpeed(36.0f)    // 1フレームの移動量
 	, m_dashRemaining(0.0f) // 残りの移動距離
 	, m_prevRT(false)      // 前フレームRT入力状態
 	, m_nowRT(false)        // RTを押しているか 
@@ -34,32 +35,40 @@ Player::Player()
 	//カメラ
 	, m_pCamera(nullptr)
 	, m_trajectory(nullptr)
+	,m_Life(3)
 {
+	m_pCombo = new Combo;
 	m_pEnergy = new Energy;
 	m_trajectory = new PlayerTrajectory;
 }
 
 Player::~Player()
 {
-	SAFE_DELETE(m_pModel);
+	SAFE_DELETE(m_trajectory);
 	SAFE_DELETE(m_pEnergy);
+	SAFE_DELETE(m_pCombo);
+	SAFE_DELETE(m_pModel);
 }
 
 void Player::Update()
 {
-	const float MoveSpeed = 0.05f;
+	if (m_Life <= 0)
+	{
+		//GameOver
+	}
+	const float MoveSpeed = 5.0f;
 
 	//仮の経過時間(60FPS想定)
 	//後で実際のdeltaTimeni置き換える
-	const float deltaTime = 1.0f / 60.0f;
-	m_pEnergy->Update(deltaTime);
+	const float dt = GameTime::DeltaTime();
+	m_pEnergy->Update(dt);
 
-
+	float dMoveSpeed = MoveSpeed * dt;
 	// キーボード移動（現状どおりワールド座標基準）
-	if (IsKeyPress('W')) { m_pos.z += MoveSpeed; }
-	if (IsKeyPress('S')) { m_pos.z -= MoveSpeed; }
-	if (IsKeyPress('A')) { m_pos.x -= MoveSpeed; }
-	if (IsKeyPress('D')) { m_pos.x += MoveSpeed; }
+	if (IsKeyPress('W')) { m_pos.z += dMoveSpeed; }
+	if (IsKeyPress('S')) { m_pos.z -= dMoveSpeed; }
+	if (IsKeyPress('A')) { m_pos.x -= dMoveSpeed; }
+	if (IsKeyPress('D')) { m_pos.x += dMoveSpeed; }
 
 	// Xboxコントローラー
 	// コントローラーの入力情報を格納する構造体
@@ -177,10 +186,68 @@ void Player::Draw()
 			SetDepthTest(DEPTH_ENABLE);
 		}
 	}
+	CollisionManager::DrawDebugSphere(m_pos, PLAYER_COLLISION+0.3);
 	// 軌跡の描画
 	m_trajectory->Draw();
 	//矢印の描画
 	if (m_showArrow) DrawArrow();
+}
+
+void Player::DrawShadow(
+	const DirectX::XMFLOAT4X4& lightView,
+	const DirectX::XMFLOAT4X4& lightProjection)
+{
+	if (m_pModel == nullptr) return;
+
+	using namespace DirectX;
+
+	// 通常描画と同じワールド行列
+	XMMATRIX T = XMMatrixTranslation(
+		m_pos.x, m_pos.y, m_pos.z);
+
+	XMMATRIX Rx = XMMatrixRotationX(m_rotation.x);
+	XMMATRIX Ry = XMMatrixRotationY(m_rotation.y);
+	XMMATRIX Rz = XMMatrixRotationZ(m_rotation.z);
+
+	XMMATRIX R = Rx * Ry * Rz;
+
+	XMMATRIX S = XMMatrixScaling(
+		m_scale.x, m_scale.y, m_scale.z);
+
+	XMMATRIX world = S * R * T;
+
+	XMFLOAT4X4 fWorld;
+	XMStoreFloat4x4(
+		&fWorld,
+		XMMatrixTranspose(world)
+	);
+
+	// ShadowMapから取得するView/Projectionは
+	// 転置前なので、既存のVS_WORLDに合わせて転置
+	XMFLOAT4X4 fLightView;
+	XMFLOAT4X4 fLightProjection;
+
+	XMStoreFloat4x4(
+		&fLightView,
+		XMMatrixTranspose(XMLoadFloat4x4(&lightView))
+	);
+
+	XMStoreFloat4x4(
+		&fLightProjection,
+		XMMatrixTranspose(XMLoadFloat4x4(&lightProjection))
+	);
+
+	ShaderList::SetWorld(fWorld);
+	ShaderList::SetView(fLightView);
+	ShaderList::SetProjection(fLightProjection);
+
+	// 既存のVS_WORLDを使用
+	m_pModel->SetVertexShader(
+		ShaderList::GetVS(ShaderList::VS_WORLD)
+	);
+
+	// モデルだけ深度描画
+	m_pModel->DrawShadow();
 }
 
 void Player::DrawArrow()
@@ -285,6 +352,15 @@ void Player::UpdateIdle()
 			SetState(State::MOVE);
 		}
 	}
+	else if (IsKeyTrigger('F'))
+	{
+		m_dashDirX = 0.0f;
+		m_dashDirZ = 0.0f;
+		m_dashRemaining = m_dashDistance;
+		m_pEnergy->ConsumeDash();
+		m_trajectory->AddPoint(m_pos);
+		SetState(State::DASH);
+	}
 }
 
 // 通常移動
@@ -313,30 +389,16 @@ void Player::UpdateMove()
 // ダッシュ
 void Player::UpdateDash()
 {
+	const float dt = GameTime::DeltaTime();
+	m_dashPreviousPos = m_pos;
+
 	// ダッシュ中の移動量
-	float move = std::min(m_dashSpeed, m_dashRemaining);
+	const float move = std::min(m_dashSpeed*dt, m_dashRemaining);
 
 	m_pos.x += m_dashDirX * move;
 	m_pos.z += m_dashDirZ * move;
 
 	m_dashRemaining -= move;
-
-	// ダッシュ終了
-	if (m_dashRemaining <= 0.0f)
-	{
-		m_dashRemaining = 0.0f;
-		m_pEnergy->OnDashEnd();
-		m_trajectory->AddPoint(m_pos);
-		// スティック入力がある場合
-		if (m_showArrow)
-		{
-			SetState(State::MOVE);
-		}
-		else
-		{
-			SetState(State::IDLE);
-		}
-	}
 }
 
 // 被弾
@@ -359,4 +421,80 @@ Energy* Player::GetEnergy()
 	return m_pEnergy;
 }
 
+float Player::GetDishX(float addDish)
+{
+	return m_dashDirX += addDish;
+}
+
+float Player::GetDishZ(float addDish)
+{
+	return m_dashDirX += addDish;
+}
+
+Combo* Player:: GetCombo()
+{
+	return m_pCombo;
+}
+
+DirectX::XMFLOAT3 Player::GetDashPreviousPos() const
+{
+	return m_dashPreviousPos;
+}
+
+void Player::FinalizeDashStep()
+{
+	if (!IsDashing())return;
+	if (m_dashRemaining <= 0.0f)
+	{
+		EndDash();
+	}
+}
+
+void Player::StopDashAt(const DirectX::XMFLOAT3& pos)
+{
+	if (!IsDashing())return;
+	m_pos = pos;
+	EndDash();
+}
+
+void Player::EndDash()
+{
+	if (m_state != State::DASH)
+		return;
+
+	m_dashRemaining = 0.0f;
+
+	m_pEnergy->OnDashEnd();
+	m_trajectory->AddPoint(m_pos);
+
+	if (m_showArrow)
+	{
+		SetState(State::MOVE);
+	}
+	else
+	{
+		SetState(State::IDLE);
+	}
+}
+
+
+
+bool Player::IsDashing() const
+{
+	return m_state == State::DASH;
+}
+void Player::TakeDamage(int damage)
+{
+	m_Life -= 1;
+}
+
+float Player::GetAddDishSpeed(float Addspeed)
+{
+	return m_dashDistance += Addspeed;
+}
+
+int Player::GetLife()
+{
+	return m_Life;
+}
 

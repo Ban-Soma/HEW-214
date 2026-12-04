@@ -2,49 +2,83 @@
 #include "Player.h"
 #include <cmath>　//計算標準ライブラリ
 #include <cstdlib>//乱数など
-#include <Xinput.h>
-
+#include <chrono>
+#include "GameTime.h"
+#include "Profiler.h"
+#include "CollisionManager.h"
+#include "Xinput.h"
  Player* g_player = nullptr;
 
  EnemyManager::EnemyManager()
     :m_pEnemy{nullptr}
     ,m_pCamera(nullptr)
-    ,m_activeSpawnIndex{-1}
+    ,m_activeSpawnIndex{}
 {
- 
+     for (int i = 0;i < MAX_ENEMY;i++)
+     {
+         m_activeSpawnIndex[i] = -1;
+     }
 }
 
 //終了
 EnemyManager::~EnemyManager()
 {
-    
     for (int i = 0; i < MAX_ENEMY; i++) {
         SAFE_DELETE(m_pEnemy[i]);
     }
+
 }
 
 //初期化
 void EnemyManager::InitEnemyManager(Player* player)
 {
     g_player = player;
+    //初期状態を設定
+    for (int i = 0;i < MAX_ENEMY;i++)
+    {
+        m_activeSpawnIndex[i] = -1;
+        //敵を作成
+        m_pEnemy[i] = new Enemy();
 
+        m_pEnemy[i]->SetEnemyCamera(m_pCamera);
+
+        //モデル読み込みは初期化時のみ
+        if (!m_pEnemy[i]->LoadEnemyFbx("Assets/Model/teki.fbx"))
+        {
+            SAFE_DELETE(m_pEnemy[i]);
+            continue;
+        }
+        m_pEnemy[i]->SetScale(0.10f, 0.10f, 0.10f);
+        m_pEnemy[i]->SetPlayerPos(g_player);
+        m_pEnemy[i]->SetBulletPool(&m_BulletPool);
+        m_pEnemy[i]->SetEnemyList(m_pEnemy, MAX_ENEMY);
+
+        // 初期状態では非アクティブ
+        m_pEnemy[i]->SetActive(false);
+    }
+    m_bullet = m_BulletPool.GetBullet();
     UpdateEnemyPopulation();
 }
 
 //更新
 void EnemyManager::UpdateEnemyManager()
 {
+    PROFILE_SCOPE("EnemyManager.Update");
     if (g_player == nullptr) return;
-
     // 敵の生成・削除・再利用
     UpdateEnemyPopulation();
-
+    
     // 敵の更新
     for (int i = 0; i < MAX_ENEMY; i++)
     {
-        if (m_pEnemy[i] == nullptr) continue;
-
-        m_pEnemy[i]->Update();
+        Enemy* enemy = m_pEnemy[i];
+        if (enemy == nullptr|| !m_pEnemy[i]->IsActive()) continue;
+        enemy->Update();
+    }
+    m_BulletPool.Update();
+    for (const auto& bullet : *m_bullet)
+    {
+        if (!bullet.IsActive())continue;
     }
 }
 
@@ -52,11 +86,32 @@ void EnemyManager::UpdateEnemyManager()
 void EnemyManager::DrawEnemyManager()
 {
     for (int i = 0; i < MAX_ENEMY; i++) {
-        if (m_pEnemy[i] == nullptr) continue;
-        m_pEnemy[i]->Draw();
+        Enemy* enemy = m_pEnemy[i];
+        
+        if (enemy == nullptr|| !enemy->IsActive()) continue;
+        enemy->Draw();
+#ifdef _DEBUG
+        CollisionManager::DrawDebugSphere(enemy->GetPos(), ENEMY_COLLISON);
+#endif
+    }
+    m_BulletPool.Draw();
+}
+void EnemyManager::DrawShadow(
+    const DirectX::XMFLOAT4X4& lightView,
+    const DirectX::XMFLOAT4X4& lightProjection)
+{
+    for (int i = 0; i < MAX_ENEMY; ++i)
+    {
+        Enemy* enemy = m_pEnemy[i];
+
+        if (enemy == nullptr || !enemy->IsActive())
+        {
+            continue;
+        }
+
+        enemy->DrawShadow(lightView, lightProjection);
     }
 }
-
 //終了
 void EnemyManager::UnInitEnemyManager()
 {
@@ -79,102 +134,92 @@ bool EnemyManager::IsInsideSpawnArea(float x, float z)
     return fabsf(x - PlayerPos.x) <= large && fabsf(z - PlayerPos.z) <= large;
 }
 
-//敵の生成位置が有効か
+
+
 bool EnemyManager::IsValidSpawnPosition(float x, float z)
 {
-    //敵同士が最低限確保する距離
-    const float MidDistance = 0.5f;
+    const float minPlayerDistance = 1.0f;
+    const float minEnemyDistance = 0.5f;
 
-    DirectX::XMFLOAT3 PlayerPos = g_player->GetPos();
+    DirectX::XMFLOAT3 playerPos = g_player->GetPos();
 
-    //プレイヤーとの距離計算
-    //敵の生成予定位置とプレイヤーのX方向の距離
-    float DistanceX = x - PlayerPos.x;
-    //敵の生成予定位置とプレイヤーのZ方向の距離
-    float DistanceZ = z - PlayerPos.z;
+    // プレイヤーとの距離
+    float dx = x - playerPos.x;
+    float dz = z - playerPos.z;
 
-    float DistanceSquared =  sqrtf(DistanceX * DistanceX + DistanceZ * DistanceZ);
+    float distanceSq = dx * dx + dz * dz;
 
-    //プレイヤーから1.0未満の位置には生成しない
-    if (DistanceSquared < 1.0f * 1.0f)    return false;
+    if (distanceSq < minPlayerDistance * minPlayerDistance)
+        return false;
 
-    // 保存済みスポーン位置との重なり確認
-    //保存したずべての生成位置を調べる
-    for (const auto& point : m_spawnPoint) {
-        
-        // 新しい生成位置と保存済み位置のX方向の距離
-        float checkX = x - point.x;
+    // 保存済みスポーン位置との距離
+    for (const auto& point : m_spawnPoint)
+    {
+        dx = x - point.x;
+        dz = z - point.z;
 
-        // 新しい生成位置と保存済み位置のZ方向の距離
-        float checkZ = z - point.z;
+        distanceSq = dx * dx + dz * dz;
 
-        float CheckDistanceSquared =  sqrtf(checkX * checkX + checkZ * checkZ);
-
-        //保存位置から0.5未満は重なり
-        if (CheckDistanceSquared < MidDistance * MidDistance) return false;
+        if (distanceSq < minEnemyDistance * minEnemyDistance)
+            return false;
     }
 
-    bool HitOverlap = false;
-    //活動中の敵との重なり確認
-       for (int i = 0; i < MAX_ENEMY; i++)
-       {
-            if (m_pEnemy[i] == nullptr) continue;
+    for (int i = 0; i < MAX_ENEMY; i++)
+    {
+        if (m_pEnemy[i] == nullptr||!m_pEnemy[i]->IsActive())continue;
+        DirectX::XMFLOAT3 pos = m_pEnemy[i]->GetPos();
+        dx = x - pos.x;
+        dz = z - pos.z;
+        distanceSq = dx * dx + dz * dz;
 
-            //活動している敵の座標を取得
-            DirectX::XMFLOAT3 OtherPos =  m_pEnemy[i]->GetPos();
+        if (distanceSq < minEnemyDistance * minEnemyDistance)
+            return false;
+    }
 
-            // 新しい生成位置と敵のX方向の距離
-            float CheckX = x - OtherPos.x;
-
-            // 新しい生成位置と敵のZ方向の距離
-            float CheckZ = z - OtherPos.z;
-
-            float CheckDistanceSquared = CheckX * CheckX + CheckZ * CheckZ;
-
-            // 敵同士の距離が0.5未満なら生成しない
-            if (CheckDistanceSquared <  MidDistance * MidDistance) return false;
-       }
+    return true;
 }
 
+//敵の生成
 void EnemyManager::CreateEnemy(int slot, int spawnIndex)
 {
     if (slot < 0 || slot >= MAX_ENEMY) return;
     if (spawnIndex < 0 || spawnIndex >= (int) m_spawnPoint.size()) return;
-    if (m_pEnemy[slot] != nullptr) return;
+    Enemy* enemy = m_pEnemy[slot];
+    if (enemy == nullptr)return;
+    if (enemy->IsActive())return;
 
     const  EnemySpawnPoint& point = m_spawnPoint[spawnIndex];
 
-    m_pEnemy[slot] = new Enemy();
-    m_pEnemy[slot]->SetEnemyCamera(m_pCamera);
-    if (!m_pEnemy[slot]->LoadEnemyFbx("Assets/Model/teki.fbx"))
-    {
-        delete m_pEnemy[slot];
-        m_pEnemy[slot] = nullptr;
-        return;
-    }
-    m_pEnemy[slot]->SetPos(point.x, 0.2f, point.z);
-    m_pEnemy[slot]->SetScale(0.20f, 0.20f, 0.20f);
-    m_pEnemy[slot]->SetPlayerPos(g_player);
-    m_pEnemy[slot]->SetEnemyList(m_pEnemy, MAX_ENEMY);
+    enemy->Reset();
+    enemy->SetPos(point.x, 0.2f, point.z);
+    enemy->SetScale(0.20f, 0.20f, 0.20f);
+    enemy->SetActive(true);
+
 
     m_activeSpawnIndex[slot] = spawnIndex;
 
 }
 
+
+
 //敵の数、配置の管理
 void EnemyManager::UpdateEnemyPopulation()
 {
+    PROFILE_SCOPE("EnemyPopulation");
     if (g_player == nullptr) return;
-
+    
     //範囲外の敵を消す処理
     for (int i = 0; i < MAX_ENEMY; i++)
     {
-        if (m_pEnemy[i] == nullptr) continue;
+        Enemy* enemy = m_pEnemy[i];
+        if (m_pEnemy[i] == nullptr||!m_pEnemy[i]->IsActive()) continue;
 
         int index = m_activeSpawnIndex[i];
 
         if (index < 0 || index >= (int)m_spawnPoint.size())
         {
+            m_pEnemy[i]->SetActive(false);
+   
             delete m_pEnemy[i];
             m_pEnemy[i] = nullptr;
             m_activeSpawnIndex[i] = -1;
@@ -185,20 +230,18 @@ void EnemyManager::UpdateEnemyPopulation()
 
         if (!IsInsideSpawnArea(point.x, point.z))
         {
-            delete m_pEnemy[i];
-            m_pEnemy[i] = nullptr;
-
+            m_pEnemy[i]->SetActive(false);
             // スポーン位置の情報は残す
             m_activeSpawnIndex[i] = -1;
         }
     }
-
+    
     //現在フィールドにいる敵の数を調べる。
     int activeCount = 0;
 
     for (int i = 0; i < MAX_ENEMY; i++)
     {
-        if (m_pEnemy[i] != nullptr)
+        if (m_pEnemy[i] != nullptr&&m_pEnemy[i]->IsActive())
         {
             activeCount++;
         }
@@ -208,19 +251,22 @@ void EnemyManager::UpdateEnemyPopulation()
     for (int i = 0; i < MAX_ENEMY; i++)
     {
         if (activeCount >= MAX_ENEMY) break;
-        if (m_pEnemy[i] != nullptr) continue;
+        Enemy* enemy = m_pEnemy[i];
+        if (enemy == nullptr ||enemy->IsActive()) continue;
 
-        for (int j = 0; j < (int)m_spawnPoint.size(); j++)
+        for (int j = 0; j < static_cast<int>(m_spawnPoint.size()); j++)
         {
+            const EnemySpawnPoint& point = m_spawnPoint[j];
+
             // 範囲外なら使わない
-            if (!IsInsideSpawnArea(m_spawnPoint[j].x, m_spawnPoint[j].z)) continue;
+            if (!IsInsideSpawnArea(point.x, point.z)) continue;
 
             // すでに他の敵が使っていないか確認
             bool isActive = false;
 
             for (int k = 0; k < MAX_ENEMY; k++)
             {
-                if (m_pEnemy[k] != nullptr && m_activeSpawnIndex[k] == j)
+                if (m_pEnemy[k] != nullptr &&m_pEnemy[k]->IsActive()&& m_activeSpawnIndex[k] == j)
                 {
                     isActive = true;
                     break;
@@ -228,39 +274,39 @@ void EnemyManager::UpdateEnemyPopulation()
             }
 
             if (isActive) continue;
+            DirectX::XMFLOAT3 playerPos = g_player->GetPos();
 
             // プレイヤーに近すぎる位置は使わない
-            float DistanceX = m_spawnPoint[j].x - g_player->GetPos().x;
+            float dx = point.x - playerPos.x;
+            float dz = point.z - playerPos.z;
 
-            float DistanceZ = m_spawnPoint[j].z - g_player->GetPos().z;
-
-            if (sqrtf(DistanceX * DistanceX + DistanceZ * DistanceZ) < 1.0f)  continue;
-            
+            if (dx * dx + dz * dz < 1.0f)continue;
 
             CreateEnemy(i, j);
-            activeCount++;
-
-            break;
+            if (enemy->IsActive())
+            {
+                activeCount++;
+                break;
+            }
         }
     }
-
+    
     //フィールド内の敵の数が足りなくなったら補充
-   const int MaxRetry = 100000000;
+   const int MaxRetry = 30000;
     for (int i = 0; i < MAX_ENEMY; i++)
     {
         if (activeCount >= MAX_ENEMY) break;
-        if (m_pEnemy[i] != nullptr) continue;
-
+        Enemy* enemy = m_pEnemy[i];
+        if (enemy == nullptr ||enemy->IsActive())continue;
         bool created = false;
 
         for (int retry = 0; retry< MaxRetry; retry++)
         {
-          DirectX ::  XMFLOAT3 PlayerPos = g_player->GetPos();
+          DirectX::XMFLOAT3 PlayerPos = g_player->GetPos();
 
            //20＊20の範囲にランダム配置
             float x = PlayerPos.x +(float)(rand() % 2001) / 100.0f - 10.0f;
             float z = PlayerPos.z +(float)(rand() % 2001) / 100.0f - 10.0f;
-
 
             if (!IsValidSpawnPosition(x, z)) continue;
 
@@ -275,19 +321,19 @@ void EnemyManager::UpdateEnemyPopulation()
 
             CreateEnemy(i, spawnIndex);
 
-            activeCount++;
-            created = true;
-
-            break;
+            if (enemy->IsActive())
+            {
+                activeCount++;
+                created = true;
+                break;
+            }
+            m_spawnPoint.pop_back();
         }
 
         // 配置できなかった場合は次の更新で再試行
-        if (!created)
-        {
-            break;
-        }
+        if (!created) break;
     }
-
+    
 }
 //敵配列の取得
 Enemy* const* EnemyManager::GetEnemies() const
@@ -295,38 +341,49 @@ Enemy* const* EnemyManager::GetEnemies() const
     return m_pEnemy;
 }
 
+//エネミーのカメラ
 void EnemyManager::SetEnemyCamera(Camera* camera)
 {
     m_pCamera = camera;
 }
-
+//敵が死んだら
 void EnemyManager::DeadEnemy()
 {
+    const int combonum = 1; //コンボの加算
+    const float dishSpeed = 0.1f;
+    Combo* t_combo = g_player->GetCombo();
+
     //コントローラーのバイブレーション
     XINPUT_VIBRATION vibration;
     ZeroMemory(&vibration, sizeof(XINPUT_VIBRATION));
 
+   
+   
+
     for(int i=0; i<MAX_ENEMY; i++)
     {
 		Enemy* enemy = m_pEnemy[i];
-		if (enemy == nullptr) continue;
+		if (enemy == nullptr||!enemy->IsActive()) continue;
 		if (enemy->IsAlive()) continue;
         if (enemy->GetState() == Enemy::DEADEND)
         {
+            enemy->SetActive(false);
+            m_activeSpawnIndex[i] = -1;
+            continue;
+            t_combo->AddCombo(combonum);
+            if (combonum > 0 && combonum <= 30) {
+                g_player->GetAddDishSpeed(dishSpeed);
+            }
             delete m_pEnemy[i];
             m_pEnemy[i] = nullptr;
         }
         if(enemy->GetState()==Enemy::DEAD)continue;
-        Energy* t_energy=g_player->GetEnergy();
-        t_energy->OnEnemyKilled();
-
-        // 左モーター(低周波)を50%
-        vibration.wLeftMotorSpeed = 32767;
-        // 右モーター(高周波)を100%
-        vibration.wRightMotorSpeed = 32767;
-        // コントローラー0番に送信
-        XInputSetState(0, &vibration);
-            delete m_pEnemy[i];
-            m_pEnemy[i] = nullptr;
+        
+        enemy->SetState(Enemy::DEAD);
 	}
+}
+
+std::array<Bullet, BulletPool::MAX_BULLETS>* EnemyManager::Getbullets()
+{
+    return m_bullet;
 }

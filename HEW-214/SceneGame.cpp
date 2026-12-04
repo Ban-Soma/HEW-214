@@ -7,6 +7,8 @@
 #include "time.h"
 #include "DirectXMath.h"
 #include "CollisionManager.h"
+#include "GameTime.h"
+#include "Profiler.h"
 
 
 SceneGame::SceneGame()
@@ -20,11 +22,72 @@ SceneGame::SceneGame()
 {
 	// 乱数の初期化
 	srand((unsigned int)time(NULL));
+	if (!m_bloom.Initialize(GetDefaultRTV()->GetWidth(), GetDefaultRTV()->GetHeight()))
+	{
+		DebugBreak();
+	}
 
+	
 	m_pGround = new Ground();
 	m_pGround->SetPos(0.0f, 0.0f, 0.0f);
 	m_pGround->SetScale(3.0f, 0.2f, 3.0f);
+	if (!m_floorRenderer.Init(100.0f, 100.0f, 0.1f))
+	{
+		DebugBreak();
+	}
 	
+	if (!m_roomProbe.Init(128)) {
+		DebugBreak();
+	};
+
+	
+	m_floorRenderer.SetReflectionProbe(&m_roomProbe);
+
+	
+	m_floorRenderer.SetProbeBox(
+		{ 0.0f, 3.0f, 0.0f },
+		{ 25.0f, 6.0f, 25.0f }
+	);
+
+	
+	m_floorRenderer.SetIBLStrength(
+		1.0f, 
+		0.00f 
+	);
+
+	
+	m_floorRenderer.SetReflection(0.0f, 0.0f);
+	m_floorRenderer.SetMaterial(1.0f, 1.0f);
+	
+	m_sceneLights.Clear();
+			m_sceneLights.AddSpotLight(
+				{ 0.0f, 5.0f, 0.0f },   // 光源のワールド座標
+				{ 0.0f, -1.0f, 0.0f },  // 照射方向（真下）
+				15.0f,                 // 光の届く半径
+				80.0f,                 // 光の強さ
+				18.0f,                 // 内側の角度
+				60.0f,                 // 外側の角度
+				{ 1.0f, 0.96f, 0.88f } // 光の色
+			);
+	if (!m_sceneShadows.Init(1024))
+	{
+		DebugBreak();
+	}
+
+	if (!m_sceneShadows.SyncFromLights(m_sceneLights))
+	{
+		DebugBreak();
+	}
+
+	m_floorRenderer.SetSceneShadows(&m_sceneShadows);
+
+	m_bloom.SetThreshold(1.3f);
+
+	m_bloom.SetStrength(0.65f);
+	m_bloom.SetExposure(1.00f);
+	m_bloom.SetToneMapping(true);
+
+	m_floorRenderer.SetTileSize(1.5f);
 	m_pGoal = new Goal();
 	m_pGoal->SetPos(0.0f, 1.0f, 0.0f);
 	m_pGoal->SetScale(0.2f,0.2f,0.2f);
@@ -36,10 +99,14 @@ SceneGame::SceneGame()
 	m_pPlayer->SetPos(0.0f, 0.2f, 0.0f);
 	m_pPlayer->SetScale(0.2f, 0.2f, 0.2f);
 	m_pPlayer->SetCamera(m_pCamera);
+	
 
 	m_pEnemyManager = new EnemyManager();
 	m_pEnemyManager->SetEnemyCamera(m_pCamera);
 	m_pEnemyManager->InitEnemyManager(m_pPlayer);
+
+	m_combatSystem = new CombatSystem;
+	m_combatSystem->SetElectricLightManager(&m_electricLights);
 	ID3D11Device* device = GetDevice();
 	ID3D11DeviceContext* context = GetContext();
 
@@ -47,8 +114,6 @@ SceneGame::SceneGame()
 	m_debugInfo.RegisterPlayer(m_pPlayer);
 	m_debugInfo.RegisterEnemyManager(m_pEnemyManager);
 	m_debugInfo.RegisterEnergy(m_pPlayer->GetEnergy());
-	
-	
 }
 
 SceneGame::~SceneGame()
@@ -60,25 +125,34 @@ SceneGame::~SceneGame()
 	SAFE_DELETE(m_pGoal);
 	SAFE_DELETE(m_pGround);
 	m_debugInfo.Finalize();
+	m_floorRenderer.SetReflectionProbe(nullptr);
+	m_roomProbe.Uninit();
+	m_floorRenderer.Uninit();
+
 }
 
 void SceneGame::Update()
-{
+{	
+	PROFILE_SCOPE("SceGame.Update");
 	m_pGoal->Update();
 	m_pGround->Update();
+
 	//プレイヤーを先に動かす
 	m_pPlayer->Update();
+
+
+
+	m_pEnemyManager->UpdateEnemyManager();
+	//当たり判定,コンボなどの更新
+	m_combatSystem->Update(*m_pPlayer, *m_pEnemyManager);
+	m_electricLights.Update(GameTime::UnScaleDeltaTime());
+	m_pEnemyManager->DeadEnemy();
+	
 	
 	//動いた後のプレイヤーの位置をカメラの注視点に設定
 	m_pCamera->SetLook(m_pPlayer->GetPos());
 	//新しい注視点を使ってカメラの位置を計算
 	m_pCamera->Update();
-	
-	m_pEnemyManager->UpdateEnemyManager();
-	//当たり判定,コンボなどの更新
-	m_combatSystem->Update(*m_pPlayer, *m_pEnemyManager);
-	m_pEnemyManager->DeadEnemy();
-	m_pCamera->SetLook(m_pPlayer->GetPos());
 
 	if (GetAsyncKeyState(VK_F3) & 1)//F3で表示切替
 	{
@@ -100,11 +174,54 @@ void SceneGame::Draw()
 	Geometory::SetView(m_pCamera->GetViewMatrix());
 	Geometory::SetProjection(m_pCamera->GetProjectionMatrix());
 
-	m_pGround->Draw();
+	// BloomのBeginSceneより前に実行
+	m_sceneShadows.Render(
+		[this](
+			const DirectX::XMFLOAT4X4& lightView,
+			const DirectX::XMFLOAT4X4& lightProjection)
+		{
+			if (m_pPlayer)
+			{
+				m_pPlayer->DrawShadow(
+					lightView, lightProjection);
+			}
+
+			if (m_pEnemyManager)
+			{
+				m_pEnemyManager->DrawShadow(
+					lightView, lightProjection);
+			}
+		}
+	);
+
+
+	m_bloom.BeginScene(GetDefaultDSV()->GetView());
+
+	//m_pGround->Draw();
+	ElectricLightGPU lights[ElectricLightManager::MaxShaderLights] = {};
+
+	size_t count = m_electricLights.GetLights(
+		lights,
+		ElectricLightManager::MaxShaderLights
+	);
+
+	// 床に光源データを渡す
+	m_floorRenderer.SetElectricLights(lights, count);
+
+	m_floorRenderer.SetSceneLights(m_sceneLights);
+
+	m_floorRenderer.Draw(m_pCamera->GetViewMatrix(), m_pCamera->GetProjectionMatrix(),m_pCamera->GetPos());
 	m_pGoal->Draw();
 	m_pPlayer->Draw();	
 	m_pEnemyManager->DrawEnemyManager();
+	m_combatSystem->Draw(m_pCamera,&m_bloom);
+	m_bloom.EndScene(GetDefaultRTV()->GetView());
+
+	
+	
 	//デバッグ用数値の描画
 	m_debugInfo.Draw();
+
+	
 	
 }

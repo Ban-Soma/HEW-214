@@ -4,6 +4,7 @@
 #include"PlayerTrajectory.h"
 #include "Model.h"
 #include "Camera.h"
+#include "Combo.h"
 #include "Energy.h"
 
 
@@ -44,15 +45,17 @@ private:
 	float m_stickDirX;   //X軸のスティックを保持
 	float m_stickDirZ;	//Y軸のスティックを保持
 	bool m_showArrow;//矢印を表示するか
-
+	int m_Life;
 
 	// 軌跡
 	PlayerTrajectory* m_trajectory;
 
 	//カメラ
-	Camera* m_pCamera; //カメラ
+	Camera* m_pCamera; 
 
 	Energy* m_pEnergy;
+
+	Combo* m_pCombo;
 public:
 	Player();
 	~Player();
@@ -60,6 +63,10 @@ public:
 	void Update();
 	//描画処理
 	void Draw();
+	void DrawShadow(
+		const DirectX::XMFLOAT4X4& lightView,
+		const DirectX::XMFLOAT4X4& lightProjection
+	);
 	//矢印の描画
 	void DrawArrow();
 	//プレイヤーと敵が重なった時の処理
@@ -75,6 +82,20 @@ public:
 	State GetState();
 
 	Energy* GetEnergy();
+	Combo* GetCombo();
+
+	float GetDishX(float addDish);
+	float GetDishZ(float addDish);
+	DirectX::XMFLOAT3 GetDashPreviousPos()const;
+	void FinalizeDashStep();
+	void StopDashAt(const DirectX::XMFLOAT3& pos);
+	bool IsDashing()const;
+	//ダッシュのスピードの獲得
+	float GetAddDishSpeed(float Addspeed);
+
+	void EndDash();
+	void TakeDamage(int damage);
+	int GetLife();
 private:
 	// 状態別の更新処理
 	void UpdateIdle();
@@ -83,5 +104,5 @@ private:
 	void UpdateDamage();
 	void UpdateStun();
 	void UpdateDead();
-
+	DirectX::XMFLOAT3 m_dashPreviousPos{};
 };

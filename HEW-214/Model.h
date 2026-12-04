@@ -144,6 +144,7 @@ public:
 	void SetPixelShader(PixelShader* ps);
 	bool Load(const char* file, float scale = 1.0f, Flip flip = Flip::None);
 	void Draw(int meshNo = -1);
+	void DrawShadow(int meshNo = -1);
 	
 	//--- Šeíî•ñæ“¾
 	const Mesh* GetMesh(unsigned int index);

@@ -1,7 +1,7 @@
 #include "Geometory.h"
 #include <cmath>
 #include "PlayerTrajectory.h"
-
+#include "Profiler.h"
 
 PlayerTrajectory::PlayerTrajectory()
 	: m_pos{ 0.0f,0.0f,0.0f }
@@ -23,6 +23,7 @@ void PlayerTrajectory::Update()
 
 void PlayerTrajectory::Draw()
 {
+    PROFILE_SCOPE("Trafectory.Drow");
     // À•W‚ª2‚Â–¢–‚È‚ç•`‰æ‚µ‚È‚¢
     if (m_points.size() < 2)
         return;
