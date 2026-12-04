@@ -22,7 +22,8 @@ public:
 	
 	static void Killslow();
 	
-
+	static void StartReflectionSlow();
+	static void OnWallReflection();
 
 private:
 	static Clock::time_point m_LastTime;
@@ -36,4 +37,7 @@ private:
 	static float m_HitStopRemaining;
 	static float m_SlowRemaining;
 	static float m_SlowDuration;
+	//•Ç
+	static float m_ReflectionApproachRemaining;
+	static float m_ReflectionRecoveryRemaining;
 };

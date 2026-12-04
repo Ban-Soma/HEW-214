@@ -73,7 +73,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 	using Clock = std::chrono::steady_clock;
 	//目標FPS
 	const double targetFPS = static_cast<double>(fFPS);
-	//1フレーmu
+	//1frame
 	const auto frameDuration = std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(1.0 / targetFPS));
 	//次のフレームの予定時刻
 	auto nextFrameTime = Clock::now();

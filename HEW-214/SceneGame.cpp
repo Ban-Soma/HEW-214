@@ -14,10 +14,12 @@
 SceneGame::SceneGame()
 	:m_pGround(nullptr)
 	, m_pGoal(nullptr)
+	,m_combo(nullptr)
 	, m_pCamera(nullptr)
 	, m_pModel(nullptr)
 	, m_pPlayer(nullptr)
 	, m_pEnemyManager(nullptr)
+	, m_pWaveManager(nullptr)
 	, m_combatSystem(nullptr)
 {
 	// 乱数の初期化
@@ -31,7 +33,7 @@ SceneGame::SceneGame()
 	m_pGround = new Ground();
 	m_pGround->SetPos(0.0f, 0.0f, 0.0f);
 	m_pGround->SetScale(3.0f, 0.2f, 3.0f);
-	if (!m_floorRenderer.Init(100.0f, 100.0f, 0.1f))
+	if (!m_floorRenderer.Init(GROUND_SCALE, GROUND_SCALE, 0.1f))
 	{
 		DebugBreak();
 	}
@@ -61,12 +63,12 @@ SceneGame::SceneGame()
 	
 	m_sceneLights.Clear();
 			m_sceneLights.AddSpotLight(
-				{ 0.0f, 5.0f, 0.0f },   // 光源のワールド座標
+				{ 0.0f, 8.0f, 0.0f },   // 光源のワールド座標
 				{ 0.0f, -1.0f, 0.0f },  // 照射方向（真下）
-				15.0f,                 // 光の届く半径
-				80.0f,                 // 光の強さ
+				120.0f,                 // 光の届く半径
+				100.0f,                 // 光の強さ
 				18.0f,                 // 内側の角度
-				60.0f,                 // 外側の角度
+				80.0f,                 // 外側の角度
 				{ 1.0f, 0.96f, 0.88f } // 光の色
 			);
 	if (!m_sceneShadows.Init(1024))
@@ -81,6 +83,7 @@ SceneGame::SceneGame()
 
 	m_floorRenderer.SetSceneShadows(&m_sceneShadows);
 
+	m_wallManager.Init();
 	m_bloom.SetThreshold(1.3f);
 
 	m_bloom.SetStrength(0.65f);
@@ -99,14 +102,21 @@ SceneGame::SceneGame()
 	m_pPlayer->SetPos(0.0f, 0.2f, 0.0f);
 	m_pPlayer->SetScale(0.2f, 0.2f, 0.2f);
 	m_pPlayer->SetCamera(m_pCamera);
-	
+	m_pPlayer->SetWallManager(&m_wallManager);
 
+	
+	m_pWaveManager = new WaveManager();
 	m_pEnemyManager = new EnemyManager();
 	m_pEnemyManager->SetEnemyCamera(m_pCamera);
+	m_pEnemyManager->SetWaveManager(m_pWaveManager);
+	
 	m_pEnemyManager->InitEnemyManager(m_pPlayer);
+
 
 	m_combatSystem = new CombatSystem;
 	m_combatSystem->SetElectricLightManager(&m_electricLights);
+	m_combatSystem->SetCamera(m_pCamera);
+	m_combatSystem->SetWaveManager(m_pWaveManager);
 	ID3D11Device* device = GetDevice();
 	ID3D11DeviceContext* context = GetContext();
 
@@ -114,10 +124,14 @@ SceneGame::SceneGame()
 	m_debugInfo.RegisterPlayer(m_pPlayer);
 	m_debugInfo.RegisterEnemyManager(m_pEnemyManager);
 	m_debugInfo.RegisterEnergy(m_pPlayer->GetEnergy());
+	m_debugInfo.RegisterCombo(m_pPlayer->GetCombo());
+	m_waveUI.Initialize(device, context, "Assets/Fonts/APJapanesefont.ttf");
+	m_autoDashGauge.Initialize(device);
 }
 
 SceneGame::~SceneGame()
 {
+	SAFE_DELETE(m_pWaveManager);
 	SAFE_DELETE(m_pEnemyManager);
 	SAFE_DELETE(m_pPlayer);
 	SAFE_DELETE(m_pModel);
@@ -125,6 +139,8 @@ SceneGame::~SceneGame()
 	SAFE_DELETE(m_pGoal);
 	SAFE_DELETE(m_pGround);
 	m_debugInfo.Finalize();
+	m_waveUI.Finalize();
+	m_autoDashGauge.Finalize();
 	m_floorRenderer.SetReflectionProbe(nullptr);
 	m_roomProbe.Uninit();
 	m_floorRenderer.Uninit();
@@ -133,7 +149,7 @@ SceneGame::~SceneGame()
 
 void SceneGame::Update()
 {	
-	PROFILE_SCOPE("SceGame.Update");
+	PROFILE_SCOPE("SceneGame.Update");
 	m_pGoal->Update();
 	m_pGround->Update();
 
@@ -148,10 +164,14 @@ void SceneGame::Update()
 	m_electricLights.Update(GameTime::UnScaleDeltaTime());
 	m_pEnemyManager->DeadEnemy();
 	
-	
-	//動いた後のプレイヤーの位置をカメラの注視点に設定
-	m_pCamera->SetLook(m_pPlayer->GetPos());
-	//新しい注視点を使ってカメラの位置を計算
+	//waveの更新
+	m_pWaveManager->UpdateWaveManager();
+	m_waveUI.Update(*m_pWaveManager);
+	////動いた後のプレイヤーの位置をカメラの注視点に設定
+	//m_pCamera->SetLook(m_pPlayer->GetPos());
+	////新しい注視点を使ってカメラの位置を計算
+	//m_pCamera->Update();
+	m_pCamera->FollowPlayer(m_pPlayer->GetPos(),m_pPlayer->IsDashing());
 	m_pCamera->Update();
 
 	if (GetAsyncKeyState(VK_F3) & 1)//F3で表示切替
@@ -165,6 +185,7 @@ void SceneGame::Update()
 
 void SceneGame::Draw()
 {
+	PROFILE_SCOPE("SceneGame:Draw");
 #if 0
 	Geometory::DrawBox();
 	Geometory::DrawCylinder();
@@ -204,13 +225,13 @@ void SceneGame::Draw()
 		lights,
 		ElectricLightManager::MaxShaderLights
 	);
-
+	
 	// 床に光源データを渡す
 	m_floorRenderer.SetElectricLights(lights, count);
-
 	m_floorRenderer.SetSceneLights(m_sceneLights);
-
 	m_floorRenderer.Draw(m_pCamera->GetViewMatrix(), m_pCamera->GetProjectionMatrix(),m_pCamera->GetPos());
+	SetDepthTest(DEPTH_ENABLE);
+	m_wallManager.Draw();
 	m_pGoal->Draw();
 	m_pPlayer->Draw();	
 	m_pEnemyManager->DrawEnemyManager();
@@ -218,7 +239,8 @@ void SceneGame::Draw()
 	m_bloom.EndScene(GetDefaultRTV()->GetView());
 
 	
-	
+	m_waveUI.Draw();
+	m_autoDashGauge.Draw(GetContext(), *m_pPlayer, *m_pCamera);
 	//デバッグ用数値の描画
 	m_debugInfo.Draw();
 

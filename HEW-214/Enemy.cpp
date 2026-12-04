@@ -19,59 +19,41 @@
 /// 
 /// 
 
-Player* g_pPlayer = nullptr;
-
 Enemy::Enemy()
 	: m_moveSpeed(2.0f)
 	, m_EnemyCount(0)
-	, m_EnemyLife(1)
+	, m_EnemyLife(3)
 	, m_pEnemy(nullptr)
+	, m_pPlayer(nullptr)
 	, m_pModel(nullptr)
 	, m_pCamera(nullptr)
-	, m_pBulletPool(nullptr)
-	, m_shotTimer(0)
-	, m_shotInterval(1.0)
 	, m_State(IDLE)
 	, m_DeadTimer(0.0f)
 {
-	SetPlayerPos(g_pPlayer);
+	
 }
 
 Enemy::~Enemy()
 {
 	SAFE_DELETE(m_pModel);
 }
-void Enemy::SetBulletPool(BulletPool* pool)
-{
-	m_pBulletPool = pool;
-}
 
 void Enemy::Update()
 {
-	switch (m_State)
-	{
-	case State::IDLE: UpdateIdle(); break;
-	case State::MOVE: UpdateMove(); break;
-	case State::ATACK: UpdateAtack(); break;
-	case State::DAMAGE: UpdateIdle(); break;
-	case State::STUN: UpdateIdle(); break;
-	case State::DEAD: UpdateDead(); break;
-	case State::DEADEND:UpdateDeadEnd();break;
-	}
 }
 void Enemy::UpdateIdle()
 {
 	// プレイヤーが設定されていなければ処理を終了
-	if (g_pPlayer == nullptr)	return;
+	if (m_pPlayer == nullptr)	return;
 
 	//プレイヤーの位置を取得
-	DirectX::XMFLOAT3 playerPos = g_pPlayer->GetPos();
+	DirectX::XMFLOAT3 playerPos = m_pPlayer->GetPos();
 
 	//プレイヤーへの方向計算
 	DirectX::XMVECTOR g_direction = DirectX::XMVectorSet(
-		g_pPlayer->GetPos().x - m_pos.x,
+		m_pPlayer->GetPos().x - m_pos.x,
 		0.0f,
-		g_pPlayer->GetPos().z - m_pos.z,
+		m_pPlayer->GetPos().z - m_pos.z,
 		0.0f
 	);
 
@@ -92,11 +74,12 @@ void Enemy::UpdateIdle()
 }
 void Enemy::UpdateMove()
 {
+	ChangeAnimation(m_moveAnime, true);
 	FollowingEnemy();
 }
+
 void Enemy::UpdateAtack()
 {
-	Shoot();
 }
 void Enemy::UpdateDamage()
 {
@@ -126,6 +109,20 @@ void Enemy::UpdateDeadEnd()
 
 }
 
+void Enemy::ChangeAnimation(Model::AnimeNo anime, bool loop)
+{
+	if (m_pModel == nullptr)return ;
+	if (anime == Model::ANIME_NONE)return;
+	if (m_currentAnime == anime)return;
+	if (m_pModel->GetPlayNo() == Model::ANIME_NONE)
+	{
+		m_pModel->Play(anime,loop);
+	}
+	else
+	m_pModel->PlayBlend(anime, 0.15f, loop);
+	m_currentAnime = anime;
+}
+
 void Enemy::Draw()
 {
 	if (m_pModel == nullptr || m_pCamera == nullptr) return;
@@ -148,32 +145,32 @@ void Enemy::Draw()
 	ShaderList::SetProjection(m_pCamera->GetProjectionMatrix());
 
 	//モデルに使用する各種シェーダーの設定
-	m_pModel->SetVertexShader(ShaderList::GetVS(ShaderList::VS_WORLD));
+	m_pModel->SetVertexShader(ShaderList::GetVS(ShaderList::VS_ANIME));
 	m_pModel->SetPixelShader(ShaderList::GetPS(ShaderList::PS_LAMBERT));
 
+	//深度テストの有効化
 
+	SetDepthTest(DEPTH_ENABLE);
+	
+	if(m_pModel->UsesGlobalBones())
+	m_pModel->SetGlobalBones();
 	//メッシュ別にモデルを表示
-	for (int i = 0; i < m_pModel->GetMeshNum(); ++i)
+	for (int i = 0; i < m_pModel->GetMeshNum();i ++)
 	{
 		//モデルのメッシュを取得
 		const Model::Mesh* mesh = m_pModel->GetMesh(i);
 		//メッシュに割り当てられるマテリアルを取得
 		Model::Material material = *m_pModel->GetMaterial(mesh->materialID);
-
-		material.ambient.x = 0.7f;
-		material.ambient.y = 0.7f;
-		material.ambient.z = 0.7f;
-		material.ambient.w = 1.0f;
+		material.ambient = { 0.7f,0.7f,0.7f,1.0f };
 
 		//シェーダーにマテリアルを設定
 		ShaderList::SetMaterial(material);
+		//m_pModel->SetMeshBones(i);
 		//モデルの描画(内部的に一括で行っていた描画処理を、メッシュごとの描画処理に変更)
 		m_pModel->Draw(i);
-
-		//深度テストの有効化
-		SetDepthTest(DEPTH_ENABLE);
 	}
 }
+
 
 void Enemy::DrawShadow(
 	const DirectX::XMFLOAT4X4& lightView,
@@ -227,7 +224,7 @@ void Enemy::DrawShadow(
 
 void Enemy::SetPlayerPos(Player* pPlayer)
 {
-	g_pPlayer = pPlayer;
+	m_pPlayer = pPlayer;
 }
 
 //敵の情報をもつ
@@ -241,10 +238,10 @@ void Enemy::SetEnemyList(Enemy** enemy, int count)
 void Enemy::FollowingEnemy()
 {
 	// プレイヤーが設定されていなければ処理を終了
-	if (g_pPlayer == nullptr)	return;
+	if (m_pPlayer == nullptr)	return;
 
 	//プレイヤーの位置を取得
-	DirectX::XMFLOAT3 playerPos = g_pPlayer->GetPos();
+	DirectX::XMFLOAT3 playerPos = m_pPlayer->GetPos();
 
 	//プレイヤーの方に向く計算
 	float dx = playerPos.x - m_pos.x;//ｘ方向に差
@@ -258,9 +255,9 @@ void Enemy::FollowingEnemy()
 
 	//プレイヤーへの方向計算
 	DirectX::XMVECTOR g_direction = DirectX::XMVectorSet(
-		g_pPlayer->GetPos().x - m_pos.x,
+		m_pPlayer->GetPos().x - m_pos.x,
 		0.0f,
-		g_pPlayer->GetPos().z - m_pos.z,
+		m_pPlayer->GetPos().z - m_pos.z,
 		0.0f
 	);
 
@@ -320,68 +317,9 @@ void Enemy::FollowingEnemy()
 	}
 }
 
-// 弾の発射
-void Enemy::Shoot()
+void Enemy::SetBulletPool(BulletPool* pool)
 {
-	if (g_pPlayer == nullptr) return;
-
-	// プレイヤーの位置を取得
-	DirectX::XMFLOAT3 playerPos = g_pPlayer->GetPos();
-	//プレイヤーの大きさを取得
-	DirectX::XMFLOAT3 playerSize = g_pPlayer->GetScale();
-
-	// プレイヤーへの方向を計算
-	DirectX::XMVECTOR direction = DirectX::XMVectorSet(
-		playerPos.x - m_pos.x,
-		0.0f,
-		playerPos.z - m_pos.z,
-		0.0f
-	);
-	//プレイヤーの方に向く計算
-	float dx = playerPos.x - m_pos.x;//ｘ方向に差
-	float dz = playerPos.z - m_pos.z;//ｚ方向に差
-	if (dx * dx + dz * dz)//二乗だから0.01以下なら更新しない
-	{
-		m_rotation.y = atan2f(dx, dz);
-	}
-
-	// プレイヤーとの距離を計算
-	float distance = DirectX::XMVectorGetX(
-		DirectX::XMVector3Length(direction)
-	);
-
-	// 射撃する距離
-	const float shootDistance = 4.0f;
-
-	// 距離がshootDistanceより遠ければ射撃しない
-	if (distance > shootDistance)
-	{
-		m_shotTimer = 0;
-		SetState(MOVE);
-		return;
-	}
-
-
-	// 発射間隔をカウント
-	m_shotTimer+=GameTime::DeltaTime();
-
-	// 発射間隔になったら弾を発射
-	if (m_shotTimer >= m_shotInterval)
-	{
-		m_shotTimer = 0;
-
-		// 方向を正規化
-		direction = DirectX::XMVector3Normalize(direction);
-
-		DirectX::XMFLOAT3 bulletDirection;
-		DirectX::XMStoreFloat3(&bulletDirection, direction);
-
-		//弾を生成
-		if (m_pBulletPool != nullptr)
-		{
-			m_pBulletPool->Fire(m_pos, bulletDirection);
-		}
-	}
+	m_pBulletPool = pool;
 }
 
 void Enemy::TakeDamage(int damage)
@@ -400,15 +338,28 @@ bool Enemy::IsAlive() const
 	return m_EnemyLife>0;
 }
 
-void Enemy::SetEnemyCamera(Camera* camera)
-{
-	m_pCamera = camera;
-}
-
 bool Enemy::LoadEnemyFbx(const char* file)
 {
-	if (m_pModel == nullptr) m_pModel = new Model();
-	return m_pModel->Load(file, 0.5f);
+
+	if (m_pModel == nullptr)
+	{
+		m_pModel = new Model();
+	}
+	if (!m_pModel->Load(file))
+	{
+		return false;
+	}
+	m_idleAnime = m_pModel->AddAnimation("Assets/Animation/teki_gun_idle.fbx");
+	m_moveAnime = m_pModel->AddAnimation("Assets/Animation/teki_gun_idle.fbx");
+	
+
+	if (m_idleAnime != Model::ANIME_NONE)
+	{
+		m_pModel->Play(m_moveAnime, true);
+		m_currentAnime = m_moveAnime;
+	}
+	return true;
+	
 }
 void Enemy::SetActive(bool active)
 {
@@ -425,16 +376,29 @@ void Enemy::Reset()
     m_moveSpeed = 2.0f;
     m_EnemyLife = 1;
 	m_rotation = { 0,0,0 };
-    m_shotTimer = 0;
-    m_shotInterval = 1.0f;
+  
 
     m_State = IDLE;
     m_DeadTimer = 0.0f;
-
+	m_currentAnime = Model::ANIME_NONE;
+	if (m_pModel && m_moveAnime != Model::ANIME_NONE)
+	{
+		m_pModel->Play(m_moveAnime, true);
+		m_currentAnime = m_moveAnime;
+	}
 
     m_Active = true;
 }
 
+void Enemy :: SetEnemyBulletPool(BulletPool* pool) 
+{
+	m_pBulletPool = pool;
+}
+
+void Enemy::SetEnemyCamera(Camera* camera)
+{
+	m_pCamera = camera;
+}
 
 // 状態の設定
 void Enemy::SetState(State state)
