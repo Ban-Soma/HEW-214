@@ -12,7 +12,7 @@ ChargeEnemy::ChargeEnemy(EnemyManager* enemyManager)
 	, m_chargeDirection{}
 	,m_chargeTimer(0.0f)
     ,m_maxChargeSpeed (10.0f)
-	, m_chargeAcceleration(5.0f)
+	, m_AddSpeed(5.0f)
     ,m_chargeDuration(3.0f)
 {
 	m_moveSpeed = 2.0f;
@@ -83,7 +83,7 @@ void ChargeEnemy::UpdateCharge()
     const float dt = GameTime::DeltaTime();
 
     // –ˆ•b‘¬“x‰ÁŽZ
-    m_moveSpeed += m_chargeAcceleration * dt;
+    m_moveSpeed += m_AddSpeed * dt;
     if (m_moveSpeed > m_maxChargeSpeed)
         m_moveSpeed = m_maxChargeSpeed;
 

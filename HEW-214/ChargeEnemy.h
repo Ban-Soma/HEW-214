@@ -18,10 +18,10 @@ private:
 private:
 	bool m_isCharging; //チャージしてるか
 	float m_chargeRange; //チャージ後進む距離
-	float m_maxChargeSpeed;
 	float m_chargeTimer;
-	float m_chargeAcceleration; //速度の加算量
-	float m_chargeDuration;
+	float m_maxChargeSpeed; //チャージ後の最大速度
+	float m_AddSpeed; //速度の加算量
+	float m_chargeDuration; //チャージ後どれくらいの間突進するか
 
 
 	DirectX::XMFLOAT3 m_chargeDirection{};
