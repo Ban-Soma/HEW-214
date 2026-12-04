@@ -28,7 +28,7 @@ public:
 private:
 	Enemy** m_pEnemy;
 	Camera* m_pCamera;
-	Model* m_pModel;
+	
 	Model::AnimeNo m_idleAnime = Model::ANIME_NONE;
 	Model::AnimeNo m_moveAnime = Model::ANIME_NONE;
 
@@ -44,6 +44,7 @@ private:
 
 	Player* m_pPlayer;
 	State m_State;
+	Model* m_pModel;
 
 
 

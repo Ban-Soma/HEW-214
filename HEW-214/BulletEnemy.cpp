@@ -20,6 +20,7 @@ BulletEnemy::~BulletEnemy()
 
 void BulletEnemy::Update()
 {
+	m_pModel->Step(GameTime::DeltaTime());
 	switch (m_State)
 	{
 		case State::IDLE: 
@@ -49,6 +50,7 @@ void BulletEnemy::Update()
 			UpdateDeadEnd();
 			break;
 	}
+	
 }
 
 void BulletEnemy::BulletAttack()

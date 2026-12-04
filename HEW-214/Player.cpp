@@ -54,6 +54,7 @@ Player::~Player()
 
 void Player::Update()
 {
+	m_pModel->Step(GameTime::DeltaTime());
 	m_nowRT = false;
 	m_showArrow = false;
 	
