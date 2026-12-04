@@ -319,7 +319,7 @@ void Enemy::FollowingEnemy()
 
 void Enemy::SetBulletPool(BulletPool* pool)
 {
-	m_pPoolBullet = pool;
+	m_pBulletPool = pool;
 }
 
 void Enemy::TakeDamage(int damage)
@@ -390,8 +390,9 @@ void Enemy::Reset()
     m_Active = true;
 }
 
-void Enemy :: SetEnemyBulletPool(BulletPool* pool) {
-	m_pPoolBullet = pool;
+void Enemy :: SetEnemyBulletPool(BulletPool* pool) 
+{
+	m_pBulletPool = pool;
 }
 
 void Enemy::SetEnemyCamera(Camera* camera)

@@ -639,7 +639,7 @@ void Player::StartDash(float dirX, float dirZ)
 	m_autoDashTimer = 0.0f;
 
 	// エネルギー消費
-	//m_pEnergy->ConsumeDash();
+	m_pEnergy->ConsumeDash();
 
 	// 軌跡の開始地点
 	m_trajectory->AddPoint(m_pos);

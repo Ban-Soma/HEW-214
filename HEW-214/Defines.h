@@ -34,7 +34,7 @@ static const float	DEBUG_GRID_MARGIN	= METER(1.0f);	// グリッド配置幅
 
 //プレイヤー
 static constexpr float PLAYER_COLLISION = 0.3f;//プレイヤーの当たり判定半径
-static constexpr float DASH_SPEED = 50.0f;//ダッシュの速度
+static constexpr float DASH_SPEED = 20.0f;//ダッシュの速度
 static constexpr float DASH_DISTANCE = 3.6f;//ダッシュの距離
 static constexpr int PLAYER_LIFE = 3;//プレイヤーのライフ
 
@@ -51,7 +51,7 @@ static constexpr float ARROW_SCALE_Z = 1.0f;
 
 //敵
 #define MAX_ENEMY (20) //最大敵数
-static constexpr float MAX_DISTANCE = 5.0f;
+static constexpr float MAX_DISTANCE = 20.0f;
 static constexpr float MIN_DISTANCE = 0.5f;
 static constexpr float ENEMY_COLLISON = 0.5f;
 
@@ -69,6 +69,6 @@ static constexpr float OVERHEAT_TIME = 3.0f;
 static constexpr float GROUND_SCALE = 100.0f;
 
 //カメラ
-static constexpr float CAMERA_FOLLOW_SPEED_DASH = 2.0f;
+static constexpr float CAMERA_FOLLOW_SPEED_DASH = 5.0f;
 static constexpr float CAMERA_FOLLOW_SPEED_IDLE = 15.0f;
 #endif // __DEFINES_H__
