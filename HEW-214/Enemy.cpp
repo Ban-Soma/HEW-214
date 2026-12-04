@@ -30,7 +30,7 @@ Enemy::Enemy()
 	, m_State(IDLE)
 	, m_DeadTimer(0.0f)
 {
-	SetPlayerPos(m_pPlayer);
+	
 }
 
 Enemy::~Enemy()

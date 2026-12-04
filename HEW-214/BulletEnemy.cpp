@@ -15,6 +15,7 @@ BulletEnemy::BulletEnemy(EnemyManager* enemyManager)
 
 BulletEnemy::~BulletEnemy()
 {
+	Enemy ::~Enemy();
 }
 
 void BulletEnemy::Update()

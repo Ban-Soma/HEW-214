@@ -47,7 +47,7 @@ public:
 	//コンストラクタ
 	Enemy();
 	//デストラクタ
-	~Enemy();
+	virtual ~Enemy();
 	//更新処理
 	virtual void Update() = 0; //派生クラスで必ず実装
 	//描画処理

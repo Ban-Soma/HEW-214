@@ -1,5 +1,6 @@
 #include "EnemyManager.h"
 #include "BulletEnemy.h"
+#include "BigEnemy.h"
 #include "Player.h"
 #include <cmath>　//計算標準ライブラリ
 #include <cstdlib>//乱数など
@@ -41,23 +42,30 @@ void EnemyManager::InitEnemyManager(Player* player)
         m_activeSpawnIndex[i] = -1;
 		//敵を作成 ここで各種敵の初期化とモデル読み込みを行う
 		//現在hすべての敵をBulletEnemyとして作成しているが、将来的に他の種類の敵を追加する場合は、ここで条件分岐して適切な敵クラスを生成することができる
-      		m_pEnemy[i] = new BulletEnemy(this);
-            if (m_pEnemy[i] == nullptr) continue;
-            m_pEnemy[i]->SetEnemyCamera(m_pCamera);
+        if(i % 5 == 0) // 例えば5の倍数のインデックスではBigEnemyを生成
+        {
+            m_pEnemy[i] = new BigEnemy(this);
+            m_pEnemy[i]->SetScale(0.15f, 0.15f, 0.15f);
             if (!m_pEnemy[i]->LoadEnemyFbx("Assets/Model/teki.fbx"))
             {
                 SAFE_DELETE(m_pEnemy[i]);
                 continue;
             }
-			
-        //モデル読み込みは初期化時のみ
-        if (!m_pEnemy[i]->LoadEnemyFbx("Assets/Model/teki.fbx"))
-        {
-            SAFE_DELETE(m_pEnemy[i]);
-            continue;
         }
-
-        m_pEnemy[i]->SetScale(0.10f, 0.10f, 0.10f);
+		else if (i % 3 == 0) // 例えば3の倍数のインデックスではBulletEnemyを生成
+        {
+           m_pEnemy[i] = new BulletEnemy(this);
+           m_pEnemy[i]->SetScale(0.10f, 0.10f, 0.10f);
+           if (!m_pEnemy[i]->LoadEnemyFbx("Assets/Model/teki.fbx"))
+           {
+               SAFE_DELETE(m_pEnemy[i]);
+               continue;
+           }
+		}
+         
+        if (m_pEnemy[i] == nullptr) continue;
+        m_pEnemy[i]->SetEnemyCamera(m_pCamera);
+        //モデル読み込みは初期化時のみ
         m_pEnemy[i]->SetPlayerPos(m_pPlayer);
         m_pEnemy[i]->SetBulletPool(&m_BulletPool);
         m_pEnemy[i]->SetEnemyList(m_pEnemy, MAX_ENEMY);
@@ -129,7 +137,6 @@ void EnemyManager::UnInitEnemyManager()
 {
     for (int i = 0; i < MAX_ENEMY; i++) {
         SAFE_DELETE(m_pEnemy[i]);
-
         m_activeSpawnIndex[i] = -1;
     }
     m_spawnPoint.clear();
@@ -204,15 +211,12 @@ void EnemyManager::CreateEnemy(int slot, int spawnIndex)
 
     enemy->Reset();
     enemy->SetPos(point.x, 0.2f, point.z);
-    enemy->SetScale(0.20f, 0.20f, 0.20f);
     enemy->SetActive(true);
 
 
     m_activeSpawnIndex[slot] = spawnIndex;
 
 }
-
-
 
 //敵の数、配置の管理
 void EnemyManager::UpdateEnemyPopulation()
