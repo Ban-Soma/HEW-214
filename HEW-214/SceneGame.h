@@ -17,10 +17,13 @@
 #include "BulletPool.h"
 #include "BloomEffect.h"
 #include "FloorRenderer.h"
+#include "WallManager.h"
 #include "ElectricLightManager.h"
 #include "SceneLightManager.h"
 #include "RoomReflectionProbe.h"
 #include "SceneShadowManager.h"
+#include "WaveUI.h"
+#include "AutoDashGauge.h"
 
 class SceneGame : public Scene
 {
@@ -44,12 +47,15 @@ private:
 	BulletPool m_BulletPool;
 	BloomEffect m_bloom;
 	FloorRenderer m_floorRenderer;
+	WallManager m_wallManager;
 	ElectricLightManager m_electricLights;
 	SceneLightManager m_sceneLights;
 	RoomReflectionProbe m_roomProbe;
 	SceneShadowManager m_sceneShadows;
 	DebugInfo m_debugInfo; // デバッグ情報表示用
 	DebugValues m_debugValues; // デバッグ情報の値
+	WaveUI m_waveUI; // Wave UI表示用
+	AutoDashGauge m_autoDashGauge; // 自動ダッシュゲージ表示用
 };
 
 #endif // __SCENE_GAME_H__

@@ -20,7 +20,7 @@ static const float fFPS = static_cast<float>(FPS);
 static const float GRAVITY = 0.98f;
 
 // タイトル
-static const char* APP_TITLE = "びりびり電気くん";
+static const char* APP_TITLE = "スパークバーサーク";
 
 // 画面サイズ
 static const int SCREEN_WIDTH	= 1280;
@@ -33,16 +33,42 @@ static const float	DEBUG_GRID_MARGIN	= METER(1.0f);	// グリッド配置幅
 #define SAFE_DELETE(p) {if(p){delete (p);(p) = nullptr;}}//メモリの開放
 
 //プレイヤー
-static constexpr float PLAYER_COLLISION = 0.3f;
+static constexpr float PLAYER_COLLISION = 0.3f;//プレイヤーの当たり判定半径
+static constexpr float DASH_SPEED = 20.0f;//ダッシュの速度
+static constexpr float DASH_DISTANCE = 3.6f;//ダッシュの距離
+static constexpr int PLAYER_LIFE = 3;//プレイヤーのライフ
+
+static constexpr float SLOW_LEAD_TIME = 0.06f;//壁に接近する時間の目安
+static constexpr float EPSILON = 0.0001f;//誤差の許容値
+
+constexpr float BASE_INTERVAL = 2.0f;//コンボが0の時の自動ダッシュ間隔
+constexpr float MIN_INTERVAL = 0.1f;//自動ダッシュ間隔の最小値
+constexpr int COMBO_STEP = 10;//コンボが何回ごとに自動ダッシュ間隔を短縮するか
+constexpr float REDUCTION_PER_STEP = 0.2f;//自動ダッシュ間隔の短縮量
+
+//矢印
+static constexpr float ARROW_SCALE_Z = 1.0f;
+
 //敵
 #define MAX_ENEMY (20) //最大敵数
-static constexpr float MAX_DISTANCE = 5.0f;
+static constexpr float MAX_DISTANCE = 20.0f;
 static constexpr float MIN_DISTANCE = 0.5f;
 static constexpr float ENEMY_COLLISON = 0.5f;
 
+//弾
+static constexpr float BULLET_SPEED = 5.0f;
+static constexpr float BULLET_SCALE = 0.2f;
+static constexpr int BULLET_LIFETIME = 300;
 //エネルギー
 static constexpr float MAX_ENERGY = 100.0f;
 static constexpr float DASH_COST = 50.0f;
 static constexpr float KILL_RECOVERY = 100.0f;
 static constexpr float OVERHEAT_TIME = 3.0f;
+
+//グラウンド
+static constexpr float GROUND_SCALE = 100.0f;
+
+//カメラ
+static constexpr float CAMERA_FOLLOW_SPEED_DASH = 5.0f;
+static constexpr float CAMERA_FOLLOW_SPEED_IDLE = 15.0f;
 #endif // __DEFINES_H__

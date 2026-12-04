@@ -255,6 +255,14 @@ float4 main(PS_IN pin) : SV_TARGET
 		color = tex.Sample(samp, pin.uv);
 	float3 diffuse = objDiffuse.rgb;
 	color.rgb *= diffuse;
+float3 low = color.rgb * 12.92f;
+float3 high = 1.055f * pow(max(color.rgb, 0.0f), 1.0f / 2.4f) - 0.055f;
+
+color.rgb = lerp(
+    low,
+    high,
+    step(0.0031308f, color.rgb)
+);
 	return color;
 })EOT";
 	m_pPS[PS_UNLIT] = new PixelShader();
@@ -263,39 +271,79 @@ float4 main(PS_IN pin) : SV_TARGET
 void ShaderList::MakeLambertPS()
 {
 	const char* code = R"EOT(
-struct PS_IN {
-	float4 pos : SV_POSITION;
-	float3 normal : NORMAL0;
-	float2 uv : TEXCOORD0;
-	float4 color : COLOR0;
+struct PS_IN
+{
+    float4 pos    : SV_POSITION;
+    float3 normal : NORMAL0;
+    float2 uv     : TEXCOORD0;
+    float4 color  : COLOR0;
 };
+
 cbuffer Material : register(b0)
 {
-	float4 objDiffuse;
-	float4 objAmbient;
-	float4 objSpecular;
+    float4 objDiffuse;
+    float4 objAmbient;
+    float4 objSpecular;
 };
+
 cbuffer Light : register(b1)
 {
-	float4 lightDiffuse;
-	float4 lightDir;
+    float4 lightDiffuse;
+    float4 lightDir;
 };
+
 Texture2D tex : register(t0);
 SamplerState samp : register(s0);
+
+float3 LinearToSRGB(float3 c)
+{
+    c = max(c, 0.0f);
+
+    float3 low = c * 12.92f;
+    float3 high =
+        1.055f * pow(c, 1.0f / 2.4f) - 0.055f;
+
+    return lerp(
+        low,
+        high,
+        step(0.0031308f, c)
+    );
+}
+
 float4 main(PS_IN pin) : SV_TARGET
 {
-	float4 color = float4(1.0f, 1.0f, 1.0f, 1.0f);
-	if(objAmbient.a >= 1.0f)
-		color = tex.Sample(samp, pin.uv);
-	float3 N = normalize(pin.normal);
-	float3 L = normalize(-lightDir);
-	float dotNL = saturate(dot(N, L));
-	float3 diffuse = objDiffuse.rgb * lightDiffuse.rgb;
-	float3 ambient = objAmbient.rgb * lightDiffuse.rgb;
-	float3 specular = objSpecular.rgb * lightDiffuse.rgb;
-	color.rgb *= saturate(lerp(diffuse * ambient, diffuse, dotNL));
-	return color;
-})EOT";
+    float4 color = float4(1, 1, 1, 1);
+
+    if (objAmbient.a >= 1.0f)
+    {
+        color = tex.Sample(samp, pin.uv);
+    }
+
+    // 法線と光源方向
+    float3 N = normalize(pin.normal);
+    float3 L = normalize(-lightDir.xyz);
+
+    float dotNL = saturate(dot(N, L));
+
+    // 環境光 + 拡散光
+    float3 ambient = float3(0.35f, 0.35f, 0.35f);
+    float3 diffuse = lightDiffuse.rgb * dotNL;
+
+    float3 lighting = ambient + diffuse;
+
+    // FBXマテリアルカラー
+    float3 baseColor = color.rgb * objDiffuse.rgb;
+
+    // ライティング
+    float3 result = baseColor * lighting;
+
+    // 診断用：リニアからsRGBへ
+    color.rgb = LinearToSRGB(result);
+
+    return color;
+}
+
+)EOT";
 	m_pPS[PS_LAMBERT] = new PixelShader();
 	m_pPS[PS_LAMBERT]->Compile(code);
 }

@@ -109,6 +109,7 @@ bool RoomReflectionProbe::Init(unsigned faceSize)
                 float u = 2.0f * (px + 0.5f) / faceSize - 1.0f;
                 float v = 2.0f * (py + 0.5f) / faceSize - 1.0f;
                 Vec3 rad = RoomRadiance(FaceDirection(f, u, v));
+                
                 const size_t index = (py * faceSize + px) * 4;
                 pixels[index + 0] = SRGBByte(rad.x);
                 pixels[index + 1] = SRGBByte(rad.y);

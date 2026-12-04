@@ -216,8 +216,7 @@ namespace
             return (diffuse + specular) * radiance * NoL;
         }
 
-        // Local box projection: reflected ray intersects the WORLD-SPACE room box.
-        // This prevents a ceiling highlight from following the screen center.
+ 
         float3 BoxProjectedDirection(float3 worldPos, float3 R)
         {
             // Signed reciprocal: avoid division by zero without flipping signs.
@@ -238,7 +237,7 @@ namespace
         {
             float2 tileCoord = input.worldPos.xz / max(settings.x, 0.01f);
             float2 cellId = floor(tileCoord);
-            // WRAPサンプラーに任せ、fracを使わずUV導関数の継ぎ目を防ぐ。
+            
             float2 uv = tileCoord;
 
             float3 albedo = baseMap.Sample(linearSampler, uv).rgb * baseColor.rgb;
@@ -246,7 +245,7 @@ namespace
             float rough = clamp(roughnessMap.Sample(linearSampler, uv).r * material.x, 0.08f, 1.0f);
             float metal = saturate(metallicMap.Sample(linearSampler, uv).r * material.y);
 
-            // Tangent U is +X, tangent V is +Z, surface normal is +Y.
+            
             float3 tangentNormal = normalMap.Sample(linearSampler, uv).xyz * 2.0f - 1.0f;
             float3 N = normalize(float3(tangentNormal.x * settings.w,
                                          max(tangentNormal.z, 0.05f),
@@ -266,9 +265,9 @@ namespace
             float3 specular = (D * G * F) / max(4.0f * NoV * max(NoL, 0.001f), 0.001f);
             float3 diffuse = (1.0f - F) * (1.0f - metal) * albedo / PI;
 
-            // A small ambient approximation. Proper PBR will need an environment map / IBL.
-            float3 ambient = albedo * material.w * (0.35f + 0.65f * (1.0f - metal));
-            float3 result = ambient + (diffuse + specular) * lightColor.rgb * material.z * NoL;
+            
+            float3 ambient = albedo * material.w * (0.50f + 0.50f * (1.0f - metal));
+            float3 result = ambient + (diffuse + specular) * lightColor.rgb * material.z * NoL* albedo;
             if (ibl.w > 0.5f)
             {
                 // Environment textures are interpreted as LINEAR by the sRGB SRV.
@@ -281,8 +280,8 @@ namespace
                 float3 Fresnel = F_Schlick(NoV, F0);
                 float3 envDiffuse = diffuseEnv * albedo * (1.0f-metal) * ibl.x;
                 float3 envSpecular = prefiltered * Fresnel * (1.0f - 0.35f*rough) * ibl.y;
-                // Do not also add the old flat ambient; it would double-count light.
-                result = result - ambient + envDiffuse + envSpecular;
+                
+                result = result - ambient + envDiffuse + envSpecular+ albedo*0.15f;
             }
 
             // 簡易的な環境鏡面反射（実景の映り込みではない）。
@@ -323,6 +322,8 @@ namespace
             }
 
             // タイルの継ぎ目はPBRテクスチャに収録。二重描画しない。
+            float3 additionalAmbient =albedo*0.30f;
+            result += additionalAmbient;
             return float4(max(result, 0.0f), 1.0f);
         }
     )HLSL";
@@ -426,13 +427,13 @@ bool FloorRenderer::Init(float width, float depth, float floorY)
         }
     }
 
-    m_params.baseColor = XMFLOAT4(0.72f, 0.78f, 0.83f, 1);
+    m_params.baseColor = XMFLOAT4(1.0f, 1.0f, 1.0f, 1.0f);
     m_params.settings = XMFLOAT4(5.0f, 0.015f, 0.075f, 0.7f);
-    m_params.material = XMFLOAT4(1.0f, 1.0f, 0.0f, 0.22f); // no fixed directional illumination
+    m_params.material = XMFLOAT4(1.0f, 1.0f, 1.0f, 1.0f); 
     m_params.cameraPos = XMFLOAT4(0, 4, -5, 1);
     m_params.lightDirection = XMFLOAT4(-0.4f, 0.85f, -0.3f, 0);
     m_params.lightColor = XMFLOAT4(1.0f, 0.97f, 0.93f, 1);
-    m_params.reflection = XMFLOAT4(0.0f, 0.0f, 0, 0); // no fake view-space reflections
+    m_params.reflection = XMFLOAT4(0.0f, 0.0f, 0, 0); 
     m_params.ibl = XMFLOAT4(0.45f, 0.9f, 7.0f, 0.0f);
     for (size_t i = 0; i < 8; ++i)
     {

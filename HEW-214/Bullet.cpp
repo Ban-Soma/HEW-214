@@ -1,13 +1,13 @@
 #include "Bullet.h"
 #include "Geometory.h"
 #include "GameTime.h"
-
+#include "Defines.h"
 Bullet::Bullet()
 	: m_pos{ 0.0f,0.0f,0.0f }
-	, m_scale{ 0.2f,0.2f,0.2f }
+	, m_scale{ BULLET_SCALE,BULLET_SCALE,BULLET_SCALE }
 	, m_direction{ 0.0f,0.0f,0.0f }
-	, m_speed(5.0f)
-	, m_life(300)
+	, m_speed(BULLET_SPEED)
+	, m_life(BULLET_LIFETIME)
 	, m_active(false)
 {
 }
@@ -28,9 +28,9 @@ void Bullet::Reset(DirectX::XMFLOAT3 pos, DirectX::XMFLOAT3 direction)
 {
 	m_pos = pos;
 	m_direction = direction;
-	m_scale = { 0.2f,0.2f,0.2f };
-	m_speed = 5.0f;
-	m_life = 300;
+	m_scale = { BULLET_SCALE,BULLET_SCALE,BULLET_SCALE };
+	m_speed = BULLET_SPEED;
+	m_life = BULLET_LIFETIME;
 	m_active = true;
 }
 

@@ -3,10 +3,14 @@
 #include "ElectricEffectManager.h"
 #include "Camera.h"
 #include "BloomEffect.h"
-
+#include <unordered_set>
+#include <cstdint>
+#include "WaveManager.h"
 class Player;
 class EnemyManager;
+class Enemy;
 class ElectricLightManager;
+class Camera;
 
 class CombatSystem {
 public:
@@ -18,10 +22,21 @@ public:
 	{
 		m_pElectricLights = manager;
 	}
+	void SetCamera(Camera* camera)
+	{
+		m_pCamera = camera;
+	}
+	void SetWaveManager(WaveManager* manager);
 	
 private:
 	ShockwaveManager m_ShockwaveManager;
 	ElectricEffectManager m_ElectricEffectManager;
 	ElectricLightManager* m_pElectricLights = nullptr;
+	Camera* m_pCamera = nullptr;
+	WaveManager* m_pWaveManager;
+	// 現在のダッシュで命中した敵
+	std::unordered_set<Enemy*> m_dashHitEnemies;
+	// 最後に処理したダッシュの識別番号
+	std::uint64_t m_lastDashId = 0;
 		
 };
