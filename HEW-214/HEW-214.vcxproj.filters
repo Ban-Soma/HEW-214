@@ -312,6 +312,9 @@
     <ClCompile Include="WaveManager.cpp">
       <Filter>ソース ファイル\Wave</Filter>
     </ClCompile>
+    <ClCompile Include="BulletEnemy.cpp">
+      <Filter>ソース ファイル\Enemy</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Defines.h">
@@ -535,6 +538,9 @@
     </ClInclude>
     <ClInclude Include="WaveManager.h">
       <Filter>ヘッダー ファイル\Wave</Filter>
+    </ClInclude>
+    <ClInclude Include="BulletEnemy.h">
+      <Filter>ヘッダー ファイル\Enemy</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

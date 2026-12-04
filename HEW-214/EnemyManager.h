@@ -4,16 +4,16 @@
 #include "WaveManager.h"
 #include "Defines.h"
 #include "BulletPool.h"
+#include <memory>
 #include <vector>
 
 using namespace std;
 
 class Player;
 
-extern Player* g_player;
+
 
 //敵の生成位置を保持する
-
 struct   EnemySpawnPoint
 {
 	float x;
@@ -25,6 +25,7 @@ private:
 	Enemy* m_pEnemy[MAX_ENEMY];
 	Camera* m_pCamera;
 	WaveManager* m_pWaveManager;
+	Player* m_pPlayer;
 	//enemyManagerに球のオブジェクトプールを持たせ
 	//Enemyがそのポインタから球を発射する設計に変更
 	BulletPool m_BulletPool;
@@ -76,10 +77,7 @@ public:
 	void UpdateEnemyPopulation();
 	//敵配列の取得
 	Enemy* const* GetEnemies() const;
-
-	//カメラ
 	void SetEnemyCamera(Camera* camera);
-
 	//死亡した敵の処理
 	void DeadEnemy();
 	//死亡した敵の数を取得
@@ -87,6 +85,7 @@ public:
 
 	void SetWaveManager(WaveManager* waveManager);
 
+	BulletPool* GetBulletPool();
 	std::array<Bullet, BulletPool::MAX_BULLETS>* Getbullets();
 
 

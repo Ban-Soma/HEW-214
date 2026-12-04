@@ -144,8 +144,10 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="AutoDashGauge.cpp" />
+    <ClCompile Include="BigEnemy.cpp" />
     <ClCompile Include="BllomEffect.cpp" />
     <ClCompile Include="Bullet.cpp" />
+    <ClCompile Include="BulletEnemy.cpp" />
     <ClCompile Include="BulletPool.cpp" />
     <ClCompile Include="Camera.cpp" />
     <ClCompile Include="CameraDebug.cpp" />
@@ -220,8 +222,10 @@
     <ClCompile Include="_model.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="BigEnemy.h" />
     <ClInclude Include="BloomEffect.h" />
     <ClInclude Include="Bullet.h" />
+    <ClInclude Include="BulletEnemy.h" />
     <ClInclude Include="BulletPool.h" />
     <ClInclude Include="Camera.h" />
     <ClInclude Include="CameraDebug.h" />

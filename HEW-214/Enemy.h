@@ -26,7 +26,6 @@ public:
 	};
 
 private:
-	State m_State;
 	Enemy** m_pEnemy;
 	Camera* m_pCamera;
 	Model* m_pModel;
@@ -37,26 +36,24 @@ private:
 	BulletPool* m_pBulletPool;
 	bool m_Active;
 
-	float  m_shotTimer;       // 発射までの経過フレーム
-	float m_shotInterval;    // 発射間隔
-
-	
-
 	protected:
 	float m_moveSpeed; //的の移動スピード
 	int m_EnemyCount; //フィールドに生成されてる敵の数
 	int m_EnemyLife; //敵のHP
-
 	float m_DeadTimer;
+
+	Player* m_pPlayer;
+	State m_State;
+
 
 
 public:
 	//コンストラクタ
 	Enemy();
 	//デストラクタ
-	~Enemy();
+	virtual ~Enemy();
 	//更新処理
-	void Update();
+	virtual void Update() = 0; //派生クラスで必ず実装
 	//描画処理
 	void Draw();
 	void DrawShadow(const DirectX::XMFLOAT4X4& lightView,const DirectX::XMFLOAT4X4& lightProjection);
@@ -66,7 +63,6 @@ public:
 	void FollowingEnemy();
 	
 	// 弾丸
-	void Shoot();
 	void SetBulletPool(BulletPool* pool);
 	//敵の体力消費処理
 	//virtual void HitDamage(Player* player,int m_EnemyLife) = 0;
@@ -86,10 +82,10 @@ public:
 	void Reset();
 	// 状態の設定
 	void SetState(State state);
+	void SetEnemyBulletPool(BulletPool* pool);
 	// 状態の取得
 	State GetState();
-
-private:
+protected:
 	// 状態別の更新処理
 	void UpdateIdle();
 	void UpdateMove();

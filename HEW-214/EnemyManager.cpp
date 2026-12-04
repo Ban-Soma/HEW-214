@@ -1,4 +1,6 @@
 #include "EnemyManager.h"
+#include "BulletEnemy.h"
+#include "BigEnemy.h"
 #include "Player.h"
 #include <cmath>　//計算標準ライブラリ
 #include <cstdlib>//乱数など
@@ -7,7 +9,6 @@
 #include "Profiler.h"
 #include "CollisionManager.h"
 #include "Xinput.h"
- Player* g_player = nullptr;
 
  EnemyManager::EnemyManager()
     :m_pEnemy{nullptr}
@@ -34,25 +35,38 @@ EnemyManager::~EnemyManager()
 //初期化
 void EnemyManager::InitEnemyManager(Player* player)
 {
-    g_player = player;
+    m_pPlayer = player;
     //初期状態を設定
     for (int i = 0;i < MAX_ENEMY;i++)
     {
         m_activeSpawnIndex[i] = -1;
-        //敵を作成
-        m_pEnemy[i] = new Enemy();
-
-        m_pEnemy[i]->SetEnemyCamera(m_pCamera);
-
-        //モデル読み込みは初期化時のみ
-        if (!m_pEnemy[i]->LoadEnemyFbx("Assets/Model/teki_gun.fbx"))
+		//敵を作成 ここで各種敵の初期化とモデル読み込みを行う
+		//現在hすべての敵をBulletEnemyとして作成しているが、将来的に他の種類の敵を追加する場合は、ここで条件分岐して適切な敵クラスを生成することができる
+        if(i % 5 == 0) // 例えば5の倍数のインデックスではBigEnemyを生成
         {
-            SAFE_DELETE(m_pEnemy[i]);
-            continue;
+            m_pEnemy[i] = new BigEnemy(this);
+            m_pEnemy[i]->SetScale(0.15f, 0.15f, 0.15f);
+            if (!m_pEnemy[i]->LoadEnemyFbx("Assets/Model/teki.fbx"))
+            {
+                SAFE_DELETE(m_pEnemy[i]);
+                continue;
+            }
         }
-        
-        m_pEnemy[i]->SetScale(0.2f, 0.2f, 0.2f);
-        m_pEnemy[i]->SetPlayerPos(g_player);
+		else if (i % 3 == 0) // 例えば3の倍数のインデックスではBulletEnemyを生成
+        {
+           m_pEnemy[i] = new BulletEnemy(this);
+           m_pEnemy[i]->SetScale(0.10f, 0.10f, 0.10f);
+           if (!m_pEnemy[i]->LoadEnemyFbx("Assets/Model/teki.fbx"))
+           {
+               SAFE_DELETE(m_pEnemy[i]);
+               continue;
+           }
+		}
+         
+        if (m_pEnemy[i] == nullptr) continue;
+        m_pEnemy[i]->SetEnemyCamera(m_pCamera);
+        //モデル読み込みは初期化時のみ
+        m_pEnemy[i]->SetPlayerPos(m_pPlayer);
         m_pEnemy[i]->SetBulletPool(&m_BulletPool);
         m_pEnemy[i]->SetEnemyList(m_pEnemy, MAX_ENEMY);
 
@@ -67,17 +81,20 @@ void EnemyManager::InitEnemyManager(Player* player)
 void EnemyManager::UpdateEnemyManager()
 {
     PROFILE_SCOPE("EnemyManager.Update");
-    if (g_player == nullptr) return;
+    if (m_pPlayer == nullptr) return;
     // 敵の生成・削除・再利用
     UpdateEnemyPopulation();
     
     // 敵の更新
-    for (int i = 0; i < MAX_ENEMY; i++)
+    for(int i = 0; i < MAX_ENEMY; i++)
     {
+
         Enemy* enemy = m_pEnemy[i];
-        if (enemy == nullptr|| !m_pEnemy[i]->IsActive()) continue;
+        if (enemy == nullptr || !enemy->IsActive()) continue;
         enemy->Update();
-    }
+	}
+    
+
     m_BulletPool.Update();
     for (const auto& bullet : *m_bullet)
     {
@@ -126,11 +143,10 @@ void EnemyManager::UnInitEnemyManager()
 {
     for (int i = 0; i < MAX_ENEMY; i++) {
         SAFE_DELETE(m_pEnemy[i]);
-
         m_activeSpawnIndex[i] = -1;
     }
     m_spawnPoint.clear();
-    g_player = nullptr;
+    m_pPlayer = nullptr;
 }
 
 //プレイヤーの座標を中心に敵を表示させる(10＊10)
@@ -139,7 +155,7 @@ bool EnemyManager::IsInsideSpawnArea(float x, float z)
     //数字*2バイ  
     const float large = 30.0f;
 
-    DirectX::XMFLOAT3 PlayerPos = g_player->GetPos();
+    DirectX::XMFLOAT3 PlayerPos = m_pPlayer->GetPos();
     return fabsf(x - PlayerPos.x) <= large && fabsf(z - PlayerPos.z) <= large;
 }
 
@@ -150,7 +166,7 @@ bool EnemyManager::IsValidSpawnPosition(float x, float z)
     const float minPlayerDistance = 1.0f;
     const float minEnemyDistance = 0.5f;
 
-    DirectX::XMFLOAT3 playerPos = g_player->GetPos();
+    DirectX::XMFLOAT3 playerPos = m_pPlayer->GetPos();
 
     // プレイヤーとの距離
     float dx = x - playerPos.x;
@@ -209,13 +225,11 @@ void EnemyManager::CreateEnemy(int slot, int spawnIndex)
 
 }
 
-
-
 //敵の数、配置の管理
 void EnemyManager::UpdateEnemyPopulation()
 {
     PROFILE_SCOPE("EnemyPopulation");
-    if (g_player == nullptr) return;
+    if (m_pPlayer == nullptr) return;
     
     //範囲外の敵を消す処理
     for (int i = 0; i < MAX_ENEMY; i++)
@@ -283,7 +297,7 @@ void EnemyManager::UpdateEnemyPopulation()
             }
 
             if (isActive) continue;
-            DirectX::XMFLOAT3 playerPos = g_player->GetPos();
+            DirectX::XMFLOAT3 playerPos = m_pPlayer->GetPos();
 
             // プレイヤーに近すぎる位置は使わない
             float dx = point.x - playerPos.x;
@@ -311,7 +325,7 @@ void EnemyManager::UpdateEnemyPopulation()
 
         for (int retry = 0; retry< MaxRetry; retry++)
         {
-          DirectX::XMFLOAT3 PlayerPos = g_player->GetPos();
+          DirectX::XMFLOAT3 PlayerPos = m_pPlayer->GetPos();
 
            //20＊20の範囲にランダム配置
             float x = PlayerPos.x +(float)(rand() % 2001) / 100.0f - 10.0f;
@@ -360,7 +374,7 @@ void EnemyManager::DeadEnemy()
 {
     const int combonum = 1; //コンボの加算
     const float dishSpeed = 0.3f;//どれだけ距離が延びるか
-    Combo* t_combo = g_player->GetCombo();
+    Combo* t_combo = m_pPlayer->GetCombo();
 
     //コントローラーのバイブレーション
     XINPUT_VIBRATION vibration;
@@ -378,7 +392,7 @@ void EnemyManager::DeadEnemy()
             t_combo->AddCombo(combonum);
 			
             if (t_combo->GetCombo()<= 30) {
-                g_player->GetAddDishSpeed(dishSpeed);
+                m_pPlayer->GetAddDishSpeed(dishSpeed);
             }
 
             continue;
@@ -399,6 +413,10 @@ int EnemyManager::GetDeadEnemyCount() const
 void EnemyManager::SetWaveManager(WaveManager* waveManager)
 {
 	m_pWaveManager = waveManager;
+}
+
+BulletPool* EnemyManager::GetBulletPool(){
+    return &m_BulletPool;
 }
 
 std::array<Bullet, BulletPool::MAX_BULLETS>* EnemyManager::Getbullets()
