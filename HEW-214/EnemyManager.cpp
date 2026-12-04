@@ -10,6 +10,7 @@
 #include "CollisionManager.h"
 #include "Xinput.h"
 
+
  EnemyManager::EnemyManager()
     :m_pEnemy{nullptr}
     ,m_pCamera(nullptr)
@@ -29,7 +30,6 @@ EnemyManager::~EnemyManager()
     for (int i = 0; i < MAX_ENEMY; i++) {
         SAFE_DELETE(m_pEnemy[i]);
     }
-
 }
 
 //初期化
@@ -42,7 +42,8 @@ void EnemyManager::InitEnemyManager(Player* player)
         m_activeSpawnIndex[i] = -1;
 		//敵を作成 ここで各種敵の初期化とモデル読み込みを行う
 		//現在hすべての敵をBulletEnemyとして作成しているが、将来的に他の種類の敵を追加する場合は、ここで条件分岐して適切な敵クラスを生成することができる
-        if(i % 5 == 0) // 例えば5の倍数のインデックスではBigEnemyを生成
+
+        if(i % 5 == 0) //5の倍数のインデックスではBigEnemyを生成
         {
             m_pEnemy[i] = new BigEnemy(this);
             m_pEnemy[i]->SetScale(0.15f, 0.15f, 0.15f);
@@ -52,7 +53,7 @@ void EnemyManager::InitEnemyManager(Player* player)
                 continue;
             }
         }
-		else if (i % 3 == 0) // 例えば3の倍数のインデックスではBulletEnemyを生成
+		else if (i % 3 == 0) //3の倍数のインデックスではBulletEnemyを生成
         {
            m_pEnemy[i] = new BulletEnemy(this);
            m_pEnemy[i]->SetScale(0.10f, 0.10f, 0.10f);

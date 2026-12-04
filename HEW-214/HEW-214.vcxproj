@@ -150,6 +150,7 @@
     <ClCompile Include="BulletPool.cpp" />
     <ClCompile Include="Camera.cpp" />
     <ClCompile Include="CameraDebug.cpp" />
+    <ClCompile Include="ChargeEnemy.cpp" />
     <ClCompile Include="CollisionManager.cpp" />
     <ClCompile Include="CombatSystem.cpp" />
     <ClCompile Include="Combo.cpp" />
@@ -224,6 +225,7 @@
     <ClInclude Include="BulletPool.h" />
     <ClInclude Include="Camera.h" />
     <ClInclude Include="CameraDebug.h" />
+    <ClInclude Include="ChargeEnemy.h" />
     <ClInclude Include="CombatSystem.h" />
     <ClInclude Include="Combo.h" />
     <ClInclude Include="DebugInfo.h" />
@@ -303,6 +305,7 @@
     </FxCompile>
   </ItemGroup>
   <ItemGroup>
+    <None Include=".editorconfig" />
     <None Include="ClassDiagram.cd" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
