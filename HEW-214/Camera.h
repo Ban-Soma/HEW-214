@@ -11,6 +11,12 @@ protected:
 	float m_aspect; //アスペクト比
 	float m_near; //ニアグリップ
 	float m_far; //ファーグリップ
+	float m_shakeDuration = 0.0f;
+	float m_shakeRemaining = 0.0f;
+	float m_shakeIntensity = 0.0f;
+	float m_shakePhase = 0.0f;
+	DirectX::XMFLOAT3 m_shakeOffset = { 0.0f, 0.0f, 0.0f };
+
 public:
 	//コンストラクタ
 	Camera();
@@ -31,4 +37,7 @@ public:
 	void SetLook(DirectX::XMFLOAT3);
 
 	virtual void FollowPlayer(const DirectX::XMFLOAT3& playerPos,bool isDashing);
+
+	void StartShake(float intensity, float duration);
+	void UpdateShake(float deltaTime);
 };

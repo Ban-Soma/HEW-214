@@ -12,7 +12,7 @@
  EnemyManager::EnemyManager()
     :m_pEnemy{nullptr}
     ,m_pCamera(nullptr)
-	, m_pWaveManager(new WaveManager())
+	, m_pWaveManager(nullptr)
     ,m_activeSpawnIndex{}
     ,m_DeadEnemyCount(0)
 {
@@ -90,7 +90,7 @@ void EnemyManager::DrawEnemyManager()
 {
     PROFILE_SCOPE("DrawEnemyManager");
     const auto cameraPos = m_pCamera->GetPos();
-    constexpr float DRAW_DISTANCE = 20.0f;
+    constexpr float DRAW_DISTANCE = 50.0f;
     constexpr float DRAW_DISTANCE_SQ = DRAW_DISTANCE * DRAW_DISTANCE;
     for (int i = 0; i < MAX_ENEMY; i++) {
         Enemy* enemy = m_pEnemy[i];
@@ -137,7 +137,7 @@ void EnemyManager::UnInitEnemyManager()
 bool EnemyManager::IsInsideSpawnArea(float x, float z)
 {
     //”Žš*2ƒoƒC  
-    const float large = 10.0f;
+    const float large = 30.0f;
 
     DirectX::XMFLOAT3 PlayerPos = g_player->GetPos();
     return fabsf(x - PlayerPos.x) <= large && fabsf(z - PlayerPos.z) <= large;
@@ -376,7 +376,7 @@ void EnemyManager::DeadEnemy()
             m_activeSpawnIndex[i] = -1;
             
             t_combo->AddCombo(combonum);
-			m_pWaveManager->AddDeadEnemyCount();
+			
             if (t_combo->GetCombo()<= 30) {
                 g_player->GetAddDishSpeed(dishSpeed);
             }

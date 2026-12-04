@@ -17,11 +17,14 @@ CombatSystem::CombatSystem()
 {
 	m_ShockwaveManager.Init();
 	m_ElectricEffectManager.Init();
+	m_pWaveManager = nullptr;
 }
 CombatSystem::~CombatSystem()
 {
 	m_ShockwaveManager.Uninit();
 	m_ElectricEffectManager.Uninit();
+    SAFE_DELETE(m_pWaveManager);
+    
 }
 void CombatSystem::Update(Player& player, EnemyManager& enemyManager) 
 {
@@ -184,7 +187,7 @@ void CombatSystem::Update(Player& player, EnemyManager& enemyManager)
                 !hitEnemy->IsActive())
             {
                 player.GetEnergy()->OnEnemyKilled();
-
+                m_pWaveManager->AddDeadEnemyCount();
                 if (m_pElectricLights)
                 {
                     DirectX::XMFLOAT3 pos =
@@ -220,8 +223,9 @@ void CombatSystem::Update(Player& player, EnemyManager& enemyManager)
                 m_ElectricEffectManager.SpawnRadial(
                     pos, 9, 0.7f, 2.8f, settings
                 );
-
+                
                 GameTime::Killslow();
+				m_pCamera->StartShake(0.15f, 0.25f);
             }
         }
 
@@ -278,4 +282,8 @@ void CombatSystem::Draw(Camera* camera,BloomEffect* bloom)
 {
 	m_ShockwaveManager.Draw(camera,bloom);
 	m_ElectricEffectManager.Draw(camera->GetPos(), camera->GetViewMatrix(), camera->GetProjectionMatrix());
+}
+void CombatSystem::SetWaveManager(WaveManager* manager)
+{
+    m_pWaveManager = manager;
 }

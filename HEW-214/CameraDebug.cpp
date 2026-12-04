@@ -53,6 +53,8 @@ void CameraDebug::Update()
 	m_pos.x = cos(m_radY) * -sin(m_radXZ) * m_radius + m_look.x;
 	m_pos.y = sin(m_radY) * m_radius + m_look.y;
 	m_pos.z = cos(m_radY) * -cos(m_radXZ) * m_radius + m_look.z;
+
+	UpdateShake(GameTime::UnScaleDeltaTime());
 }
 
 
@@ -90,7 +92,7 @@ void CameraDebug::FollowPlayer(
     // ======================================
     // 3. èÛë‘Ç…ÇÊÇ¡Çƒí«è]ë¨ìxÇïœÇ¶ÇÈ
     // ======================================
-    const float followSpeed =isDashing ? 2.0f : 15.0f;
+    const float followSpeed =isDashing ? CAMERA_FOLLOW_SPEED_DASH : CAMERA_FOLLOW_SPEED_IDLE;
 
     // FPSÇ…àÀë∂ÇµÇ»Ç¢ï‚ä‘
     const float dt = GameTime::UnScaleDeltaTime();

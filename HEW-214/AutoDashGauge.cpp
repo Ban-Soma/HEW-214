@@ -14,7 +14,8 @@ void AutoDashGauge::Draw(
 )
 {
 	if (!context)return;
-	if (player.IsDashing())return;
+	if (player.IsDashing()||player.IsOverHeated())return;
+	
 	D3D11_VIEWPORT viewport = {};
 	UINT count = 1;
 	context->RSGetViewports(&count, &viewport);

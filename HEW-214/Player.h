@@ -91,12 +91,12 @@ public:
 	State GetState();
 
 	Energy* GetEnergy();
+	bool IsOverHeated()const;
 	std::uint64_t GetDashId() const;
 	void SetWallManager(WallManager* wallManager);
 	Combo* GetCombo();
+	
 
-	float GetDishX(float addDish);
-	float GetDishZ(float addDish);
 	DirectX::XMFLOAT3 GetDashPreviousPos()const;
 	void FinalizeDashStep();
 	void StopDashAt(const DirectX::XMFLOAT3& pos);
@@ -118,7 +118,7 @@ public:
 	float GetDashRemaining() const;
 	//ダッシュのスピードの獲得
 	float GetAddDishSpeed(float Addspeed);
-
+	
 	void EndDash();
 	void TakeDamage(int damage);
 	int GetLife();

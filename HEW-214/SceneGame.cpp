@@ -33,7 +33,7 @@ SceneGame::SceneGame()
 	m_pGround = new Ground();
 	m_pGround->SetPos(0.0f, 0.0f, 0.0f);
 	m_pGround->SetScale(3.0f, 0.2f, 3.0f);
-	if (!m_floorRenderer.Init(100.0f, 100.0f, 0.1f))
+	if (!m_floorRenderer.Init(GROUND_SCALE, GROUND_SCALE, 0.1f))
 	{
 		DebugBreak();
 	}
@@ -109,11 +109,14 @@ SceneGame::SceneGame()
 	m_pEnemyManager = new EnemyManager();
 	m_pEnemyManager->SetEnemyCamera(m_pCamera);
 	m_pEnemyManager->SetWaveManager(m_pWaveManager);
+	
 	m_pEnemyManager->InitEnemyManager(m_pPlayer);
 
 
 	m_combatSystem = new CombatSystem;
 	m_combatSystem->SetElectricLightManager(&m_electricLights);
+	m_combatSystem->SetCamera(m_pCamera);
+	m_combatSystem->SetWaveManager(m_pWaveManager);
 	ID3D11Device* device = GetDevice();
 	ID3D11DeviceContext* context = GetContext();
 

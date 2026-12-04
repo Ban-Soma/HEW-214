@@ -23,8 +23,8 @@ Player::Player()
 	// ダッシュ用
 	, m_dashDirX(0.0f)     // 移動方向X
 	, m_dashDirZ(0.0f)      // 移動方向Z
-	, m_dashDistance(3.6f)  // ダッシュ距離
-	, m_dashSpeed(50.0f)    // 1フレームの移動量
+	, m_dashDistance(DASH_DISTANCE)  // ダッシュ距離
+	, m_dashSpeed(DASH_SPEED)    // 1フレームの移動量
 	, m_dashRemaining(0.0f) // 残りの移動距離
 	, m_prevRT(false)      // 前フレームRT入力状態
 	, m_nowRT(false)        // RTを押しているか 
@@ -36,7 +36,8 @@ Player::Player()
 	//カメラ
 	, m_pCamera(nullptr)
 	, m_trajectory(nullptr)
-	,m_Life(3)
+	,m_Life(PLAYER_LIFE)
+	,m_pWallManager(nullptr)
 {
 	m_pCombo = new Combo;
 	m_pEnergy = new Energy;
@@ -55,7 +56,7 @@ void Player::Update()
 {
 	m_nowRT = false;
 	m_showArrow = false;
-	const float MoveSpeed = 5.0f;
+	
 	const float dt = GameTime::DeltaTime();
 	m_pEnergy->Update(dt);
 	// ===== キーボード方向入力 =====
@@ -191,29 +192,6 @@ void Player::Update()
 
 	// 前フレームのRT入力状態を取得
 	m_prevRT = m_nowRT;
-#ifdef _DEBUG
-	static float debugTimer = 0.0f;
-	debugTimer += GameTime::UnScaleDeltaTime();
-
-	if (debugTimer >= 0.5f)
-	{
-		debugTimer = 0.0f;
-
-		char buf[256];
-
-		sprintf_s(
-			buf,
-			"State:%d / Remaining:%.4f / HasStep:%d / Overheated:%d\n",
-			static_cast<int>(m_state),
-			m_dashRemaining,
-			m_hasDashStep ? 1 : 0,
-			m_pEnergy->IsOverheated() ? 1 : 0
-		);
-
-		OutputDebugStringA(buf);
-	}
-#endif
-	
 }
 
 void Player::Draw()
@@ -352,7 +330,7 @@ void Player::DrawArrow()
 		};
 
 	// 矢印の棒部分
-	DrawArrowPart(0.0f, 0.20f, 0.04f, 0.35f, 0.0f);
+	DrawArrowPart(0.0f, 0.20f, 0.04f, ARROW_SCALE_Z, 0.0f);
 }
 
 int Player::HitPlayer(Enemy** Enemys)
@@ -456,7 +434,7 @@ void Player::UpdateDash()
 	// ====================================
 	// 壁への接近を予測
 	// ====================================
-	constexpr float SLOW_LEAD_TIME = 0.06f;
+	
 
 	if (m_pWallManager != nullptr)
 	{
@@ -594,6 +572,11 @@ Energy* Player::GetEnergy()
 	return m_pEnergy;
 }
 
+bool Player::IsOverHeated() const
+{
+	return m_pEnergy->IsOverheated();
+}
+
 std::uint64_t Player::GetDashId() const
 {
 	return m_dashId;
@@ -618,8 +601,6 @@ void Player::FinalizeDashStep()
 {
 	if (!IsDashing())
 		return;
-
-	constexpr float EPSILON = 0.0001f;
 
 	if (m_dashRemaining <= EPSILON)
 	{
@@ -658,7 +639,7 @@ void Player::StartDash(float dirX, float dirZ)
 	m_autoDashTimer = 0.0f;
 
 	// エネルギー消費
-	m_pEnergy->ConsumeDash();
+	//m_pEnergy->ConsumeDash();
 
 	// 軌跡の開始地点
 	m_trajectory->AddPoint(m_pos);
@@ -703,11 +684,7 @@ void Player::EndDash()
 
 float Player::GetAutoDashInterval() const
 {
-	constexpr float BASE_INTERVAL = 2.0f;
-	constexpr float MIN_INTERVAL = 0.1f;
 
-	constexpr int COMBO_STEP = 10;
-	constexpr float REDUCTION_PER_STEP = 0.2f;
 
 	const int combo = m_pCombo->GetCombo();
 
