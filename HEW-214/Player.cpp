@@ -218,7 +218,9 @@ void Player::Draw()
 
 		//モデルに使用する各種シェーダーの設定
 		m_pModel->SetVertexShader(ShaderList::GetVS(ShaderList::VS_ANIME));
-		m_pModel->SetPixelShader(ShaderList::GetPS(ShaderList::PS_LAMBERT));
+		m_pModel->SetPixelShader(ShaderList::GetPS(ShaderList::PS_PBR));
+		ShaderList::SetPBRMaterial(0.0f, 0.5f);
+		ShaderList::SetCameraPos(m_pCamera->GetPos());
 		SetDepthTest(DEPTH_ENABLE);
 		if (m_pModel->UsesGlobalBones())
 		{
@@ -231,7 +233,6 @@ void Player::Draw()
 			const Model::Mesh* mesh = m_pModel->GetMesh(i);
 			//メッシュに割り当てられるマテリアルを取得
 			Model::Material material = *m_pModel->GetMaterial(mesh->materialID);
-			material.ambient = { 0.7f,0.7f,0.7f,1.0f };
 			//シェーダーにマテリアルを設定
 			ShaderList::SetMaterial(material);
 			//モデルの描画(内部的に一括で行っていた描画処理を、メッシュごとの描画処理に変更)

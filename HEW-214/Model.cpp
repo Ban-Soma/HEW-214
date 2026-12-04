@@ -264,8 +264,6 @@ void Model::Draw(int meshNo)
 	m_pVS->Bind();
 	m_pPS->Bind();
 
-	// テクスチャ自動設定
-	bool isAutoTexture = (meshNo == -1);
 
 	// 描画数設定
 	size_t drawNum = m_meshes.size();
@@ -278,9 +276,9 @@ void Model::Draw(int meshNo)
 	// 描画
 	for (UINT i = meshNo; i < drawNum; ++i)
 	{
-		if (isAutoTexture) {
-			m_pPS->SetTexture(0, m_materials[m_meshes[i].materialID].pTexture);
-		}
+		
+	m_pPS->SetTexture(0, m_materials[m_meshes[i].materialID].pTexture);
+	
 		m_meshes[i].pMesh->Draw();
 	}
 }
