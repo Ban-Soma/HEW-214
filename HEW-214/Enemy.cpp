@@ -340,7 +340,7 @@ bool Enemy::IsActive() const
 void Enemy::Reset()
 {
     
-    //m_moveSpeed = 2.0f;
+   // m_moveSpeed =0.0f;
     m_EnemyLife = 1;
 	m_rotation = { 0,0,0 };
   
