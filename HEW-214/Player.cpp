@@ -219,7 +219,7 @@ void Player::Draw()
 		//モデルに使用する各種シェーダーの設定
 		m_pModel->SetVertexShader(ShaderList::GetVS(ShaderList::VS_ANIME));
 		m_pModel->SetPixelShader(ShaderList::GetPS(ShaderList::PS_PBR));
-		ShaderList::SetPBRMaterial(0.0f, 0.5f);
+		ShaderList::SetPBRMaterial(0.5f, 0.2f);
 		ShaderList::SetCameraPos(m_pCamera->GetPos());
 		SetDepthTest(DEPTH_ENABLE);
 		if (m_pModel->UsesGlobalBones())
