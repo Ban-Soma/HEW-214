@@ -53,7 +53,7 @@ void EnemyManager::InitEnemyManager(Player* player)
         {
             m_pEnemy[i] = new BulletEnemy(this);
             m_pEnemy[i]->SetScale(0.10f, 0.10f, 0.10f);
-            if (!m_pEnemy[i]->LoadEnemyFbx("Assets/Model/teki.fbx"))
+            if (!m_pEnemy[i]->LoadEnemyFbx("Assets/Model/teki_gun.fbx"))
             {
                 SAFE_DELETE(m_pEnemy[i]);
                 continue;
@@ -62,7 +62,7 @@ void EnemyManager::InitEnemyManager(Player* player)
         else {
             m_pEnemy[i] = new ChargeEnemy(this);
             m_pEnemy[i]->SetScale(0.10f, 0.10f, 0.10f);
-            if (!m_pEnemy[i]->LoadEnemyFbx("Assets/Model/teki.fbx")) {
+            if (!m_pEnemy[i]->LoadEnemyFbx("Assets/Model/teki_gun.fbx")) {
                 SAFE_DELETE(m_pEnemy[i]);
                 continue;
             }
