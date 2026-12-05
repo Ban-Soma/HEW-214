@@ -54,6 +54,7 @@ Player::~Player()
 
 void Player::Update()
 {
+	m_pModel->Step(GameTime::DeltaTime());
 	m_nowRT = false;
 	m_showArrow = false;
 	
@@ -216,9 +217,15 @@ void Player::Draw()
 		ShaderList::SetProjection(m_pCamera->GetProjectionMatrix());
 
 		//モデルに使用する各種シェーダーの設定
-		m_pModel->SetVertexShader(ShaderList::GetVS(ShaderList::VS_WORLD));
-		m_pModel->SetPixelShader(ShaderList::GetPS(ShaderList::PS_LAMBERT));
-
+		m_pModel->SetVertexShader(ShaderList::GetVS(ShaderList::VS_ANIME));
+		m_pModel->SetPixelShader(ShaderList::GetPS(ShaderList::PS_PBR));
+		ShaderList::SetPBRMaterial(0.5f, 0.2f);
+		ShaderList::SetCameraPos(m_pCamera->GetPos());
+		SetDepthTest(DEPTH_ENABLE);
+		if (m_pModel->UsesGlobalBones())
+		{
+			m_pModel->SetGlobalBones();
+		}
 		//メッシュ別にモデルを表示
 		for (int i = 0; i < m_pModel->GetMeshNum(); ++i)
 		{
@@ -226,19 +233,11 @@ void Player::Draw()
 			const Model::Mesh* mesh = m_pModel->GetMesh(i);
 			//メッシュに割り当てられるマテリアルを取得
 			Model::Material material = *m_pModel->GetMaterial(mesh->materialID);
-
-			material.ambient.x = 0.7f;
-			material.ambient.y = 0.7f;
-			material.ambient.z = 0.7f;
-			material.ambient.w = 1.0f;
-
 			//シェーダーにマテリアルを設定
 			ShaderList::SetMaterial(material);
 			//モデルの描画(内部的に一括で行っていた描画処理を、メッシュごとの描画処理に変更)
 			m_pModel->Draw(i);
-
 			//深度テストの有効化
-			SetDepthTest(DEPTH_ENABLE);
 		}
 	}
 	CollisionManager::DrawDebugSphere(m_pos, PLAYER_COLLISION+0.3);
@@ -282,15 +281,9 @@ void Player::DrawShadow(
 	XMFLOAT4X4 fLightView;
 	XMFLOAT4X4 fLightProjection;
 
-	XMStoreFloat4x4(
-		&fLightView,
-		XMMatrixTranspose(XMLoadFloat4x4(&lightView))
-	);
+	XMStoreFloat4x4(&fLightView,XMMatrixTranspose(XMLoadFloat4x4(&lightView)));
 
-	XMStoreFloat4x4(
-		&fLightProjection,
-		XMMatrixTranspose(XMLoadFloat4x4(&lightProjection))
-	);
+	XMStoreFloat4x4(&fLightProjection,XMMatrixTranspose(XMLoadFloat4x4(&lightProjection)));
 
 	ShaderList::SetWorld(fWorld);
 	ShaderList::SetView(fLightView);
@@ -300,6 +293,7 @@ void Player::DrawShadow(
 	m_pModel->SetVertexShader(
 		ShaderList::GetVS(ShaderList::VS_WORLD)
 	);
+	
 
 	// モデルだけ深度描画
 	m_pModel->DrawShadow();
@@ -373,7 +367,18 @@ bool Player::LoadFbx(const char* file)
 	if (m_pModel == nullptr) {
 		m_pModel = new Model();
 	}
-	return m_pModel->Load(file, 0.5f);
+	if(!m_pModel->Load(file))
+	{
+		return false;
+	}
+	m_idleAnime = m_pModel->AddAnimation("Assets/Animation/hero_idle.fbx");
+
+	if(m_idleAnime!=Model::ANIME_NONE)
+	{
+		m_pModel->Play(m_idleAnime, true);
+		m_currentAnime = m_idleAnime;
+	}
+	return true;
 }
 
 void Player::SetState(State state)

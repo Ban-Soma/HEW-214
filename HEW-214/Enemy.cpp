@@ -40,6 +40,7 @@ Enemy::~Enemy()
 
 void Enemy::Update()
 {
+	
 }
 void Enemy::UpdateIdle()
 {
