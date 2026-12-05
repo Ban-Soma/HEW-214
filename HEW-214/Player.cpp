@@ -760,7 +760,7 @@ void Player::TakeDamage(int damage)
 
 float Player::GetAddDishSpeed(float Addspeed)
 {
-	return m_dashDistance += Addspeed;
+	return m_dashSpeed += Addspeed;
 }
 
 int Player::GetLife()

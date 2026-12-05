@@ -8,6 +8,7 @@
 #include "ElectricLightManager.h"
 #include "BulletPool.h"
 #include "WallManager.h"
+#include "Defines.h"
 #include <algorithm>
 #include <vector>
 #include <utility>
@@ -42,9 +43,7 @@ void CombatSystem::Update(Player& player, EnemyManager& enemyManager)
     // =========================================
     // 1ƒtƒŒ[ƒ€“à‚Ì˜A‘±•Ç”½ŽË
     // =========================================
-    constexpr float WALL_REFLECT_BONUS = 2.5f;
-    constexpr int MAX_REFLECTIONS_PER_FRAME = 6;
-    constexpr float EPSILON = 0.0001f;
+    
 
     // Å‰‚ÉPlayer‚ªŒvŽZ‚µ‚½ˆÚ“®—\’è
     const auto firstStart = player.GetDashStepStart();
@@ -195,12 +194,7 @@ void CombatSystem::Update(Player& player, EnemyManager& enemyManager)
 
                     pos.y = 1.5f;
 
-                    m_pElectricLights->SpawnFlash(
-                        pos,
-                        50.0f,
-                        300.0f,
-                        0.40f
-                    );
+                    m_pElectricLights->SpawnFlash(pos,50.0f,300.0f,0.40f);
                 }
 
                 m_ShockwaveManager.Spawn(hitEnemy->GetPos());
@@ -226,6 +220,7 @@ void CombatSystem::Update(Player& player, EnemyManager& enemyManager)
                 
                 GameTime::Killslow();
 				m_pCamera->StartShake(0.15f, 0.25f);
+
             }
         }
 

@@ -35,11 +35,11 @@ static const float	DEBUG_GRID_MARGIN	= METER(1.0f);	// グリッド配置幅
 //プレイヤー
 static constexpr float PLAYER_COLLISION = 0.3f;//プレイヤーの当たり判定半径
 static constexpr float DASH_SPEED = 20.0f;//ダッシュの速度
-static constexpr float DASH_DISTANCE = 3.6f;//ダッシュの距離
+static constexpr float DASH_DISTANCE = 5.0kf;//ダッシュの距離
 static constexpr int PLAYER_LIFE = 3;//プレイヤーのライフ
 
 static constexpr float SLOW_LEAD_TIME = 0.06f;//壁に接近する時間の目安
-static constexpr float EPSILON = 0.0001f;//誤差の許容値
+
 
 constexpr float BASE_INTERVAL = 2.0f;//コンボが0の時の自動ダッシュ間隔
 constexpr float MIN_INTERVAL = 0.1f;//自動ダッシュ間隔の最小値
@@ -67,8 +67,14 @@ static constexpr float OVERHEAT_TIME = 3.0f;
 
 //グラウンド
 static constexpr float GROUND_SCALE = 100.0f;
+//壁
+constexpr float WALL_REFLECT_BONUS = 2.5f;
+constexpr int MAX_REFLECTIONS_PER_FRAME = 6;
+
 
 //カメラ
 static constexpr float CAMERA_FOLLOW_SPEED_DASH = 5.0f;
 static constexpr float CAMERA_FOLLOW_SPEED_IDLE = 15.0f;
+//汎用
+static constexpr float EPSILON = 0.0001f;//誤差の許容値
 #endif // __DEFINES_H__
