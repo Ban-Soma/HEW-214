@@ -3,10 +3,13 @@
 #include <DirectXMath.h>
 #include "Sprite.h"
 #include "Defines.h"
+#include "SoundManager.h"
 
 SceneTitle::SceneTitle()
 	:m_pLogo(nullptr)//タイトル画面に表示する画像
 {
+    g_sound.PlayBgm(BgmCue::Title);
+
 	m_pLogo = new Texture();
 	if (FAILED(m_pLogo->Create("Assets/Texture/Title.png")))
 	{
@@ -27,6 +30,7 @@ void SceneTitle::Update()
 {
 	// キー入力でシーンを切り替え 
 	if (IsKeyTrigger(VK_RETURN)) {
+        g_sound.PlaySe(SeCue::Button);
 		SetNext(1); // １はゲームシーンを想定 
 	}
 }

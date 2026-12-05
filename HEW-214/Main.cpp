@@ -13,6 +13,13 @@
 #include "SceneTitle.h"
 // test
 
+//CRI関連のインクルード
+#include <cri_le_xpt.h>
+#include <cri_le_atom_ex.h>
+#include <cri_le_atom_wasapi.h>
+
+#include "SoundManager.h"
+
 //--- グローバル変数
 Scene* g_pScene;
 Fade* g_pFade;//フェード
@@ -22,6 +29,10 @@ HRESULT Init(HWND hWnd, UINT width, UINT height)
 	HRESULT hr;
 	// DirectX初期化
 	hr = InitDirectX(hWnd, width, height, false);
+	if (FAILED(hr)) { return hr; }
+
+	//CRIの初期化
+	hr = g_sound.Initialize();
 	if (FAILED(hr)) { return hr; }
 
 	// 他機能初期化
@@ -47,6 +58,9 @@ void Uninit()
 {
 	if (g_pFade) delete g_pFade;
 	if (g_pScene) delete g_pScene;
+
+	//CRIの終了処理
+	g_sound.Finalize();
 
 	ShaderList::Uninit();
 	UninitInput();

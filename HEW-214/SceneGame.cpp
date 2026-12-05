@@ -9,7 +9,7 @@
 #include "CollisionManager.h"
 #include "GameTime.h"
 #include "Profiler.h"
-
+#include "SoundManager.h"
 
 SceneGame::SceneGame()
 	:m_pGround(nullptr)
@@ -127,6 +127,8 @@ SceneGame::SceneGame()
 	m_debugInfo.RegisterCombo(m_pPlayer->GetCombo());
 	m_waveUI.Initialize(device, context, "Assets/Fonts/APJapanesefont.ttf");
 	m_autoDashGauge.Initialize(device);
+
+	g_sound.PlayBgm(BgmCue::Game);
 }
 
 SceneGame::~SceneGame()
