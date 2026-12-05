@@ -163,6 +163,8 @@
     <ClCompile Include="Energy.cpp" />
     <ClCompile Include="Enemy.cpp" />
     <ClCompile Include="EnemyManager.cpp" />
+    <ClCompile Include="Fade.cpp" />
+    <ClCompile Include="FadeBlack.cpp" />
     <ClCompile Include="FloorRenderer.cpp" />
     <ClCompile Include="Font\AtlasTexture.cpp" />
     <ClCompile Include="Font\BinaryReader.cpp" />
@@ -205,6 +207,7 @@
     <ClCompile Include="SceneGame.cpp" />
     <ClCompile Include="SceneLightManager.cpp" />
     <ClCompile Include="SceneShadowManager.cpp" />
+    <ClCompile Include="SceneTitle.cpp" />
     <ClCompile Include="Shader.cpp" />
     <ClCompile Include="ShaderList.cpp" />
     <ClCompile Include="ShockWave.cpp" />
@@ -242,6 +245,8 @@
     <ClInclude Include="Energy.h" />
     <ClInclude Include="Enemy.h" />
     <ClInclude Include="EnemyManager.h" />
+    <ClInclude Include="Fade.h" />
+    <ClInclude Include="FadeBlack.h" />
     <ClInclude Include="FloorRenderer.h" />
     <ClInclude Include="Font\AtlasTexture.h" />
     <ClInclude Include="Font\BinaryReader.h" />
@@ -290,6 +295,7 @@
     <ClInclude Include="SceneGame.h" />
     <ClInclude Include="SceneLightManager.h" />
     <ClInclude Include="SceneShadowManager.h" />
+    <ClInclude Include="SceneTitle.h" />
     <ClInclude Include="Shader.h" />
     <ClInclude Include="ShaderList.h" />
     <ClInclude Include="ShockWave.h" />

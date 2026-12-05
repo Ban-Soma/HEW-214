@@ -41,6 +41,7 @@ private:
 	static Data m_data;
 	static std::shared_ptr<VertexShader> m_defVS;
 	static std::shared_ptr<PixelShader> m_defPS;
+	static std::shared_ptr<Texture> m_defTex;
 };
 
 #endif // __SPRITE_H__
