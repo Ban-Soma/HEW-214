@@ -20,7 +20,7 @@
 /// 
 
 Enemy::Enemy()
-	: m_moveSpeed(2.0f)
+	: m_moveSpeed(0.0f)
 	, m_EnemyCount(0)
 	, m_EnemyLife(3)
 	, m_pEnemy(nullptr)
@@ -29,6 +29,7 @@ Enemy::Enemy()
 	, m_pCamera(nullptr)
 	, m_State(IDLE)
 	, m_DeadTimer(0.0f)
+	,m_Active(false)
 {
 	
 }
@@ -78,7 +79,6 @@ void Enemy::UpdateMove()
 	ChangeAnimation(m_moveAnime, true);
 	FollowingEnemy();
 }
-
 void Enemy::UpdateAtack()
 {
 }
@@ -374,7 +374,7 @@ bool Enemy::IsActive() const
 void Enemy::Reset()
 {
     
-    m_moveSpeed = 2.0f;
+   // m_moveSpeed =0.0f;
     m_EnemyLife = 1;
 	m_rotation = { 0,0,0 };
   

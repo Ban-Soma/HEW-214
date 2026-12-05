@@ -1,6 +1,7 @@
 #include "EnemyManager.h"
 #include "BulletEnemy.h"
 #include "BigEnemy.h"
+#include "ChargeEnemy.h"
 #include "Player.h"
 #include <cmath>　//計算標準ライブラリ
 #include <cstdlib>//乱数など
@@ -25,7 +26,6 @@ EnemyManager::~EnemyManager()
     for (int i = 0; i < MAX_ENEMY; i++) {
         SAFE_DELETE(m_pEnemy[i]);
     }
-
 }
 
 //初期化
@@ -37,7 +37,9 @@ void EnemyManager::InitEnemyManager(Player* player)
     {
 		//敵を作成 ここで各種敵の初期化とモデル読み込みを行う
 		//現在hすべての敵をBulletEnemyとして作成しているが、将来的に他の種類の敵を追加する場合は、ここで条件分岐して適切な敵クラスを生成することができる
-        if(i % 5 == 0) // 例えば5の倍数のインデックスではBigEnemyを生成
+
+    
+        if(i % 10 == 0) //5の倍数のインデックスではBigEnemyを生成
         {
             m_pEnemy[i] = new BigEnemy(this);
             m_pEnemy[i]->SetScale(0.15f, 0.15f, 0.15f);
@@ -47,17 +49,25 @@ void EnemyManager::InitEnemyManager(Player* player)
                 continue;
             }
         }
-		//else i (i % 3 == 0) // 例えば3の倍数のインデックスではBulletEnemyを生成
-        else
+        else if (i % 3)
         {
-           m_pEnemy[i] = new BulletEnemy(this);
-           m_pEnemy[i]->SetScale(0.10f, 0.10f, 0.10f);
-           if (!m_pEnemy[i]->LoadEnemyFbx("Assets/Model/teki_gun.fbx"))
-           {
-               SAFE_DELETE(m_pEnemy[i]);
-               continue;
-           }
-		}
+            m_pEnemy[i] = new BulletEnemy(this);
+            m_pEnemy[i]->SetScale(0.10f, 0.10f, 0.10f);
+            if (!m_pEnemy[i]->LoadEnemyFbx("Assets/Model/teki.fbx"))
+            {
+                SAFE_DELETE(m_pEnemy[i]);
+                continue;
+            }
+        }
+        else {
+            m_pEnemy[i] = new ChargeEnemy(this);
+            m_pEnemy[i]->SetScale(0.10f, 0.10f, 0.10f);
+            if (!m_pEnemy[i]->LoadEnemyFbx("Assets/Model/teki.fbx")) {
+                SAFE_DELETE(m_pEnemy[i]);
+                continue;
+            }
+        }
+      
          
         if (m_pEnemy[i] == nullptr) continue;
         m_pEnemy[i]->SetEnemyCamera(m_pCamera);

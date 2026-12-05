@@ -10,12 +10,13 @@ BulletEnemy::BulletEnemy(EnemyManager* enemyManager)
 	, m_shotInterval(1.0f) // 1•b‚²‚Æ‚É”­ŽË
 	, m_pBulletPool(nullptr)
 {
+	m_moveSpeed = 2.0f;
 	m_pBulletPool = enemyManager->GetBulletPool();
 }
 
 BulletEnemy::~BulletEnemy()
 {
-	Enemy ::~Enemy();
+	Enemy::~Enemy();
 }
 
 void BulletEnemy::Update()
