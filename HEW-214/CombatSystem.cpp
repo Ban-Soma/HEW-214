@@ -12,6 +12,7 @@
 #include <vector>
 #include <utility>
 #include <cmath>
+#include "SoundManager.h"
 
 CombatSystem::CombatSystem()
 {
@@ -220,6 +221,8 @@ void CombatSystem::Update(Player& player, EnemyManager& enemyManager)
 
                 pos.y = 0.5f;
 
+                //雷エフェクト発生のタイミングに合わせて撃破音の再生
+                g_sound.PlaySe(SeCue::Kaminari);
                 m_ElectricEffectManager.SpawnRadial(
                     pos, 9, 0.7f, 2.8f, settings
                 );

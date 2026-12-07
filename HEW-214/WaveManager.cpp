@@ -1,6 +1,7 @@
 #include "WaveManager.h"
 #include "EnemyManager.h"
 #include "GameTime.h"
+#include "SoundManager.h"
 
 
 WaveManager::WaveManager()
@@ -22,6 +23,7 @@ void WaveManager::UpdateWaveManager()
 	if (m_WaveState == GAME_OVER || m_WaveState == GAME_CLEAR) return;
 	if (m_DeadEnemyCount >= GetTargetEnemyCount()) {
 		NextWave();
+
 		return;
 	}
 	const float dt = GameTime::DeltaTime();
@@ -37,15 +39,18 @@ void WaveManager::NextWave()
 	{
 	case WAVE_1:
 			m_WaveState = WAVE_2;
+			g_sound.PlayBgm(BgmCue::Title);
 		break;
 
 	case WAVE_2:
 			m_WaveState = WAVE_3;
+			g_sound.PlayBgm(BgmCue::Game);
 		break;
 
 	case WAVE_3:
 			//ÉQÅ[ÉÄÉNÉäÉA
 		m_WaveState = GAME_CLEAR;
+		g_sound.StopBgm();
 		return;
 	default:
 		return;
