@@ -144,6 +144,8 @@ void Player::Update()
 
 		// スティックがデッドゾーン内でもRT状態を記録する
 		m_nowRT = state.Gamepad.bRightTrigger > 30;
+
+
 	}
 
 
@@ -193,6 +195,9 @@ void Player::Update()
 
 	// 前フレームのRT入力状態を取得
 	m_prevRT = m_nowRT;
+
+	// 軌跡の更新
+	m_trajectory->Update();
 }
 
 void Player::Draw()
