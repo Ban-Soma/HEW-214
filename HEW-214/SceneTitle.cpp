@@ -10,8 +10,9 @@
 #pragma comment(lib, "Xinput.lib")
 
 // Xboxコントローラー
-    // コントローラーの入力情報を格納する構造体
-XINPUT_STATE state{};
+// Xboxコントローラー
+// コントローラーの入力情報を格納する構造体
+static XINPUT_STATE state{};
 
 SceneTitle::SceneTitle()
 	:m_pLogo(nullptr)//タイトル画面に表示する画像

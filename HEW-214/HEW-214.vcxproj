@@ -212,6 +212,7 @@
     <ClCompile Include="Scene.cpp" />
     <ClCompile Include="SceneGame.cpp" />
     <ClCompile Include="SceneLightManager.cpp" />
+    <ClCompile Include="SceneResult.cpp" />
     <ClCompile Include="SceneShadowManager.cpp" />
     <ClCompile Include="SceneTitle.cpp" />
     <ClCompile Include="Shader.cpp" />
@@ -301,6 +302,7 @@
     <ClInclude Include="Scene.h" />
     <ClInclude Include="SceneGame.h" />
     <ClInclude Include="SceneLightManager.h" />
+    <ClInclude Include="SceneResult.h" />
     <ClInclude Include="SceneShadowManager.h" />
     <ClInclude Include="SceneTitle.h" />
     <ClInclude Include="Shader.h" />

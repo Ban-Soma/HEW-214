@@ -155,6 +155,14 @@ void SceneGame::Update()
 	m_pGoal->Update();
 	m_pGround->Update();
 
+	if (m_pWaveManager->IsGameOver())
+	{
+		if(NextScene() == -1)
+		SetNext(2);
+
+		return;
+	}
+
 	//ƒvƒŒƒCƒ„[‚ðæ‚É“®‚©‚·
 	m_pPlayer->Update();
 

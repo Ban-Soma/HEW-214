@@ -5,6 +5,7 @@
 #include <Windows.h>
 #include <stdarg.h>
 #include <stdio.h>
+#include <Xinput.h>
 
 static const int FPS = 60;
 static const float fFPS = static_cast<float>(FPS);
@@ -71,4 +72,5 @@ static constexpr float GROUND_SCALE = 100.0f;
 //ÉJÉÅÉâ
 static constexpr float CAMERA_FOLLOW_SPEED_DASH = 5.0f;
 static constexpr float CAMERA_FOLLOW_SPEED_IDLE = 15.0f;
+
 #endif // __DEFINES_H__

@@ -11,6 +11,7 @@
 #include "Fade.h"
 #include "FadeBlack.h"
 #include "SceneTitle.h"
+#include "SceneResult.h"
 // test
 
 //CRI関連のインクルード
@@ -85,6 +86,7 @@ void Update()
 	switch (scene) {
 	case 0: g_pScene = new SceneTitle(); break; // TITLE 
 	case 1: g_pScene = new SceneGame(); break; // GAME 
+	case 2: g_pScene = new SceneResult(); break;//RESULT
 	}
 	// 次シーンに向けて初期設定 
 	g_pFade->Start(true);
