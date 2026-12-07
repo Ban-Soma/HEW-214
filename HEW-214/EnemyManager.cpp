@@ -12,7 +12,7 @@
 #include "Xinput.h"
 
 EnemyManager::EnemyManager()
-    :m_pEnemy{ nullptr }
+    : m_pEnemy{ nullptr }
     , m_pCamera(nullptr)
     , m_pWaveManager(nullptr)
     , m_DeadEnemyCount(0)
@@ -42,8 +42,8 @@ void EnemyManager::InitEnemyManager(Player* player)
         if(i % 10 == 0) //5の倍数のインデックスではBigEnemyを生成
         {
             m_pEnemy[i] = new BigEnemy(this);
-            m_pEnemy[i]->SetScale(0.15f, 0.15f, 0.15f);
-            if (!m_pEnemy[i]->LoadEnemyFbx("Assets/Model/teki_gun.fbx"))
+            m_pEnemy[i]->SetScale(0.20f, 0.20f, 0.20f);
+            if (!m_pEnemy[i]->LoadEnemyFbx("Assets/Model/teki kyodai idou.fbx"))
             {
                 SAFE_DELETE(m_pEnemy[i]);
                 continue;
@@ -61,8 +61,8 @@ void EnemyManager::InitEnemyManager(Player* player)
         }
         else {
             m_pEnemy[i] = new ChargeEnemy(this);
-            m_pEnemy[i]->SetScale(0.10f, 0.10f, 0.10f);
-            if (!m_pEnemy[i]->LoadEnemyFbx("Assets/Model/teki_gun.fbx")) {
+           m_pEnemy[i]->SetScale(0.10f, 0.10f, 0.10f);
+            if (!m_pEnemy[i]->LoadEnemyFbx("Assets/Model/teki_tossin.fbx")) {
                 SAFE_DELETE(m_pEnemy[i]);
                 continue;
             }

@@ -8,7 +8,7 @@ BigEnemy::BigEnemy(EnemyManager* enemyManager)
 
 BigEnemy::~BigEnemy()
 {
-	Enemy ::~Enemy();
+	BulletEnemy ::~BulletEnemy();
 }
 
 void BigEnemy::Update()
