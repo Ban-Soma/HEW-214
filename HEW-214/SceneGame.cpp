@@ -24,6 +24,8 @@ SceneGame::SceneGame()
 {
 	// 乱数の初期化
 	srand((unsigned int)time(NULL));
+
+	m_fontsystem.Initialize(GetDevice(), GetContext(),"Assets/Fonts/APJapanesefont.ttf",24);
 	if (!m_bloom.Initialize(GetDefaultRTV()->GetWidth(), GetDefaultRTV()->GetHeight()))
 	{
 		DebugBreak();
@@ -114,6 +116,7 @@ SceneGame::SceneGame()
 
 
 	m_combatSystem = new CombatSystem;
+	m_combatSystem->Register(m_pPlayer, m_pEnemyManager);
 	m_combatSystem->SetElectricLightManager(&m_electricLights);
 	m_combatSystem->SetCamera(m_pCamera);
 	m_combatSystem->SetWaveManager(m_pWaveManager);
@@ -127,7 +130,7 @@ SceneGame::SceneGame()
 	m_debugInfo.RegisterCombo(m_pPlayer->GetCombo());
 	m_waveUI.Initialize(device, context, "Assets/Fonts/APJapanesefont.ttf");
 	m_autoDashGauge.Initialize(device);
-	m_uiManager.Initialize(GetDevice(), *m_pPlayer);
+	m_uiManager.Initialize(GetDevice(), *m_pPlayer,m_fontsystem);
 	g_sound.PlayBgm(BgmCue::Game);
 }
 
@@ -161,7 +164,7 @@ void SceneGame::Update()
 
 	m_pEnemyManager->UpdateEnemyManager();
 	//当たり判定,コンボなどの更新
-	m_combatSystem->Update(*m_pPlayer, *m_pEnemyManager);
+	m_combatSystem->Update();
 	m_electricLights.Update(GameTime::UnScaleDeltaTime());
 	m_pEnemyManager->DeadEnemy();
 	

@@ -6,15 +6,15 @@
 #include "LifeCoreUI.h"
 #include "EnergyUI.h"
 #include "Rect2DRenderer.h"
-
+#include "ComboUI.h"
 class Player;
-
+class FontSystem;
 class UIManager
 {
 public:
-    bool Initialize(ID3D11Device* device,const Player& player);
+    bool Initialize(ID3D11Device* device,const Player& player,FontSystem& fontsystem);
 
-    void Update(const Player& player,float deltaTime);
+    void Update(Player& player,float deltaTime);
 
     void Draw(ID3D11DeviceContext* context);
 
@@ -26,7 +26,7 @@ public:
 private:
     LifeCoreUI m_lifeUI;
     EnergyUI m_energyUI;
-
+    ComboUI m_comboUI;
     Rect2DRenderer m_rectRenderer;
 
     bool m_initialized = false;

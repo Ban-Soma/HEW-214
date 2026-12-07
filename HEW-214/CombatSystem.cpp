@@ -28,7 +28,12 @@ CombatSystem::~CombatSystem()
     SAFE_DELETE(m_pWaveManager);
     
 }
-void CombatSystem::Update(Player& player,EnemyManager& enemyManager)
+void CombatSystem::Register(Player* player, EnemyManager* enemyManager)
+{
+    m_pPlayer = player;
+    m_pEnemyManager = enemyManager;
+}
+void CombatSystem::Update()
 {
     const float dt = GameTime::UnScaleDeltaTime();
     m_ShockwaveManager.Update();
@@ -37,59 +42,59 @@ void CombatSystem::Update(Player& player,EnemyManager& enemyManager)
     {
         m_damageCooldown = (std::max)(0.0f,m_damageCooldown - dt);
     }
-    if (player.IsDashing())
+    if (m_pPlayer->IsDashing())
     {
-        if (m_lastDashId != player.GetDashId())
+        if (m_lastDashId != m_pPlayer->GetDashId())
         {
-            m_lastDashId = player.GetDashId();
+            m_lastDashId = m_pPlayer->GetDashId();
             m_dashHitEnemies.clear();
         }
 
-        UpdateDashCombat(player, enemyManager);
+        UpdateDashCombat();
         return;
     }
     
-    UpdateNormalCombat(player, enemyManager);
+    UpdateNormalCombat();
    
 }
 
-void CombatSystem::UpdateDashCombat(Player& player,EnemyManager& enemyManager)
+void CombatSystem::UpdateDashCombat()
 {
     // ˆÚ“®—\’è‚ª‚È‚¢ê‡
-    if (!player.HasDashStep())
+    if (!m_pPlayer->HasDashStep())
     {
-        player.FinalizeDashStep();
+        m_pPlayer->FinalizeDashStep();
         return;
     }
 
-    const auto firstStart = player.GetDashStepStart();
-    const auto firstEnd = player.GetDashStepEnd();
+    const auto firstStart = m_pPlayer->GetDashStepStart();
+    const auto firstEnd = m_pPlayer->GetDashStepEnd();
 
     const float firstDx = firstEnd.x - firstStart.x;
     const float firstDz = firstEnd.z - firstStart.z;
 
     float frameRemaining = sqrtf(firstDx * firstDx + firstDz * firstDz);
 
-    WallManager* wallManager = player.GetWallManager();
+    WallManager* wallManager = m_pPlayer->GetWallManager();
 
     int reflectionCount = 0;
     bool firstSegment = true;
 
-    while (frameRemaining > EPSILON &&player.IsDashing() &&player.GetDashRemaining() > EPSILON)
+    while (frameRemaining > EPSILON &&m_pPlayer->IsDashing() &&m_pPlayer->GetDashRemaining() > EPSILON)
     {
         // ”½ËŒã‚ÍV‚µ‚¢ˆÚ“®•ûŒü‚ÅŒvZ
         if (!firstSegment)
         {
-            player.PrepareDashSegment(frameRemaining);
+            m_pPlayer->PrepareDashSegment(frameRemaining);
         }
 
         firstSegment = false;
 
-        if (!player.HasDashStep())
+        if (!m_pPlayer->HasDashStep())
             break;
 
-        const auto start = player.GetDashStepStart();
-        const auto end = player.GetDashStepEnd();
+        const auto start = m_pPlayer->GetDashStepStart();
+        const auto end = m_pPlayer->GetDashStepEnd();
 
         const float dx = end.x - start.x;
         const float dz = end.z - start.z;
@@ -111,14 +116,14 @@ void CombatSystem::UpdateDashCombat(Player& player,EnemyManager& enemyManager)
         const float wallT = hitWall ? wallHit.t : 1.0f;
 
         // “G‚Ö‚ÌUŒ‚”»’è
-        ProcessDashEnemyHits(player,enemyManager,start,end,hitWall,wallT);
+        ProcessDashEnemyHits(start,end,hitWall,wallT);
 
         // ˆÚ“®‚ğŠm’è
         const float t = hitWall ? wallHit.t : 1.0f;
 
         const float traveled = segmentDistance * t;
 
-        player.CommitDashStep(t);
+        m_pPlayer->CommitDashStep(t);
 
         frameRemaining = (std::max)(0.0f,frameRemaining - traveled);
 
@@ -131,10 +136,10 @@ void CombatSystem::UpdateDashCombat(Player& player,EnemyManager& enemyManager)
             break;
 
         // •Ç”½Ë
-        player.ReflectDash(wallHit.normal);
+        m_pPlayer->ReflectDash(wallHit.normal);
 
         // ”½Ëƒ{[ƒiƒX
-        player.AddDashDistance(WALL_REFLECT_BONUS);
+        m_pPlayer->AddDashDistance(WALL_REFLECT_BONUS);
 
         // ƒXƒ[ˆ—
         GameTime::OnWallReflection();
@@ -145,10 +150,10 @@ void CombatSystem::UpdateDashCombat(Player& player,EnemyManager& enemyManager)
             break;
     }
 
-    player.FinalizeDashStep();
+    m_pPlayer->FinalizeDashStep();
 }
 
-void CombatSystem::ProcessDashEnemyHits(Player& player,EnemyManager& enemyManager,const DirectX::XMFLOAT3& start,const DirectX::XMFLOAT3& end,bool hitWall,float wallT)
+void CombatSystem::ProcessDashEnemyHits(const DirectX::XMFLOAT3& start,const DirectX::XMFLOAT3& end,bool hitWall,float wallT)
 {
     struct EnemyHit
     {
@@ -156,7 +161,7 @@ void CombatSystem::ProcessDashEnemyHits(Player& player,EnemyManager& enemyManage
         float t;
     };
 
-    Enemy* const* enemies = enemyManager.GetEnemies();
+    Enemy* const* enemies = m_pEnemyManager->GetEnemies();
 
     std::vector<EnemyHit> enemyHits;
     enemyHits.reserve(MAX_ENEMY);
@@ -221,13 +226,13 @@ void CombatSystem::ProcessDashEnemyHits(Player& player,EnemyManager& enemyManage
         // ¡‰ñ‚ÌUŒ‚‚Å€–S‚µ‚½ê‡
         if (!enemy->IsAlive() || !enemy->IsActive())
         {
-            OnEnemyKilled(player, enemy);
+            OnEnemyKilled(enemy);
         }
     }
 }
 
 
-void CombatSystem::OnEnemyKilled(Player& player,Enemy* enemy)
+void CombatSystem::OnEnemyKilled(Enemy* enemy)
 {
     if (enemy == nullptr)
         return;
@@ -235,7 +240,7 @@ void CombatSystem::OnEnemyKilled(Player& player,Enemy* enemy)
     const DirectX::XMFLOAT3 enemyPos =enemy->GetPos();
 
     // ƒGƒlƒ‹ƒM[‰ñ•œ
-    player.GetEnergy()->OnEnemyKilled();
+    m_pPlayer->GetEnergy()->OnEnemyKilled();
 
     // Wave‚ÌŒ‚”j”‚ğ‰ÁZ
     if (m_pWaveManager != nullptr)
@@ -277,17 +282,22 @@ void CombatSystem::OnEnemyKilled(Player& player,Enemy* enemy)
 
     // Œ‚”j‚ÌƒXƒ[
     GameTime::Killslow();
+    //ƒRƒ“ƒ{‚Ì‰ÁZ
+    m_pPlayer->GetCombo()->AddCombo(1);
 
+    if (m_pPlayer->GetCombo()->GetCombo() <= 30) {
+        m_pPlayer->GetAddDishSpeed(0.3f);
+    }
     // ƒJƒƒ‰ƒVƒFƒCƒN
     if (m_pCamera != nullptr)
     {
         m_pCamera->StartShake(0.15f, 0.25f);
     }
 }
-void CombatSystem::UpdateNormalCombat(Player& player,EnemyManager& enemyManager)
+void CombatSystem::UpdateNormalCombat()
 {
     // HP‚ª0ˆÈ‰º‚È‚ç”í’e”»’è‚ğs‚í‚È‚¢
-    if (player.GetLife() <= 0)
+    if (m_pPlayer->GetLife() <= 0)
         return;
 
     // –³“GŠÔ’†‚Í”í’e‚µ‚È‚¢
@@ -295,18 +305,18 @@ void CombatSystem::UpdateNormalCombat(Player& player,EnemyManager& enemyManager)
         return;
 
     // “G‚Æ‚ÌÚG”»’è
-    if (CheckEnemyCollision(player, enemyManager))
+    if (CheckEnemyCollision())
         return;
 
     // ’e‚Æ‚ÌÚG”»’è
-    CheckBulletCollision(player, enemyManager);
+    CheckBulletCollision();
 }
 
-bool CombatSystem::CheckEnemyCollision(Player& player,EnemyManager& enemyManager)
+bool CombatSystem::CheckEnemyCollision()
 {
-    Enemy* const* enemies = enemyManager.GetEnemies();
+    Enemy* const* enemies = m_pEnemyManager->GetEnemies();
 
-    const auto playerPos = player.GetPos();
+    const auto playerPos = m_pPlayer->GetPos();
 
     const float collisionRadius =PLAYER_COLLISION + ENEMY_COLLISON;
 
@@ -334,19 +344,19 @@ bool CombatSystem::CheckEnemyCollision(Player& player,EnemyManager& enemyManager
         // ‚±‚±‚ÅƒvƒŒƒCƒ„[‚Ì”í’eˆ—‚ğŒÄ‚Ô
         
         // ¦ÀÛ‚Ìƒ_ƒ[ƒWAPI‚É‡‚í‚¹‚ÄÚ‘±‚·‚é
-        player.TakeDamage(1);
+        m_pPlayer->TakeDamage(1);
         m_damageCooldown = DAMAGE_INVINCIBLE_TIME;
         return true;
     }
     return false;
 }
-bool CombatSystem::CheckBulletCollision(Player& player,EnemyManager& enemyManager)
+bool CombatSystem::CheckBulletCollision()
 {
-    auto* bullets = enemyManager.Getbullets();
+    auto* bullets = m_pEnemyManager->Getbullets();
 
     if (bullets == nullptr)
         return false;
-    const DirectX::XMFLOAT3 playerPos =player.GetPos();
+    const DirectX::XMFLOAT3 playerPos =m_pPlayer->GetPos();
 
     // ’e‚ÌÕ“Ë”¼Œa
     // BULLET_SCALE‚ğ‰¼‚Ì”¼Œa‚Æ‚µ‚Äg—p
@@ -371,7 +381,7 @@ bool CombatSystem::CheckBulletCollision(Player& player,EnemyManager& enemyManage
             continue;
 
         // ƒvƒŒƒCƒ„[‚Öƒ_ƒ[ƒW
-        player.TakeDamage(1);
+        m_pPlayer->TakeDamage(1);
 
         // –½’†‚µ‚½’e‚ğÁ‚·
         bullet.SetActive(false);

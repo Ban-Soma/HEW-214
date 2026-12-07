@@ -16,7 +16,8 @@ class CombatSystem {
 public:
 	CombatSystem();
 	~CombatSystem();
-	void Update(Player& player, EnemyManager& enemyManager);
+	void Register(Player* player, EnemyManager* enemyManager);
+	void Update();
 	void Draw(Camera* camera,BloomEffect* bloom);
 	void SetElectricLightManager(ElectricLightManager* manager)
 	{
@@ -32,21 +33,23 @@ private:
 
 private:
     // ’Êí‚Ìí“¬
-    void UpdateNormalCombat(Player& player,EnemyManager& enemyManager);
+    void UpdateNormalCombat();
 
-    bool CheckEnemyCollision(Player& player,EnemyManager& enemyManager);
+    bool CheckEnemyCollision();
 
-    bool CheckBulletCollision(Player& player,EnemyManager& enemyManager);
+    bool CheckBulletCollision();
 
     // ƒ_ƒbƒVƒ…’†‚Ìí“¬
-    void UpdateDashCombat(Player& player,EnemyManager& enemyManager);
+    void UpdateDashCombat();
 
-    void ProcessDashEnemyHits(Player& player,EnemyManager& enemyManager,const DirectX::XMFLOAT3& start,const DirectX::XMFLOAT3& end,bool hitWall,float wallT);
+    void ProcessDashEnemyHits(const DirectX::XMFLOAT3& start,const DirectX::XMFLOAT3& end,bool hitWall,float wallT);
 
     // “GŒ‚”j‚Ì‹¤’Êˆ—
-    void OnEnemyKilled(Player& player,Enemy* enemy);
+    void OnEnemyKilled(Enemy* enemy);
 
 private:
+	Player* m_pPlayer;
+	EnemyManager* m_pEnemyManager;
 	ShockwaveManager m_ShockwaveManager;
 	ElectricEffectManager m_ElectricEffectManager;
 	ElectricLightManager* m_pElectricLights = nullptr;

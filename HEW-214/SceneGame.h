@@ -25,6 +25,7 @@
 #include "WaveUI.h"
 #include "AutoDashGauge.h"
 #include "UIManager.h"
+#include "Font/FontSystem.h"
 class SceneGame : public Scene
 {
 public:
@@ -57,6 +58,7 @@ private:
 	WaveUI m_waveUI; // Wave UI表示用
 	AutoDashGauge m_autoDashGauge; // 自動ダッシュゲージ表示用
 	UIManager m_uiManager;
+	FontSystem m_fontsystem;
 };
 
 #endif // __SCENE_GAME_H__

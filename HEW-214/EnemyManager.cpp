@@ -422,7 +422,7 @@ void EnemyManager::DeadEnemy()
 {
     const int combonum = 1; //コンボの加算
     const float dishSpeed = 0.3f;//どれだけ距離が延びるか
-    Combo* t_combo = m_pPlayer->GetCombo();
+
 
     //コントローラーのバイブレーション
     XINPUT_VIBRATION vibration;
@@ -435,11 +435,7 @@ void EnemyManager::DeadEnemy()
         if (enemy->GetState() == Enemy::DEADEND)
         {
             enemy->SetActive(false);
-            t_combo->AddCombo(combonum);
-			
-            if (t_combo->GetCombo()<= 30) {
-                m_pPlayer->GetAddDishSpeed(dishSpeed);
-            }
+
 
             continue;
             delete m_pEnemy[i];

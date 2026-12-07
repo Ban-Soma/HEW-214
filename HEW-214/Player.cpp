@@ -198,6 +198,8 @@ void Player::Update()
 
 	// ‹OÕ‚ÌXV
 	m_trajectory->Update();
+
+	m_pCombo->UpdateCombo(GameTime::DeltaTime());
 }
 
 void Player::Draw()
@@ -763,10 +765,13 @@ WallManager* Player::GetWallManager() const
 
 void Player::TakeDamage(int damage)
 {
+	m_pCombo->ResetCombo();
+	m_pEnergy->OnEnemyKilled();
 	if (damage <= 0 || m_Life <= 0)
 		return;
 
 	m_Life = (std::max)(0, m_Life - damage);
+	
 }
 
 float Player::GetAddDishSpeed(float Addspeed)
