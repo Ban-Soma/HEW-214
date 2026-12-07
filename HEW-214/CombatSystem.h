@@ -16,7 +16,8 @@ class CombatSystem {
 public:
 	CombatSystem();
 	~CombatSystem();
-	void Update(Player& player, EnemyManager& enemyManager);
+	void Register(Player* player, EnemyManager* enemyManager);
+	void Update();
 	void Draw(Camera* camera,BloomEffect* bloom);
 	void SetElectricLightManager(ElectricLightManager* manager)
 	{
@@ -29,6 +30,26 @@ public:
 	void SetWaveManager(WaveManager* manager);
 	
 private:
+
+private:
+    // 通常時の戦闘
+    void UpdateNormalCombat();
+
+    bool CheckEnemyCollision();
+
+    bool CheckBulletCollision();
+
+    // ダッシュ中の戦闘
+    void UpdateDashCombat();
+
+    void ProcessDashEnemyHits(const DirectX::XMFLOAT3& start,const DirectX::XMFLOAT3& end,bool hitWall,float wallT);
+
+    // 敵撃破時の共通処理
+    void OnEnemyKilled(Enemy* enemy);
+
+private:
+	Player* m_pPlayer;
+	EnemyManager* m_pEnemyManager;
 	ShockwaveManager m_ShockwaveManager;
 	ElectricEffectManager m_ElectricEffectManager;
 	ElectricLightManager* m_pElectricLights = nullptr;
@@ -38,5 +59,7 @@ private:
 	std::unordered_set<Enemy*> m_dashHitEnemies;
 	// 最後に処理したダッシュの識別番号
 	std::uint64_t m_lastDashId = 0;
+	// 無敵時間の残り
+	float m_damageCooldown = 0.0f;
 		
 };

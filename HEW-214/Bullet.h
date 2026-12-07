@@ -11,7 +11,7 @@ private:
     DirectX::XMFLOAT3 m_direction;
 
     float m_speed; // ’e‚Ì‘¬“x
-    int m_life; // ’e‚Ì¶‘¶ŠÔ
+    float m_life; // ’e‚Ì¶‘¶ŠÔ
 
     bool m_active;
 public:

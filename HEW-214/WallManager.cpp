@@ -2,29 +2,29 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
-
+#include "Defines.h"
 void WallManager::Init()
 {
     Clear();
 
     //up
     AddWall(
-        { 0.0f, 15.0f, 40.0f },
+        { 0.0f, WALL_POS_Y, 40.0f },
         { 80.0f, 30.0f, 1.0f }
     );
     //down
     AddWall(
-        { 0.0f, 15.0f, -40.0f },
+        { 0.0f, WALL_POS_Y, -40.0f },
         { 80.0f, 30.0f, 1.0f }
     );
     //left
     AddWall(
-        {40.0f,15.0f,0.0f},
+        {40.0f,WALL_POS_Y,0.0f},
         {1.0f,30.0f,80.0f}
     );
     //right
     AddWall(
-        {-40.0f,15.0f,0.0f},
+        {-40.0f,WALL_POS_Y,0.0f},
         {1.0f,30.0f,80.0f}
     );
 }
