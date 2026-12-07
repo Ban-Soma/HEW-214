@@ -2,11 +2,15 @@
 #include <cmath>
 #include "PlayerTrajectory.h"
 #include "Profiler.h"
+#include "GameTime.h"
+
+
 
 PlayerTrajectory::PlayerTrajectory()
 	: m_pos{ 0.0f,0.0f,0.0f }
 	, m_scale{ 0.04f,0.025f,1.0f }
 	, m_addDistance( 0.1f )
+	, m_lifeTime( 5.0f )
 {
 
 }
@@ -18,6 +22,26 @@ PlayerTrajectory::~PlayerTrajectory()
 
 void PlayerTrajectory::Update()
 {
+	// 経過時間の取得
+	float dt = GameTime::DeltaTime();
+
+	// 各座標の経過時間を更新
+	/*for (size_t i = 0; i < m_pointTimes.size(); ++i)
+	{
+		m_pointTimes[i] += dt;
+	}*/
+	for (auto& time : m_pointTimes)
+	{
+		time += dt;
+	}
+
+	// 軌跡の寿命を超えた座標を削除
+	while (!m_pointTimes.empty() && m_pointTimes.front() > m_lifeTime)
+	{
+		m_pointTimes.erase(m_pointTimes.begin());
+		m_points.erase(m_points.begin());
+	}
+
 
 }
 
@@ -75,6 +99,74 @@ void PlayerTrajectory::Draw()
         Geometory::SetWorld(fMat);
         Geometory::DrawBox();
     }
+
+	// 交差した場所を小さな箱で描画
+
+	/*for (auto& intersection : m_intersectionPoints)
+	{
+		DirectX::XMMATRIX S = 
+			DirectX::XMMatrixScaling(0.05f, 0.5f, 0.05f);
+		DirectX::XMMATRIX T = 
+			DirectX::XMMatrixTranslation(intersection.x, intersection.y, intersection.z);
+		
+		DirectX::XMMATRIX mat = S * T;
+		
+		mat = XMMatrixTranspose(mat);
+		
+		DirectX::XMFLOAT4X4 fMat;
+		
+		XMStoreFloat4x4(&fMat, mat);
+		
+		Geometory::SetWorld(fMat);
+		Geometory::DrawBox();
+	}*/
+}
+
+// 2次元の外積
+float PlayerTrajectory::Cross2D(float ax, float az, float bx, float bz)
+{
+	return ax * bz - az * bx;
+}
+
+// 軌跡の交差判定
+bool PlayerTrajectory::CheckIntersection(const DirectX::XMFLOAT3& startA, const DirectX::XMFLOAT3& endA, const DirectX::XMFLOAT3& startB, const DirectX::XMFLOAT3& endB, DirectX::XMFLOAT3& intersection)
+{
+	// Aの開始地点から終了地点までのベクトル
+	float ax = endA.x - startA.x;
+	float az = endA.z - startA.z;
+
+	// Bの開始地点から終了地点までのベクトル
+	float bx = endB.x - startB.x;
+	float bz = endB.z - startB.z;
+
+	// 開始地点同士の差
+	float qx = startB.x - startA.x;
+	float qz = startB.z - startA.z;
+
+	// 外積を計算
+	float cross = Cross2D(ax, az, bx, bz);
+
+	// 外積が0なら平行
+	if (fabsf(cross) < 1e-6f)
+	{
+		return false;
+	}
+
+	// AとBの交差位置を計算
+	float t = Cross2D(qx, qz, bx, bz) / cross;
+	float u = Cross2D(qx, qz, ax, az) / cross;
+
+	// 線分の範囲内に交差位置があるか判定
+	if (t >= 0.0f && t <= 1.0f && u >= 0.0f && u <= 1.0f)
+	{
+		// 交差位置を計算
+		intersection.x = startA.x + t * ax;
+		intersection.y = startA.y + t * (endA.y - startA.y); // Y座標も補間
+		intersection.z = startA.z + t * az;
+		return true;
+	}
+
+	return false;
 }
 
 void PlayerTrajectory::SetPos(float x, float y, float z)
@@ -107,6 +199,7 @@ void PlayerTrajectory::AddPoint(DirectX::XMFLOAT3 pos)
 	if (m_points.empty())
 	{
 		m_points.push_back(pos);
+		m_pointTimes.push_back(0.0f);
 		return;
 	}
 
@@ -122,12 +215,47 @@ void PlayerTrajectory::AddPoint(DirectX::XMFLOAT3 pos)
 	// 一定距離移動したら座標を保存
 	if (distance >= m_addDistance)
 	{
+		// 新しい座標を保存
 		m_points.push_back(pos);
+		// 経過時間を初期化
+		m_pointTimes.push_back(0.0f);
 	}
 
+
+	// 新しく追加した座標と既存の座標との比較
+	// 最後の線分は隣接する線分と交差しないので、最後の線分を除いた座標との交差判定を行う
+	if (m_points.size() >= 3)
+	{
+		for (int i = 0; i < (int)m_points.size() - 2; i++)
+		{
+			DirectX::XMFLOAT3 hitPos;
+			
+			bool isHit = CheckIntersection(
+				  last
+				, pos
+				, m_points[i]
+				, m_points[i + 1]
+				, hitPos
+			);
+
+			if (isHit)
+			{
+				// 交差した座標を保存
+				m_intersectionPoints.push_back(hitPos);
+			}
+		
+		}
+	}
+
+
+
 	// 保存数が上限を超えたら古い座標を削除
-	if (m_points.size() > MAX_POINTS)
+	/*if (m_points.size() > MAX_POINTS)
 	{
 		m_points.erase(m_points.begin());
-	}
+		m_pointTimes.erase(m_pointTimes.begin());
+	}*/
+
+	
+
 }

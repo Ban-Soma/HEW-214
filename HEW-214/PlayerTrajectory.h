@@ -13,11 +13,31 @@ private:
 	// ‹OÕ‚ÌÀ•W‚ğ•Û‘¶
 	std::vector<DirectX::XMFLOAT3> m_points;
 
+	// ŠeÀ•W‚ª’Ç‰Á‚³‚ê‚Ä‚©‚ç‚ÌŒo‰ßŠÔ‚ğ•Û‘¶
+	std::vector<float> m_pointTimes;
+
+	// Œğ·‚µ‚½êŠ
+	std::vector<DirectX::XMFLOAT3> m_intersectionPoints;
+
 	// ‹OÕ‚ÌÅ‘å•Û‘¶”
 	static const int MAX_POINTS = 100;
 
 	// ‹OÕ‚ğ’Ç‰Á‚·‚éŠÔŠu
 	float m_addDistance;
+
+	// ‚QŸŒ³‚ÌŠOÏ
+	static float Cross2D(float ax, float az, float bx, float bz);
+
+	// ‹OÕ‚ÌŒğ·”»’è
+	static bool CheckIntersection(
+		const DirectX::XMFLOAT3& startA,
+		const DirectX::XMFLOAT3& endA, 
+		const DirectX::XMFLOAT3& startB, 
+		const DirectX::XMFLOAT3& endB, 
+		DirectX::XMFLOAT3& intersection);
+
+	// ‹OÕ‚ªc‚éŠÔ
+	float m_lifeTime;
 
 
 public:
