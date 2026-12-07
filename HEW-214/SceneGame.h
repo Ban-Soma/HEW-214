@@ -24,6 +24,7 @@
 #include "SceneShadowManager.h"
 #include "WaveUI.h"
 #include "AutoDashGauge.h"
+#include "LifeCoreUI.h"
 
 class SceneGame : public Scene
 {
@@ -56,6 +57,7 @@ private:
 	DebugValues m_debugValues; // デバッグ情報の値
 	WaveUI m_waveUI; // Wave UI表示用
 	AutoDashGauge m_autoDashGauge; // 自動ダッシュゲージ表示用
+	LifeCoreUI m_lifeCoreUI;
 };
 
 #endif // __SCENE_GAME_H__

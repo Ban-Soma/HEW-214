@@ -100,9 +100,19 @@ float4 main(PS_IN pin) : SV_TARGET {
 	}
 	m_defTex = std::make_shared<Texture>();
 	m_defTex->Create(DXGI_FORMAT_R8G8B8A8_UNORM, texSize, texSize, color);
+	m_data.texture = m_defTex.get();
 }
 void Sprite::Uninit()
 {
+	m_data.mesh.reset();
+
+	m_defVS.reset();
+	m_defPS.reset();
+	m_defTex.reset();
+
+	m_data.texture = nullptr;
+	m_data.vs = nullptr;
+	m_data.ps = nullptr;
 }
 void Sprite::Draw()
 {

@@ -219,7 +219,7 @@ void Player::Draw()
 		//モデルに使用する各種シェーダーの設定
 		m_pModel->SetVertexShader(ShaderList::GetVS(ShaderList::VS_ANIME));
 		m_pModel->SetPixelShader(ShaderList::GetPS(ShaderList::PS_PBR));
-		ShaderList::SetPBRMaterial(0.5f, 0.2f);
+		ShaderList::SetPBRMaterial(0.3f, 0.5f);
 		ShaderList::SetCameraPos(m_pCamera->GetPos());
 		SetDepthTest(DEPTH_ENABLE);
 		if (m_pModel->UsesGlobalBones())
@@ -755,12 +755,15 @@ WallManager* Player::GetWallManager() const
 
 void Player::TakeDamage(int damage)
 {
-	m_Life -= 1;
+	if (damage <= 0 || m_Life <= 0)
+		return;
+
+	m_Life = (std::max)(0, m_Life - damage);
 }
 
 float Player::GetAddDishSpeed(float Addspeed)
 {
-	return m_dashDistance += Addspeed;
+	return m_dashSpeed += Addspeed;
 }
 
 int Player::GetLife()

@@ -127,6 +127,7 @@ SceneGame::SceneGame()
 	m_debugInfo.RegisterCombo(m_pPlayer->GetCombo());
 	m_waveUI.Initialize(device, context, "Assets/Fonts/APJapanesefont.ttf");
 	m_autoDashGauge.Initialize(device);
+	m_lifeCoreUI.Initialize(device);
 
 	g_sound.PlayBgm(BgmCue::Game);
 }
@@ -182,7 +183,7 @@ void SceneGame::Update()
 	}
 	//デバッグ用数値の更新
 	m_debugInfo.Update();
-	
+	m_lifeCoreUI.Update(m_pPlayer->GetLife(),GameTime::UnScaleDeltaTime());
 }
 
 void SceneGame::Draw()
@@ -246,6 +247,6 @@ void SceneGame::Draw()
 	//デバッグ用数値の描画
 	m_debugInfo.Draw();
 
-	
+	m_lifeCoreUI.Draw(GetContext());
 	
 }

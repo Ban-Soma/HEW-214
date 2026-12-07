@@ -199,6 +199,7 @@
     <ClCompile Include="ImpactParticleManager.cpp" />
     <ClCompile Include="ImpactParticleRenderer.cpp" />
     <ClCompile Include="Input.cpp" />
+    <ClCompile Include="LifeCoreUI.cpp" />
     <ClCompile Include="LightningArc.cpp" />
     <ClCompile Include="LightningRenderer.cpp" />
     <ClCompile Include="Main.cpp" />
@@ -288,6 +289,7 @@
     <ClInclude Include="ImpactParticleManager.h" />
     <ClInclude Include="ImpactParticleRenderer.h" />
     <ClInclude Include="Input.h" />
+    <ClInclude Include="LifeCoreUI.h" />
     <ClInclude Include="LightningArc.h" />
     <ClInclude Include="LightningRenderer.h" />
     <ClInclude Include="Main.h" />
