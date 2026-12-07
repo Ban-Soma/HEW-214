@@ -9,7 +9,7 @@ class LifeCoreUI
 {
 public:
     bool Initialize(ID3D11Device* device);
-
+    void Finalize();
     void Update(int hp, float deltaTime);
     void Draw(ID3D11DeviceContext* context);
 

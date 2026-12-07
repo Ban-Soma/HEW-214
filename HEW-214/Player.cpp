@@ -576,7 +576,10 @@ Energy* Player::GetEnergy()
 {
 	return m_pEnergy;
 }
-
+const Energy* Player::GetEnergy() const
+{
+	return m_pEnergy;
+}
 bool Player::IsOverHeated() const
 {
 	return m_pEnergy->IsOverheated();
@@ -766,7 +769,7 @@ float Player::GetAddDishSpeed(float Addspeed)
 	return m_dashSpeed += Addspeed;
 }
 
-int Player::GetLife()
+int Player::GetLife() const 
 {
 	return m_Life;
 }

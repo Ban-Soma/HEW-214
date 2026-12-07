@@ -87,7 +87,13 @@ bool LifeCoreUI::Initialize(ID3D11Device* device)
 
     return true;
 }
-
+void LifeCoreUI::Finalize()
+{
+    m_blend.Reset();
+    m_depth.Reset();
+    m_raster.Reset();
+    m_sampler.Reset();
+}
 void LifeCoreUI::Update(int hp, float deltaTime)
 {
     hp = (std::max)(0, (std::min)(MAX_HP, hp));
