@@ -25,7 +25,10 @@ float DustParticle::GetProgress() const
 {
     return (std::min)(m_age / m_lifetime, 1.0f);
 }
-
+float DustParticle::GetSize()const
+{
+    return m_size;
+}
 void DustParticle::Update(float dt)
 {
     if (!m_active || dt <= 0.0f) return;

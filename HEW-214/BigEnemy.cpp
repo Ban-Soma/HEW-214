@@ -1,0 +1,18 @@
+#include "BigEnemy.h"
+BigEnemy::BigEnemy(EnemyManager* enemyManager)
+	: BulletEnemy(enemyManager)
+{
+	m_moveSpeed = 1.0f; // BigEnemyは移動速度が遅
+	m_EnemyLife = 5; // BigEnemyは体力が高い
+}
+
+BigEnemy::~BigEnemy()
+{
+	Enemy ::~Enemy();
+}
+
+void BigEnemy::Update()
+{
+	BulletEnemy::Update(); // 親クラスのUpdateを呼び出す
+	//処理は同じだから一旦
+}

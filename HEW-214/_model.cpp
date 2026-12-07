@@ -17,8 +17,10 @@ void Model::MakeMesh(const void* ptr, float scale, Flip flip)
 
 	// メッシュの作成
 	m_meshes.resize(pScene->mNumMeshes);
+
 	for (unsigned int i = 0; i < m_meshes.size(); ++i)
 	{
+		m_meshes[i].pMesh = nullptr;
 		// 頂点書き込み先の領域を用意
 		m_meshes[i].vertices.resize(pScene->mMeshes[i]->mNumVertices);
 
@@ -71,22 +73,40 @@ void Model::MakeMesh(const void* ptr, float scale, Flip flip)
 		// マテリアルの割り当て
 		m_meshes[i].materialID = pScene->mMeshes[i]->mMaterialIndex;
 
-		// ☆頂点バッファ作成に必要なデータを設定
+	}
+	const size_t before = m_meshes.size();
+	m_useGlobalBones = OptimizeMeshes();
+	const size_t after = m_meshes.size();
+	char buf[256];
+
+	sprintf_s(
+		buf,
+		"Mesh Optimization: %zu -> %zu / Bones: %zu / Success: %d\n",
+		before,
+		after,
+		m_globalBones.size(),
+		m_useGlobalBones ? 1 : 0
+	);
+
+	OutputDebugStringA(buf);
+	for (Mesh& mesh : m_meshes)
+	{
 		MeshBuffer::Description desc = {};
-		desc.pVtx = m_meshes[i].vertices.data();  // 書き込み済みの頂点データ
-		desc.vtxSize = sizeof(Vertex);               // 1頂点当たりのデータサイズ
-		desc.vtxCount = m_meshes[i].vertices.size();  // メッシュで使用してる頂点の数
-		desc.pIdx = m_meshes[i].indices.data();   // 書き込み済みのインデックスデータ
-		desc.idxSize = sizeof(unsigned long);        // 1インデックスあたりのデータサイズ
-		desc.idxCount = m_meshes[i].indices.size();   // メッシュで使用しているインデックスの数
-		desc.topology = D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST;
+		desc.pVtx = mesh.vertices.data();
+		desc.vtxSize = sizeof(Vertex);
+		desc.vtxCount = mesh.vertices.size();
 
-		// ☆頂点バッファ作成
-		m_meshes[i].pMesh = new MeshBuffer();
-		m_meshes[i].pMesh->Create(desc);
+		desc.pIdx = mesh.indices.data();
+		desc.idxSize = sizeof(unsigned long);
+		desc.idxCount = mesh.indices.size();
 
+		desc.topology =D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST;
+
+		mesh.pMesh = new MeshBuffer();
+		mesh.pMesh->Create(desc);
 	}
 }
+
 void Model::MakeMaterial(const void* ptr, std::string directory)
 {
 	// 事前準備

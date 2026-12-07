@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|Win32">
@@ -119,10 +119,13 @@
       <PreprocessorDefinitions>_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
+      <AdditionalIncludeDirectories>$(ProjectDir)cri\include</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalLibraryDirectories>$(ProjectDir)cri\libs\x64</AdditionalLibraryDirectories>
+      <AdditionalDependencies>cri_ware_pcx64_le_import.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -134,20 +137,27 @@
       <PreprocessorDefinitions>NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <AdditionalIncludeDirectories>$(ProjectDir)cri\include</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
       <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalLibraryDirectories>$(ProjectDir)cri\libs\x64</AdditionalLibraryDirectories>
+      <AdditionalDependencies>cri_ware_pcx64_le_import.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="AutoDashGauge.cpp" />
+    <ClCompile Include="BigEnemy.cpp" />
     <ClCompile Include="BllomEffect.cpp" />
     <ClCompile Include="Bullet.cpp" />
+    <ClCompile Include="BulletEnemy.cpp" />
     <ClCompile Include="BulletPool.cpp" />
     <ClCompile Include="Camera.cpp" />
     <ClCompile Include="CameraDebug.cpp" />
+    <ClCompile Include="ChargeEnemy.cpp" />
     <ClCompile Include="CollisionManager.cpp" />
     <ClCompile Include="CombatSystem.cpp" />
     <ClCompile Include="Combo.cpp" />
@@ -159,6 +169,8 @@
     <ClCompile Include="Energy.cpp" />
     <ClCompile Include="Enemy.cpp" />
     <ClCompile Include="EnemyManager.cpp" />
+    <ClCompile Include="Fade.cpp" />
+    <ClCompile Include="FadeBlack.cpp" />
     <ClCompile Include="FloorRenderer.cpp" />
     <ClCompile Include="Font\AtlasTexture.cpp" />
     <ClCompile Include="Font\BinaryReader.cpp" />
@@ -195,30 +207,40 @@
     <ClCompile Include="Player.cpp" />
     <ClCompile Include="PlayerTrajectory.cpp" />
     <ClCompile Include="Profiler.cpp" />
+    <ClCompile Include="Rect2DRenderer.cpp" />
     <ClCompile Include="RoomReflectionProbe.cpp" />
     <ClCompile Include="Scene.cpp" />
     <ClCompile Include="SceneGame.cpp" />
     <ClCompile Include="SceneLightManager.cpp" />
     <ClCompile Include="SceneShadowManager.cpp" />
+    <ClCompile Include="SceneTitle.cpp" />
     <ClCompile Include="Shader.cpp" />
     <ClCompile Include="ShaderList.cpp" />
     <ClCompile Include="ShockWave.cpp" />
     <ClCompile Include="ShockWaveManager.cpp" />
     <ClCompile Include="ShockwaveRenderer.cpp" />
+    <ClCompile Include="SoundManager.cpp" />
     <ClCompile Include="SparkParticle.cpp" />
     <ClCompile Include="SpotShadowMap.cpp" />
     <ClCompile Include="Sprite.cpp" />
     <ClCompile Include="Startup.cpp" />
     <ClCompile Include="Texture.cpp" />
+    <ClCompile Include="WaveManager.cpp" />
+    <ClCompile Include="Wall.cpp" />
+    <ClCompile Include="WallManager.cpp" />
+    <ClCompile Include="WaveUI.cpp" />
     <ClCompile Include="_geometory.cpp" />
     <ClCompile Include="_model.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="BigEnemy.h" />
     <ClInclude Include="BloomEffect.h" />
     <ClInclude Include="Bullet.h" />
+    <ClInclude Include="BulletEnemy.h" />
     <ClInclude Include="BulletPool.h" />
     <ClInclude Include="Camera.h" />
     <ClInclude Include="CameraDebug.h" />
+    <ClInclude Include="ChargeEnemy.h" />
     <ClInclude Include="CombatSystem.h" />
     <ClInclude Include="Combo.h" />
     <ClInclude Include="DebugInfo.h" />
@@ -230,6 +252,8 @@
     <ClInclude Include="Energy.h" />
     <ClInclude Include="Enemy.h" />
     <ClInclude Include="EnemyManager.h" />
+    <ClInclude Include="Fade.h" />
+    <ClInclude Include="FadeBlack.h" />
     <ClInclude Include="FloorRenderer.h" />
     <ClInclude Include="Font\AtlasTexture.h" />
     <ClInclude Include="Font\BinaryReader.h" />
@@ -272,21 +296,29 @@
     <ClInclude Include="Player.h" />
     <ClInclude Include="PlayerTrajectory.h" />
     <ClInclude Include="Profiler.h" />
+    <ClInclude Include="Rect2DRenderer.h" />
     <ClInclude Include="RoomReflectionProbe.h" />
     <ClInclude Include="Scene.h" />
     <ClInclude Include="SceneGame.h" />
     <ClInclude Include="SceneLightManager.h" />
     <ClInclude Include="SceneShadowManager.h" />
+    <ClInclude Include="SceneTitle.h" />
     <ClInclude Include="Shader.h" />
     <ClInclude Include="ShaderList.h" />
     <ClInclude Include="ShockWave.h" />
     <ClInclude Include="ShockWaveManager.h" />
     <ClInclude Include="ShockwaveRenderer.h" />
+    <ClInclude Include="SoundManager.h" />
     <ClInclude Include="SparkParticle.h" />
     <ClInclude Include="SpotShadowMap.h" />
     <ClInclude Include="Sprite.h" />
     <ClInclude Include="Texture.h" />
     <ClInclude Include="CollisionManager.h" />
+    <ClInclude Include="AutoDashGauge.h" />
+    <ClInclude Include="WaveManager.h" />
+    <ClInclude Include="Wall.h" />
+    <ClInclude Include="WallManager.h" />
+    <ClInclude Include="WaveUI.h" />
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="ShockwavePS.hlsl">
@@ -297,6 +329,7 @@
     </FxCompile>
   </ItemGroup>
   <ItemGroup>
+    <None Include=".editorconfig" />
     <None Include="ClassDiagram.cd" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

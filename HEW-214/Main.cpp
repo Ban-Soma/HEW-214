@@ -8,16 +8,31 @@
 #include "Defines.h"
 #include "ShaderList.h"
 #include "GameTime.h"
+#include "Fade.h"
+#include "FadeBlack.h"
+#include "SceneTitle.h"
 // test
+
+//CRI関連のインクルード
+#include <cri_le_xpt.h>
+#include <cri_le_atom_ex.h>
+#include <cri_le_atom_wasapi.h>
+
+#include "SoundManager.h"
 
 //--- グローバル変数
 Scene* g_pScene;
+Fade* g_pFade;//フェード
 
 HRESULT Init(HWND hWnd, UINT width, UINT height)
 {
 	HRESULT hr;
 	// DirectX初期化
 	hr = InitDirectX(hWnd, width, height, false);
+	if (FAILED(hr)) { return hr; }
+
+	//CRIの初期化
+	hr = g_sound.Initialize();
 	if (FAILED(hr)) { return hr; }
 
 	// 他機能初期化
@@ -27,15 +42,25 @@ HRESULT Init(HWND hWnd, UINT width, UINT height)
 	ShaderList::Init();
 	//時間計測の初期化
 	GameTime::Init();
-	// シーン
-	g_pScene = new SceneGame();
+
+	//フェード作成
+	g_pFade = new FadeBlack();
+	g_pFade->SetFade(1.0f, true);
+
+	//シーン作成
+	g_pScene = new SceneTitle();
+	g_pScene->SetFade(g_pFade);//シーンに使用するフェードを設定
 
 	return hr;
 }
 
 void Uninit()
 {
+	if (g_pFade) delete g_pFade;
 	if (g_pScene) delete g_pScene;
+
+	//CRIの終了処理
+	g_sound.Finalize();
 
 	ShaderList::Uninit();
 	UninitInput();
@@ -49,6 +74,22 @@ void Update()
 	GameTime::Update();
 	UpdateInput();
 	g_pScene->RootUpdate();
+	// シーン切り替えが発生していなければ以降の処理は行わない 
+	if (!g_pScene->ChangeScene()) return;
+
+	// 次のシーンの情報を取得 
+	int scene = g_pScene->NextScene();
+	// 現在のシーンを削除 
+	delete g_pScene;
+	// シーンの切り替え 
+	switch (scene) {
+	case 0: g_pScene = new SceneTitle(); break; // TITLE 
+	case 1: g_pScene = new SceneGame(); break; // GAME 
+	}
+	// 次シーンに向けて初期設定 
+	g_pFade->Start(true);
+	// フェード開始 
+	g_pScene->SetFade(g_pFade); // フェードクラスをシーンに設定
 }
 
 void Draw()

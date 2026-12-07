@@ -8,17 +8,22 @@
 #include "Model.h"
 #include "Player.h"
 #include "EnemyManager.h"
+#include "WaveManager.h"
 #include "CombatSystem.h"
 #include "Defines.h"
 #include "DebugInfo.h"
 #include "Energy.h"
+#include "Combo.h"
 #include "BulletPool.h"
 #include "BloomEffect.h"
 #include "FloorRenderer.h"
+#include "WallManager.h"
 #include "ElectricLightManager.h"
 #include "SceneLightManager.h"
 #include "RoomReflectionProbe.h"
 #include "SceneShadowManager.h"
+#include "WaveUI.h"
+#include "AutoDashGauge.h"
 
 class SceneGame : public Scene
 {
@@ -36,16 +41,21 @@ private:
 	Model* m_pModel;
 	Player* m_pPlayer;
 	EnemyManager* m_pEnemyManager;
+	WaveManager* m_pWaveManager;
+	Combo* m_combo;
 	CombatSystem* m_combatSystem;
 	BulletPool m_BulletPool;
 	BloomEffect m_bloom;
 	FloorRenderer m_floorRenderer;
+	WallManager m_wallManager;
 	ElectricLightManager m_electricLights;
 	SceneLightManager m_sceneLights;
 	RoomReflectionProbe m_roomProbe;
 	SceneShadowManager m_sceneShadows;
 	DebugInfo m_debugInfo; // デバッグ情報表示用
 	DebugValues m_debugValues; // デバッグ情報の値
+	WaveUI m_waveUI; // Wave UI表示用
+	AutoDashGauge m_autoDashGauge; // 自動ダッシュゲージ表示用
 };
 
 #endif // __SCENE_GAME_H__

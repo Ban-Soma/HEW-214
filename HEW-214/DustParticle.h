@@ -1,5 +1,6 @@
 #pragma once
 #include <DirectXMath.h>
+#include "Wall.h"
 
 class DustParticle
 {
@@ -12,9 +13,9 @@ public:
 
     bool IsActive() const { return m_active; }
     const DirectX::XMFLOAT3& GetPosition() const { return m_pos; }
-    float GetSize() const { return m_size; }
     float GetAlpha() const { return m_alpha; }
     float GetProgress() const;
+    float GetSize() const;
 
 private:
     DirectX::XMFLOAT3 m_pos = { 0, 0, 0 };

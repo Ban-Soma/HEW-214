@@ -3,6 +3,7 @@
 Sprite::Data Sprite::m_data;
 std::shared_ptr<VertexShader> Sprite::m_defVS;
 std::shared_ptr<PixelShader> Sprite::m_defPS;
+std::shared_ptr<Texture> Sprite::m_defTex;
 
 void Sprite::Init()
 {
@@ -31,8 +32,8 @@ cbuffer Param : register(b1) {
 VS_OUT main(VS_IN vin) {
 	VS_OUT vout;
 	vout.pos = float4(vin.pos, 1.0f);
+	vout.pos.xy -= offset;
 	vout.pos.xy *= size;
-	vout.pos.xy += offset;
 	vout.pos = mul(vout.pos, world);
 	vout.pos = mul(vout.pos, view);
 	vout.pos = mul(vout.pos, proj);
@@ -89,6 +90,16 @@ float4 main(PS_IN pin) : SV_TARGET {
 	m_defPS = std::make_shared <PixelShader>();
 	m_defPS->Compile(PS);
 	m_data.ps = m_defPS.get();
+
+	// テクスチャ
+	const int texSize = 4;
+	const int byteSize = texSize * texSize * 4;
+	BYTE color[byteSize];
+	for (int i = 0; i < byteSize; ++i) {
+		color[i] = 255;
+	}
+	m_defTex = std::make_shared<Texture>();
+	m_defTex->Create(DXGI_FORMAT_R8G8B8A8_UNORM, texSize, texSize, color);
 }
 void Sprite::Uninit()
 {
@@ -130,7 +141,7 @@ void Sprite::SetColor(DirectX::XMFLOAT4 color)
 }
 void Sprite::SetTexture(Texture* tex)
 {
-	m_data.texture = tex;
+	m_data.texture = tex ? tex : m_defTex.get();
 }
 void Sprite::SetWorld(DirectX::XMFLOAT4X4 world)
 {

@@ -25,17 +25,23 @@ void Energy::ConsumeDash()
 	
 }
 
+
 void Energy::OnDashEnd()
 {
-	if (m_isOverheated) return;
-	if (!m_DashPending)return;
+	if (!m_DashPending)
+		return;
+
+	// ダッシュ終了を確定
 	m_DashPending = false;
+
+	// エネルギーが0ならオーバーヒート
 	if (m_energy <= 0.0f)
 	{
 		m_energy = 0.0f;
 		m_isOverheated = true;
 	}
 }
+
 
 void Energy::OnEnemyKilled(int count)
 {
@@ -60,7 +66,7 @@ float Energy::GetEnergy() const
 
 float Energy::GetEnergyRatio() const
 {
-	return 0.0f;
+	return m_energy/MAX_ENERGY;
 }
 
 bool Energy::IsOverheated() const

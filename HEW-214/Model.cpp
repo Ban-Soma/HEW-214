@@ -4,7 +4,10 @@
 #include <assimp/Importer.hpp>
 #include <assimp/scene.h>
 #include <assimp/postprocess.h>
-
+#include "ShaderList.h"
+#include <algorithm>
+#include <chrono>
+#include <array>
 #ifdef _DEBUG
 #include "Geometory.h"
 #endif
@@ -155,7 +158,11 @@ void Model::Reset()
 	auto meshIt = m_meshes.begin();
 	while (meshIt != m_meshes.end())
 	{
-		if (meshIt->pMesh) delete meshIt->pMesh;
+		if (meshIt->pMesh)
+		{
+			delete meshIt->pMesh;
+			meshIt->pMesh = nullptr;
+		}
 		++meshIt;
 	}
 
@@ -170,6 +177,10 @@ void Model::Reset()
 		}
 		++matIt;
 	}
+	// ここから追加
+	m_meshes.clear();
+	m_globalBones.clear();
+	m_useGlobalBones = false;
 }
 
 /*
@@ -208,7 +219,7 @@ bool Model::Load(const char* file, float scale, Flip flip)
 	flag |= aiProcess_Triangulate;
 	flag |= aiProcess_FlipUVs;
 	//flag |= aiProcess_MakeLeftHanded;
-
+	
 	// assimpで読み込み
 	const aiScene* pScene = importer.ReadFile(file, flag);
 	if (!pScene) {
@@ -253,8 +264,6 @@ void Model::Draw(int meshNo)
 	m_pVS->Bind();
 	m_pPS->Bind();
 
-	// テクスチャ自動設定
-	bool isAutoTexture = (meshNo == -1);
 
 	// 描画数設定
 	size_t drawNum = m_meshes.size();
@@ -267,9 +276,9 @@ void Model::Draw(int meshNo)
 	// 描画
 	for (UINT i = meshNo; i < drawNum; ++i)
 	{
-		if (isAutoTexture) {
-			m_pPS->SetTexture(0, m_materials[m_meshes[i].materialID].pTexture);
-		}
+		
+	m_pPS->SetTexture(0, m_materials[m_meshes[i].materialID].pTexture);
+	
 		m_meshes[i].pMesh->Draw();
 	}
 }
@@ -431,10 +440,16 @@ Model::AnimeNo Model::AddAnimation(const char* file)
 		// 対応するチャンネル(ボーン)を探索
 		uint32_t channelIdx = static_cast<uint32_t>(channelIt - anime.channels.begin());
 		aiNodeAnim* assimpChannel = assimpAnime->mChannels[channelIdx];
+
+
+
+
 		Model::Nodes::iterator nodeIt = std::find_if(m_nodes.begin(), m_nodes.end(),
 			[assimpChannel](Node& node) {
 				return node.name == assimpChannel->mNodeName.data;
 			});
+
+
 		if (nodeIt == m_nodes.end())
 		{
 			channelIt->index = INDEX_NONE;
@@ -454,6 +469,7 @@ Model::AnimeNo Model::AddAnimation(const char* file)
 		for (UINT i = 0; i < assimpChannel->mNumPositionKeys; ++i)
 		{
 			aiVectorKey& key = assimpChannel->mPositionKeys[i];
+
 			keys[0].insert(XMVectorKey(static_cast<float>(key.mTime) / animeFrame,
 					DirectX::XMVectorSet(key.mValue.x, key.mValue.y, key.mValue.z, 0.0f)
 			));
@@ -551,6 +567,10 @@ void Model::Step(float tick)
 	// アニメーションの再生確認
 	if (m_playNo == ANIME_NONE) { return; }
 
+	for (int i = 0;i < MAX_TRANSFORM;++i)
+	{
+		std::fill(m_hasAnime[i].begin(), m_hasAnime[i].end(), false);
+	}
 	//--- アニメーション行列の更新
 	// パラメトリック
 	if (m_playNo == PARAMETRIC_ANIME || m_blendNo == PARAMETRIC_ANIME)
@@ -580,7 +600,7 @@ void Model::Step(float tick)
 	{
 		UpdateAnime(m_blendNo, tick);
 		m_blendTime += tick;
-		if (m_blendTime <= m_blendTime)
+		if (m_blendTime >= m_blendTotalTime)
 		{
 			// ブレンドアニメの自動終了
 			m_blendTime = 0.0f;
@@ -722,6 +742,41 @@ void Model::SetAnimationTime(AnimeNo no, float time)
 	}
 }
 
+void Model::SetMeshBones(unsigned int meshIndex)
+{
+	using namespace DirectX;
+	using Clock = std::chrono::steady_clock;
+
+	if (meshIndex >= m_meshes.size())
+		return;
+
+
+	constexpr unsigned int MAX_SHADER_BONES = 200;
+
+	static const std::array<XMFLOAT4X4, MAX_SHADER_BONES>identityBones = []()
+		{
+			std::array<XMFLOAT4X4, MAX_SHADER_BONES>result{};
+			for (auto& bone : result)
+			{
+				XMStoreFloat4x4(&bone, XMMatrixIdentity());
+			}
+			return result;
+		}();
+	auto boneMatrices = identityBones;
+	const Mesh& mesh = m_meshes[meshIndex];
+
+	const size_t count = (std::min)(mesh.bones.size(), static_cast<size_t>(MAX_BONE));
+
+	for (size_t i = 0;i < count;++i)
+	{
+		XMMATRIX skin = mesh.bones[i].invOffset * GetBone(mesh.bones[i].index);
+		XMStoreFloat4x4(&boneMatrices[i], XMMatrixTranspose(skin));
+	}
+	ShaderList::SetBones(boneMatrices.data());
+
+}
+
+
 /*
 * @brief 再生フラグの取得
 * @param[in] no 調べるアニメ番号
@@ -767,6 +822,95 @@ Model::AnimeNo Model::GetPlayNo()
 Model::AnimeNo Model::GetBlendNo()
 {
 	return m_blendNo;
+}
+
+bool Model::BuildGlobalBonePalette()
+{
+	m_globalBones.clear();
+	for (Mesh& mesh : m_meshes)
+	{
+		std::vector<unsigned int>remap;
+		remap.resize(mesh.bones.size());
+		for (size_t i = 0;i < mesh.bones.size();++i)
+		{
+			if (m_globalBones.size() >= MAX_BONE)
+			{
+				OutputDebugStringA("GlobalboneCount exceeds MAX_BONE/n");
+			m_globalBones.clear();
+			return false;
+			}
+			remap[i] = static_cast<unsigned int>(m_globalBones.size());
+			m_globalBones.push_back(mesh.bones[i]);
+
+		}
+		for (Vertex& vertex : mesh.vertices)
+		{
+			for (int j = 0;j < 4;++j)
+			{
+				if (vertex.weight[j] <= 0.0f)
+				{
+					vertex.index[j] = 0;
+					continue;
+				}
+				const unsigned int localIndex = vertex.index[j];
+				if (localIndex >= remap.size())
+				{
+					OutputDebugStringA("Invalid local bone index\n");
+					m_globalBones.clear();
+					return false;
+				}
+				vertex.index[j] = remap[localIndex];
+					
+			}
+		}
+	}
+	return true;
+}
+
+void Model::SetGlobalBones()
+{
+	using namespace DirectX;
+
+	static const std::array<XMFLOAT4X4, MAX_BONE>
+		identityBones = []()
+		{
+			std::array<XMFLOAT4X4, MAX_BONE> result{};
+
+			for (auto& mat : result)
+			{
+				XMStoreFloat4x4(
+					&mat,
+					XMMatrixIdentity()
+				);
+			}
+
+			return result;
+		}();
+
+	auto matrices = identityBones;
+
+	for (size_t i = 0; i < m_globalBones.size(); ++i)
+	{
+		const Bone& bone = m_globalBones[i];
+
+		XMMATRIX skin =
+			bone.invOffset *
+			GetBone(bone.index);
+
+		XMStoreFloat4x4(
+			&matrices[i],
+			XMMatrixTranspose(skin)
+		);
+	}
+
+	// 敵1体につき1回の転送
+	ShaderList::SetBones(matrices.data());
+
+}
+
+bool Model::UsesGlobalBones() const
+{
+	return m_useGlobalBones;
 }
 
 
@@ -820,7 +964,7 @@ void Model::MakeBoneNodes(const void* ptr)
 	{
 		DirectX::XMMATRIX transform = GetMatrixFromAssimpMatrix(assimpNode->mTransformation);
 		std::string name = assimpNode->mName.data;
-		if (name.find("$AssimpFbx") != std::string::npos)
+		if (false&&name.find("$AssimpFbx") != std::string::npos)
 		{
 			mat = transform * mat;
 			return FuncAssimpNodeConvert(assimpNode->mChildren[0], parent, mat);
@@ -832,7 +976,8 @@ void Model::MakeBoneNodes(const void* ptr)
 			node.name = assimpNode->mName.data;
 			node.parent = parent;
 			node.children.resize(assimpNode->mNumChildren);
-			node.mat = mat;
+			node.bindLocal = transform * mat;
+			node.mat = node.bindLocal;
 
 			// ノードリストに追加
 			m_nodes.push_back(node);
@@ -855,12 +1000,14 @@ void Model::MakeBoneNodes(const void* ptr)
 	// アニメーション計算領域に、ノード数分の初期データを作成
 	Transform init = {
 		DirectX::XMFLOAT3(0.0f, 0.0f, 0.0f),
-		DirectX::XMFLOAT4(0.0f, 0.0f, 0.0f, 0.0f),
+		DirectX::XMFLOAT4(0.0f, 0.0f, 0.0f, 1.0f),
 		DirectX::XMFLOAT3(1.0f, 1.0f, 1.0f)
 	};
 	for (int i = 0; i < MAX_TRANSFORM; ++i)
 	{
 		m_nodeTransform[i].resize(m_nodes.size(), init);
+
+		m_hasAnime[i].assign(m_nodes.size(), false);
 	}
 }
 
@@ -944,45 +1091,163 @@ void Model::MakeWeight(const void* ptr, int meshIdx)
 			}
 		}
 	}
-	else
-	{
-		// メッシュの親ノードをトランスフォーム元として計算
-		std::string nodeName = assimpMesh->mName.data;
-		auto nodeIt = std::find_if(m_nodes.begin(), m_nodes.end(),
-			[nodeName](const Node& val) {
-				return val.name == nodeName;
-			});
-		if (nodeIt == m_nodes.end())
-		{
-			return;	// ボーンデータなし
-		}
+	//else
+	//{
+	//	// メッシュの親ノードをトランスフォーム元として計算
+	//	std::string nodeName = assimpMesh->mName.data;
+	//	auto nodeIt = std::find_if(m_nodes.begin(), m_nodes.end(),
+	//		[nodeName](const Node& val) {
+	//			return val.name == nodeName;
+	//		});
+	//	if (nodeIt == m_nodes.end())
+	//	{
+	//		return;	// ボーンデータなし
+	//	}
 
-		// メッシュでない親ノードを再帰探索
-		std::function<int(int)> FuncFindNode =
-			[&FuncFindNode, this, pScene](NodeIndex parent)
+	//	// メッシュでない親ノードを再帰探索
+	//	std::function<int(int)> FuncFindNode =
+	//		[&FuncFindNode, this, pScene](NodeIndex parent)
+	//	{
+	//		std::string name = m_nodes[parent].name;
+	//		for (UINT i = 0; i < pScene->mNumMeshes; ++i)
+	//		{
+	//			if (name == pScene->mMeshes[i]->mName.data)
+	//			{
+	//				return FuncFindNode(m_nodes[parent].parent);
+	//			}
+	//		}
+	//		return parent;
+	//	};
+
+	//	Bone bone;
+	//	bone.index = FuncFindNode(nodeIt->parent);
+	//	bone.invOffset = DirectX::XMMatrixInverse(nullptr, m_nodes[bone.index].mat);
+	//	for (auto vtxIt = mesh.vertices.begin(); vtxIt != mesh.vertices.end(); ++vtxIt)
+	//	{
+	//		vtxIt->weight[0] = 1.0f;
+	//	}
+
+	//	mesh.bones.resize(1);
+	//	mesh.bones[0] = bone;
+	//}
+
+else
+{
+	using namespace DirectX;
+
+	// メッシュ番号から所属ノードを探す
+	std::function<const aiNode* (const aiNode*)> FindMeshNode;
+
+	FindMeshNode = [&](const aiNode* node) -> const aiNode*
 		{
-			std::string name = m_nodes[parent].name;
-			for (UINT i = 0; i < pScene->mNumMeshes; ++i)
+			if (node == nullptr) return nullptr;
+
+			// このノードが対象メッシュを持っているか
+			for (unsigned int i = 0; i < node->mNumMeshes; ++i)
 			{
-				if (name == pScene->mMeshes[i]->mName.data)
+				if (node->mMeshes[i] ==
+					static_cast<unsigned int>(meshIdx))
 				{
-					return FuncFindNode(m_nodes[parent].parent);
+					return node;
 				}
 			}
-			return parent;
+
+			// 子ノードを再帰的に探索
+			for (unsigned int i = 0; i < node->mNumChildren; ++i)
+			{
+				const aiNode* result =
+					FindMeshNode(node->mChildren[i]);
+
+				if (result != nullptr)
+					return result;
+			}
+
+			return nullptr;
 		};
 
-		Bone bone;
-		bone.index = FuncFindNode(nodeIt->parent);
-		bone.invOffset = DirectX::XMMatrixInverse(nullptr, m_nodes[bone.index].mat);
-		for (auto vtxIt = mesh.vertices.begin(); vtxIt != mesh.vertices.end(); ++vtxIt)
+	const aiNode* ownerNode =
+		FindMeshNode(pScene->mRootNode);
+
+	if (ownerNode == nullptr)
+	{
+		OutputDebugStringA(
+			"Mesh owner node not found.\n");
+		return;
+	}
+
+	// Modelクラスのノード番号を探す
+	// Assimpの補助ノードはMakeBoneNodesで
+	// 統合しているため、親方向にも探索する
+	NodeIndex nodeIndex = INDEX_NONE;
+
+	const aiNode* current = ownerNode;
+
+	while (current != nullptr)
+	{
+		const std::string nodeName =
+			current->mName.C_Str();
+
+		auto it = std::find_if(
+			m_nodes.begin(),
+			m_nodes.end(),
+			[&](const Node& node)
+			{
+				return node.name == nodeName;
+			}
+		);
+
+		if (it != m_nodes.end())
 		{
-			vtxIt->weight[0] = 1.0f;
+			nodeIndex = static_cast<NodeIndex>(
+				it - m_nodes.begin()
+				);
+			break;
 		}
 
-		mesh.bones.resize(1);
-		mesh.bones[0] = bone;
+		current = current->mParent;
 	}
+
+	if (nodeIndex == INDEX_NONE)
+	{
+		OutputDebugStringA(
+			"Corresponding model node not found.\n");
+		return;
+	}
+
+	// ボーンを持たないメッシュは
+	// 所属ノードに追従する剛体として扱う
+	Bone bone = {};
+
+	bone.index = nodeIndex;
+
+	// 頂点はMakeMeshで既にスケール済み。
+	// CalcBones側のルートスケールを相殺する
+	// （通常の非反転モデルを想定）
+	if (m_loadScale == 0.0f)
+		return;
+
+	bone.invOffset = XMMatrixScaling(
+		1.0f / m_loadScale,
+		1.0f / m_loadScale,
+		1.0f / m_loadScale
+	);
+
+	mesh.bones.resize(1);
+	mesh.bones[0] = bone;
+
+	// 全頂点をこのノードに100%追従させる
+	for (auto& vertex : mesh.vertices)
+	{
+		for (int j = 0; j < 4; ++j)
+		{
+			vertex.weight[j] = 0.0f;
+			vertex.index[j] = 0;
+		}
+
+		vertex.weight[0] = 1.0f;
+	}
+	}
+
 }
 
 
@@ -1027,6 +1292,7 @@ void Model::CalcAnime(AnimeTransform kind, AnimeNo no)
 			continue;
 		}
 
+		m_hasAnime[kind][channelIt->index] = true;
 		//--- 該当ノードの姿勢をアニメーションで更新
 		Transform& transform = m_nodeTransform[kind][channelIt->index];
 		if (timeline.size() <= 1)
@@ -1075,65 +1341,310 @@ void Model::UpdateAnime(AnimeNo no, float tick)
 		}
 	}
 }
-void Model::CalcBones(NodeIndex index, const DirectX::XMMATRIX parent)
-{
-	//--- アニメーションごとのパラメータを合成
-	Transform transform;
-	// パラメトリック
-	if (m_playNo == PARAMETRIC_ANIME || m_blendNo == PARAMETRIC_ANIME)
-	{
-		LerpTransform(&transform, m_nodeTransform[PARAMETRIC0][index], m_nodeTransform[PARAMETRIC1][index], m_parametricBlend);
-		if (m_playNo == PARAMETRIC_ANIME)
-		{
-			m_nodeTransform[MAIN][index] = transform;
-		}
-		if (m_blendNo == PARAMETRIC_ANIME)
-		{
-			m_nodeTransform[BLEND][index] = transform;
-		}
-	}
-	// ブレンドアニメ
-	if (m_blendNo != ANIME_NONE)
-	{
-		LerpTransform(&transform, m_nodeTransform[MAIN][index], m_nodeTransform[BLEND][index], m_blendTime / m_blendTotalTime);
-	}
-	else
-	{
-		// メインアニメのみ
-		transform = m_nodeTransform[MAIN][index];
-	}
+//void Model::CalcBones(NodeIndex index, const DirectX::XMMATRIX parent)
+//{
+//	//--- アニメーションごとのパラメータを合成
+//	Transform transform;
+//	// パラメトリック
+//	if (m_playNo == PARAMETRIC_ANIME || m_blendNo == PARAMETRIC_ANIME)
+//	{
+//		LerpTransform(&transform, m_nodeTransform[PARAMETRIC0][index], m_nodeTransform[PARAMETRIC1][index], m_parametricBlend);
+//		if (m_playNo == PARAMETRIC_ANIME)
+//		{
+//			m_nodeTransform[MAIN][index] = transform;
+//		}
+//		if (m_blendNo == PARAMETRIC_ANIME)
+//		{
+//			m_nodeTransform[BLEND][index] = transform;
+//		}
+//	}
+//	// ブレンドアニメ
+//	if (m_blendNo != ANIME_NONE)
+//	{
+//		LerpTransform(&transform, m_nodeTransform[MAIN][index], m_nodeTransform[BLEND][index], m_blendTime / m_blendTotalTime);
+//	}
+//	else
+//	{
+//		// メインアニメのみ
+//		transform = m_nodeTransform[MAIN][index];
+//	}
+//
+//	// 該当ノードの姿勢行列を計算
+//	Node& node = m_nodes[index];
+//	DirectX::XMMATRIX local;
+//
+//	if (!hasAnimation)
+//	{
+//		local = node.bindLocal;
+//	}
+//	else
+//	{
+//		DirectX::XMMATRIX T = DirectX::XMMatrixTranslationFromVector(DirectX::XMLoadFloat3(&transform.translate));
+//		DirectX::XMMATRIX R = DirectX::XMMatrixRotationQuaternion(DirectX::XMLoadFloat4(&transform.quaternion));
+//		DirectX::XMMATRIX S = DirectX::XMMatrixScalingFromVector(DirectX::XMLoadFloat3(&transform.scale));
+//		local = S * R * T;
+//	}
+//	node.mat = local* parent;
+//
+//	// 子要素の姿勢を更新
+//	Children::iterator it = node.children.begin();
+//	while (it != node.children.end())
+//	{
+//		CalcBones(*it, node.mat);
+//		++it;
+//	}
+//}
 
-	// 該当ノードの姿勢行列を計算
+void Model::CalcBones(
+	NodeIndex index,
+	const DirectX::XMMATRIX parent)
+{
+	using namespace DirectX;
+
 	Node& node = m_nodes[index];
-	DirectX::XMMATRIX T = DirectX::XMMatrixTranslationFromVector(DirectX::XMLoadFloat3(&transform.translate));
-	DirectX::XMMATRIX R = DirectX::XMMatrixRotationQuaternion(DirectX::XMLoadFloat4(&transform.quaternion));
-	DirectX::XMMATRIX S = DirectX::XMMatrixScalingFromVector(DirectX::XMLoadFloat3(&transform.scale));
-	node.mat = (S * R * T) * parent;
 
-	// 子要素の姿勢を更新
-	Children::iterator it = node.children.begin();
-	while (it != node.children.end())
+	// アニメーション姿勢を行列に変換
+	auto MakeMatrix = [](const Transform& tr) -> XMMATRIX
+		{
+			XMMATRIX S = XMMatrixScalingFromVector(XMLoadFloat3(&tr.scale));
+			//XMMATRIX S = XMMatrixIdentity();
+			XMVECTOR q = XMQuaternionNormalize(XMLoadFloat4(&tr.quaternion));
+			XMMATRIX R = XMMatrixRotationQuaternion(q);
+
+			XMMATRIX T = XMMatrixTranslationFromVector(
+				XMLoadFloat3(&tr.translate));
+
+			return S * R * T;
+		};
+
+	XMMATRIX local = node.bindLocal;
+
+	// メインアニメーションがあるか
+	bool hasMain = m_hasAnime[MAIN][index];
+
+	// ブレンドアニメーションがあるか
+	bool hasBlend =
+		m_blendNo != ANIME_NONE &&
+		m_hasAnime[BLEND][index];
+
+	if (hasMain && hasBlend)
 	{
-		CalcBones(*it, node.mat);
-		++it;
+		// 2つのアニメーションを補間
+		float rate = 1.0f;
+
+		if (m_blendTotalTime > 0.0f)
+		{
+			rate = m_blendTime / m_blendTotalTime;
+		}
+
+		rate = (std::max)(0.0f,
+			(std::min)(rate, 1.0f));
+
+		Transform blended;
+
+		LerpTransform(
+			&blended,
+			m_nodeTransform[MAIN][index],
+			m_nodeTransform[BLEND][index],
+			rate
+		);
+
+		local = MakeMatrix(blended);
+	}
+	else if (hasBlend)
+	{
+		local = MakeMatrix(
+			m_nodeTransform[BLEND][index]);
+	}
+	else if (hasMain)
+	{
+		local = MakeMatrix(
+			m_nodeTransform[MAIN][index]);
+	}
+
+	// 初期姿勢またはアニメーション姿勢に
+	// 親ノードの変換を反映
+	node.mat = local * parent;
+
+	// 子ノードを再帰的に更新
+	for (NodeIndex child : node.children)
+	{
+		CalcBones(child, node.mat);
 	}
 }
 
-void Model::LerpTransform(Transform* pOut, const Transform& a, const Transform& b, float rate)
+
+//void Model::LerpTransform(Transform* pOut, const Transform& a, const Transform& b, float rate)
+//{
+//	DirectX::XMVECTOR vec[][2] = {
+//		{ DirectX::XMLoadFloat3(&a.translate),	DirectX::XMLoadFloat3(&b.translate) },
+//		{ DirectX::XMLoadFloat4(&a.quaternion),	DirectX::XMLoadFloat4(&b.quaternion) },
+//		{ DirectX::XMLoadFloat3(&a.scale),		DirectX::XMLoadFloat3(&b.scale) },
+//	};
+//	for (int i = 0; i < 3; ++i)
+//	{
+//		vec[i][0] = DirectX::XMVectorLerp(vec[i][0], vec[i][1], rate);
+//	}
+//	DirectX::XMStoreFloat3(&pOut->translate, vec[0][0]);
+//	DirectX::XMStoreFloat4(&pOut->quaternion, vec[1][0]);
+//	DirectX::XMStoreFloat3(&pOut->scale, vec[2][0]);
+//}
+
+
+void Model::LerpTransform(
+	Transform* pOut,
+	const Transform& a,
+	const Transform& b,
+	float rate)
 {
-	DirectX::XMVECTOR vec[][2] = {
-		{ DirectX::XMLoadFloat3(&a.translate),	DirectX::XMLoadFloat3(&b.translate) },
-		{ DirectX::XMLoadFloat4(&a.quaternion),	DirectX::XMLoadFloat4(&b.quaternion) },
-		{ DirectX::XMLoadFloat3(&a.scale),		DirectX::XMLoadFloat3(&b.scale) },
-	};
-	for (int i = 0; i < 3; ++i)
-	{
-		vec[i][0] = DirectX::XMVectorLerp(vec[i][0], vec[i][1], rate);
-	}
-	DirectX::XMStoreFloat3(&pOut->translate, vec[0][0]);
-	DirectX::XMStoreFloat4(&pOut->quaternion, vec[1][0]);
-	DirectX::XMStoreFloat3(&pOut->scale, vec[2][0]);
+	using namespace DirectX;
+
+	rate = (std::max)(0.0f,
+		(std::min)(rate, 1.0f));
+
+	// 位置は線形補間
+	XMVECTOR posA = XMLoadFloat3(&a.translate);
+	XMVECTOR posB = XMLoadFloat3(&b.translate);
+
+	XMVECTOR pos = XMVectorLerp(
+		posA, posB, rate);
+
+	// 回転は球面線形補間
+	XMVECTOR rotA = XMQuaternionNormalize(
+		XMLoadFloat4(&a.quaternion));
+
+	XMVECTOR rotB = XMQuaternionNormalize(
+		XMLoadFloat4(&b.quaternion));
+
+	XMVECTOR rot = XMQuaternionSlerp(
+		rotA, rotB, rate);
+
+	rot = XMQuaternionNormalize(rot);
+
+	// スケールは線形補間
+	XMVECTOR scaleA = XMLoadFloat3(&a.scale);
+	XMVECTOR scaleB = XMLoadFloat3(&b.scale);
+
+	XMVECTOR scale = XMVectorLerp(
+		scaleA, scaleB, rate);
+
+	XMStoreFloat3(&pOut->translate, pos);
+	XMStoreFloat4(&pOut->quaternion, rot);
+	XMStoreFloat3(&pOut->scale, scale);
 }
 
+bool Model::OptimizeMeshes()
+{
+	using namespace DirectX;
+	std::vector<Bone> globalBones;
+	std::vector<Mesh> mergedMeshes;
+
+	std::map<unsigned int, size_t> materialMap;
+	auto SameBone = [](const Bone& a, const Bone& b)
+		{
+			if (a.index != b.index)
+				return false;
+			XMFLOAT4X4 ma, mb;
+			XMStoreFloat4x4(&ma, a.invOffset);
+			XMStoreFloat4x4(&mb, b.invOffset);
+
+			const float* pa = &ma._11;
+			const float* pb = &mb._11;
+
+			for (int i = 0; i < 16; ++i)
+			{
+				if (fabsf(pa[i] - pb[i]) > 0.00001f)
+					return false;
+			}
+
+			return true;
+		};
+	for (const Mesh& src : m_meshes)
+	{
+		std::vector<unsigned int> remap(src.bones.size(), 0);
+		for (size_t i=0;i<src.bones.size();++i)
+		{
+			size_t globalIndex = globalBones.size();
+			for (size_t j = 0;j < globalBones.size();++j)
+			{
+				if (SameBone(src.bones[i], globalBones[j]))
+				{
+					globalIndex = j;
+					break;
+				}
+			}
+
+			if (globalIndex == globalBones.size())
+			{
+				if (globalBones.size() >= MAX_BONE)
+				{
+					return false;
+				}
+				globalBones.push_back(src.bones[i]);
+			}
+			remap[i] = static_cast<unsigned int>(globalIndex);
+		}
+		size_t targetIndex;
+		auto found = materialMap.find(src.materialID);
+		if (found == materialMap.end())
+		{
+			targetIndex = mergedMeshes.size();
+			materialMap[src.materialID] = targetIndex;
+
+			mergedMeshes.emplace_back();
+			Mesh& dst = mergedMeshes.back();
+			dst.pMesh = nullptr;
+			dst.materialID = src.materialID;
+		}
+		else
+		{
+			targetIndex = found->second;
+		}
+		Mesh& dst = mergedMeshes[targetIndex];
+		const size_t vertexOffset = dst.vertices.size();
+
+		for (const Vertex& srcVertex : src.vertices)
+		{
+			Vertex vertex = srcVertex;
+
+			for (int j = 0; j < 4; ++j)
+			{
+				if (vertex.weight[j] <= 0.0f)
+				{
+					vertex.index[j] = 0;
+					continue;
+				}
+
+				const unsigned int localIndex =
+					vertex.index[j];
+
+				if (localIndex >= remap.size())
+				{
+					return false;
+				}
+
+				vertex.index[j] = remap[localIndex];
+			}
+
+			dst.vertices.push_back(vertex);
+		}
+
+		// インデックスを統合後の頂点番号に変更
+		for (unsigned long index : src.indices)
+		{
+			dst.indices.push_back(
+				static_cast<unsigned long>(
+					vertexOffset + index
+					)
+			);
+		}
+	}
+
+	// すべての処理が成功してから反映
+	m_globalBones = std::move(globalBones);
+	m_meshes.swap(mergedMeshes);
+
+	return true;
+}
 
 

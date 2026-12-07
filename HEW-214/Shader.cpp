@@ -1,7 +1,7 @@
 #include "Shader.h"
 #include <d3dcompiler.h>
 #include <stdio.h>
-
+#include <algorithm>
 #pragma comment(lib, "d3dcompiler.lib")
 
 //----------
@@ -141,13 +141,21 @@ void Shader::WriteBuffer(UINT slot, void* pData)
 }
 void Shader::SetTexture(UINT slot, Texture* tex)
 {
-	if (!tex || slot >= m_pTextures.size()) { return; }
-	ID3D11ShaderResourceView* pTex = tex->GetResource();
+	if (slot >= m_pTextures.size())return;
+
+	ID3D11ShaderResourceView* pTex =tex ? tex->GetResource() :nullptr;
+
 	m_pTextures[slot] = pTex;
+
 	switch (m_kind)
 	{
-	case Vertex:	GetContext()->VSSetShaderResources(slot, 1, &pTex); break;
-	case Pixel:		GetContext()->PSSetShaderResources(slot, 1, &pTex); break;
+	case Vertex:
+		GetContext()->VSSetShaderResources(slot, 1, &pTex);
+		break;
+
+	case Pixel:
+		GetContext()->PSSetShaderResources(slot, 1, &pTex);
+		break;
 	}
 }
 
@@ -182,9 +190,34 @@ HRESULT Shader::Make(void* pData, UINT size)
 		hr = pDevice->CreateBuffer(&bufDesc, nullptr, &m_pBuffers[i]);
 		if (FAILED(hr)) { return hr; }
 	}
-	// テクスチャ領域作成
-	m_pTextures.resize(shaderDesc.TextureNormalInstructions, nullptr);
 
+	// 使用されているテクスチャスロット数を調べる
+	UINT textureSlotCount = 0;
+
+	for (UINT i = 0; i < shaderDesc.BoundResources; ++i)
+	{
+		D3D11_SHADER_INPUT_BIND_DESC bindDesc = {};
+
+		if (FAILED(
+			pReflection->GetResourceBindingDesc(i, &bindDesc)
+		))
+		{
+			continue;
+		}
+
+		if (bindDesc.Type == D3D_SIT_TEXTURE)
+		{
+			const UINT endSlot =
+				bindDesc.BindPoint + bindDesc.BindCount;
+
+			textureSlotCount =
+				(std::max)(textureSlotCount, endSlot);
+		}
+	}
+
+	m_pTextures.resize(textureSlotCount, nullptr);
+
+	pReflection->Release();
 	return MakeShader(pData, size);
 }
 
