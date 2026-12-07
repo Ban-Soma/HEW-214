@@ -40,10 +40,16 @@ void SceneTitle::Update()
     if (XInputGetState(0, &state) == ERROR_SUCCESS)
     {
         // キー入力でシーンを切り替え 
-        if (IsKeyTrigger(VK_RETURN) || state.Gamepad.wButtons & XINPUT_GAMEPAD_A) {
+        if (state.Gamepad.wButtons & XINPUT_GAMEPAD_A) {
             g_sound.PlaySe(SeCue::Button);
             SetNext(1); // １はゲームシーンを想定 
         }
+    }
+
+    // キー入力でシーンを切り替え 
+    if (IsKeyTrigger(VK_RETURN)) {
+        g_sound.PlaySe(SeCue::Button);
+        SetNext(1); // １はゲームシーンを想定 
     }
 	
 }
