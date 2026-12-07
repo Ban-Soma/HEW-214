@@ -159,14 +159,6 @@ void SceneGame::Update()
 	m_pGoal->Update();
 	m_pGround->Update();
 
-	if (m_pWaveManager->IsGameOver())
-	{
-		if(NextScene() == -1)
-		SetNext(2);
-
-		return;
-	}
-
 	//プレイヤーを先に動かす
 	m_pPlayer->Update();
 
@@ -193,6 +185,16 @@ void SceneGame::Update()
 	//デバッグ用数値の更新
 	m_debugInfo.Update();
 	m_uiManager.Update(*m_pPlayer, GameTime::UnScaleDeltaTime());
+
+	//ゲームオーバーステートならシーンを切り替え
+	if (m_pWaveManager->IsGameOver() || m_pPlayer->GetLife() == 0)
+	{
+		
+		if (NextScene() == -1)
+			SetNext(2);
+
+		return;
+	}
 }
 
 void SceneGame::Draw()

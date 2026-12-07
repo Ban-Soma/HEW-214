@@ -16,7 +16,7 @@ static XINPUT_STATE state{};
 SceneResult::SceneResult()
     :m_pLogo(nullptr)//ƒŠƒUƒ‹ƒg‰æ–Ê‚É•\Ž¦‚·‚é‰æ‘œ
 {
-   // g_sound.PlayBgm(BgmCue::Title);
+   g_sound.StopBgm();
 
     m_pLogo = new Texture();
     if (FAILED(m_pLogo->Create("Assets/Texture/GameOverScene.png")))
