@@ -127,7 +127,7 @@ SceneGame::SceneGame()
 	m_debugInfo.RegisterCombo(m_pPlayer->GetCombo());
 	m_waveUI.Initialize(device, context, "Assets/Fonts/APJapanesefont.ttf");
 	m_autoDashGauge.Initialize(device);
-
+	m_uiManager.Initialize(GetDevice(), *m_pPlayer);
 	g_sound.PlayBgm(BgmCue::Game);
 }
 
@@ -140,6 +140,7 @@ SceneGame::~SceneGame()
 	SAFE_DELETE(m_pCamera);
 	SAFE_DELETE(m_pGoal);
 	SAFE_DELETE(m_pGround);
+	m_uiManager.Finalize();
 	m_debugInfo.Finalize();
 	m_waveUI.Finalize();
 	m_autoDashGauge.Finalize();
@@ -157,8 +158,6 @@ void SceneGame::Update()
 
 	//プレイヤーを先に動かす
 	m_pPlayer->Update();
-
-
 
 	m_pEnemyManager->UpdateEnemyManager();
 	//当たり判定,コンボなどの更新
@@ -182,7 +181,7 @@ void SceneGame::Update()
 	}
 	//デバッグ用数値の更新
 	m_debugInfo.Update();
-	
+	m_uiManager.Update(*m_pPlayer, GameTime::UnScaleDeltaTime());
 }
 
 void SceneGame::Draw()
@@ -246,6 +245,6 @@ void SceneGame::Draw()
 	//デバッグ用数値の描画
 	m_debugInfo.Draw();
 
-	
+	m_uiManager.Draw(GetContext());
 	
 }

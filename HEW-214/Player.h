@@ -95,6 +95,7 @@ public:
 	State GetState();
 
 	Energy* GetEnergy();
+	const Energy* GetEnergy()const;
 	bool IsOverHeated()const;
 	std::uint64_t GetDashId() const;
 	void SetWallManager(WallManager* wallManager);
@@ -125,7 +126,7 @@ public:
 	
 	void EndDash();
 	void TakeDamage(int damage);
-	int GetLife();
+	int GetLife() const;
 	//コンボに応じた強制ダッシュ猶予
 	float GetAutoDashInterval() const;	
 	//強制ダッシュまでの残り時間

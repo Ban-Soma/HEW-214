@@ -13,6 +13,7 @@
 #include <utility>
 #include <cmath>
 #include "SoundManager.h"
+#include "Defines.h"
 
 CombatSystem::CombatSystem()
 {
@@ -27,51 +28,56 @@ CombatSystem::~CombatSystem()
     SAFE_DELETE(m_pWaveManager);
     
 }
-void CombatSystem::Update(Player& player, EnemyManager& enemyManager) 
+void CombatSystem::Update(Player& player,EnemyManager& enemyManager)
 {
+    const float dt = GameTime::UnScaleDeltaTime();
     m_ShockwaveManager.Update();
     m_ElectricEffectManager.Update(GameTime::UnScaleDeltaTime());
-
-    // ダッシュ中ではない場合
-    if (player.IsDashing() && m_lastDashId != player.GetDashId())
+    if (m_damageCooldown > 0.0f)
     {
-        m_lastDashId = player.GetDashId();
-        m_dashHitEnemies.clear();
+        m_damageCooldown = (std::max)(0.0f,m_damageCooldown - dt);
+    }
+    if (player.IsDashing())
+    {
+        if (m_lastDashId != player.GetDashId())
+        {
+            m_lastDashId = player.GetDashId();
+            m_dashHitEnemies.clear();
+        }
+
+        UpdateDashCombat(player, enemyManager);
+        return;
+    }
+    
+    UpdateNormalCombat(player, enemyManager);
+   
+}
+
+void CombatSystem::UpdateDashCombat(Player& player,EnemyManager& enemyManager)
+{
+    // 移動予定がない場合
+    if (!player.HasDashStep())
+    {
+        player.FinalizeDashStep();
+        return;
     }
 
-
-    // =========================================
-    // 1フレーム内の連続壁反射
-    // =========================================
-    constexpr float WALL_REFLECT_BONUS = 2.5f;
-    constexpr int MAX_REFLECTIONS_PER_FRAME = 6;
-    constexpr float EPSILON = 0.0001f;
-
-    // 最初にPlayerが計算した移動予定
     const auto firstStart = player.GetDashStepStart();
     const auto firstEnd = player.GetDashStepEnd();
 
     const float firstDx = firstEnd.x - firstStart.x;
     const float firstDz = firstEnd.z - firstStart.z;
 
-    // このフレームで移動できる残り距離
-    float frameRemaining = sqrtf(
-        firstDx * firstDx + firstDz * firstDz
-    );
+    float frameRemaining = sqrtf(firstDx * firstDx + firstDz * firstDz);
+
+    WallManager* wallManager = player.GetWallManager();
 
     int reflectionCount = 0;
     bool firstSegment = true;
-    bool requestedSlow = false;
 
-    WallManager* wallManager = player.GetWallManager();
-    Enemy* const* enemies = enemyManager.GetEnemies();
-
-    // フレーム内の移動距離が残っている間、繰り返す
-    while (frameRemaining > EPSILON &&
-        player.IsDashing() &&
-        player.GetDashRemaining() > EPSILON)
+    while (frameRemaining > EPSILON &&player.IsDashing() &&player.GetDashRemaining() > EPSILON)
     {
-        // 2回目以降は反射方向から移動予定を作り直す
+        // 反射後は新しい移動方向で計算
         if (!firstSegment)
         {
             player.PrepareDashSegment(frameRemaining);
@@ -88,197 +94,295 @@ void CombatSystem::Update(Player& player, EnemyManager& enemyManager)
         const float dx = end.x - start.x;
         const float dz = end.z - start.z;
 
-        const float segmentDistance = sqrtf(
-            dx * dx + dz * dz
-        );
+        const float segmentDistance =sqrtf(dx * dx + dz * dz);
 
         if (segmentDistance <= EPSILON)
             break;
 
-        // =====================================
-        // 壁との衝突判定
-        // =====================================
+        // 壁との衝突
         WallManager::WallHit wallHit = {};
         bool hitWall = false;
 
         if (wallManager != nullptr)
         {
-            hitWall = wallManager->SweepCircleXZ(
-                start,
-                end,
-                PLAYER_COLLISION,
-                wallHit
-            );
+            hitWall = wallManager->SweepCircleXZ(start,end,PLAYER_COLLISION,wallHit);
         }
 
         const float wallT = hitWall ? wallHit.t : 1.0f;
 
-        // =====================================
-        // 敵との衝突判定
-        // =====================================
-        struct EnemyHit
-        {
-            Enemy* enemy;
-            float t;
-        };
+        // 敵への攻撃判定
+        ProcessDashEnemyHits(player,enemyManager,start,end,hitWall,wallT);
 
-        std::vector<EnemyHit> enemyHits;
-        enemyHits.reserve(MAX_ENEMY);
-
-        for (int i = 0; i < MAX_ENEMY; ++i)
-        {
-            Enemy* enemy = enemies[i];
-
-            if (enemy == nullptr ||
-                !enemy->IsActive() ||
-                !enemy->IsAlive())
-                continue;
-
-            // 1ダッシュ1ヒット
-            if (m_dashHitEnemies.find(enemy) !=
-                m_dashHitEnemies.end())
-                continue;
-
-            float hitT = 0.0f;
-
-            if (!CollisionManager::CheckSwapCricle(
-                start,
-                end,
-                PLAYER_COLLISION,
-                enemy->GetPos(),
-                ENEMY_COLLISON,
-                hitT))
-                continue;
-
-            // 壁より奥の敵は無視する
-            if (hitWall && hitT >= wallT - 0.00001f)
-                continue;
-
-            enemyHits.push_back({ enemy, hitT });
-        }
-
-        // 移動開始地点に近い順に並べる
-        std::sort(
-            enemyHits.begin(),
-            enemyHits.end(),
-            [](const EnemyHit& a, const EnemyHit& b)
-            {
-                return a.t < b.t;
-            }
-        );
-
-        // =====================================
-        // 敵へのダメージ・撃破演出
-        // =====================================
-        for (const EnemyHit& hit : enemyHits)
-        {
-            Enemy* hitEnemy = hit.enemy;
-
-            if (!hitEnemy->IsActive() ||
-                !hitEnemy->IsAlive())
-                continue;
-
-            // 命中履歴へ登録
-            if (!m_dashHitEnemies.insert(hitEnemy).second)
-                continue;
-
-            hitEnemy->TakeDamage(1);
-
-            if (!hitEnemy->IsAlive() ||
-                !hitEnemy->IsActive())
-            {
-                player.GetEnergy()->OnEnemyKilled();
-                m_pWaveManager->AddDeadEnemyCount();
-                if (m_pElectricLights)
-                {
-                    DirectX::XMFLOAT3 pos =
-                        hitEnemy->GetPos();
-
-                    pos.y = 1.5f;
-
-                    m_pElectricLights->SpawnFlash(
-                        pos,
-                        50.0f,
-                        300.0f,
-                        0.40f
-                    );
-                }
-
-                m_ShockwaveManager.Spawn(hitEnemy->GetPos());
-
-                DirectX::XMFLOAT3 pos =hitEnemy->GetPos();
-
-                LightningSettings settings;
-
-                settings.width = 0.007f;
-                settings.jitter = 0.06f;
-                settings.segments = 12;
-                settings.lifetime = 0.15f;
-                settings.refreshInterval = 0.035f;
-                settings.branchProbability = 0.25f;
-                settings.branchLength = 0.30f;
-                settings.maxBranches = 6;
-
-                pos.y = 0.5f;
-
-                //雷エフェクト発生のタイミングに合わせて撃破音の再生
-                g_sound.PlaySe(SeCue::Kaminari);
-                m_ElectricEffectManager.SpawnRadial(
-                    pos, 9, 0.7f, 2.8f, settings
-                );
-                
-                GameTime::Killslow();
-				m_pCamera->StartShake(0.15f, 0.25f);
-            }
-        }
-
-        // =====================================
-        // 移動位置を確定
-        // =====================================
+        // 移動を確定
         const float t = hitWall ? wallHit.t : 1.0f;
 
         const float traveled = segmentDistance * t;
 
         player.CommitDashStep(t);
 
-        // このフレームの移動可能距離を消費
-        frameRemaining = (std::max)(
-            0.0f,
-            frameRemaining - traveled
-            );
+        frameRemaining = (std::max)(0.0f,frameRemaining - traveled);
 
-        // 壁に当たらなければ移動終了
+        // 壁に当たっていなければ終了
         if (!hitWall)
             break;
 
-        // 衝突地点から全く移動できない場合は
-        // 無限反射や距離の無限増加を防ぐ
+        // 無限反射防止
         if (traveled <= EPSILON)
             break;
 
-        // =====================================
-        // 壁反射処理
-        // =====================================
+        // 壁反射
         player.ReflectDash(wallHit.normal);
 
-        // 反射するたびにダッシュ残距離を延長
+        // 反射ボーナス
         player.AddDashDistance(WALL_REFLECT_BONUS);
 
-        // 反射後のスロー復帰フェーズを開始
+        // スロー処理
         GameTime::OnWallReflection();
+
         ++reflectionCount;
 
-        // 1フレームの最大反射回数
         if (reflectionCount >= MAX_REFLECTIONS_PER_FRAME)
             break;
-
-        // ここでwhileの先頭に戻る
-        // 反射後の方向で残り距離を移動する
     }
 
-    // ダッシュ終了判定
     player.FinalizeDashStep();
+}
 
+void CombatSystem::ProcessDashEnemyHits(Player& player,EnemyManager& enemyManager,const DirectX::XMFLOAT3& start,const DirectX::XMFLOAT3& end,bool hitWall,float wallT)
+{
+    struct EnemyHit
+    {
+        Enemy* enemy;
+        float t;
+    };
+
+    Enemy* const* enemies = enemyManager.GetEnemies();
+
+    std::vector<EnemyHit> enemyHits;
+    enemyHits.reserve(MAX_ENEMY);
+
+    // =====================================
+    // 1. 命中候補を探す
+    // =====================================
+    for (int i = 0; i < MAX_ENEMY; ++i)
+    {
+        Enemy* enemy = enemies[i];
+
+        if (enemy == nullptr ||!enemy->IsActive() ||!enemy->IsAlive())
+        {
+            continue;
+        }
+
+        // 同じダッシュで命中済み
+        if (m_dashHitEnemies.find(enemy) !=m_dashHitEnemies.end())
+        {
+            continue;
+        }
+
+        float hitT = 0.0f;
+
+        if (!CollisionManager::CheckSwapCricle(start,end,PLAYER_COLLISION,enemy->GetPos(),ENEMY_COLLISON,hitT))
+        {
+            continue;
+        }
+
+        // 壁の向こうの敵は攻撃しない
+        if (hitWall && hitT >= wallT - 0.00001f)
+            continue;
+
+        enemyHits.push_back({ enemy, hitT });
+    }
+
+    // =====================================
+    // 2. 命中位置が近い順にソート
+    // =====================================
+    std::sort(enemyHits.begin(),enemyHits.end(),[](const EnemyHit& a, const EnemyHit& b)
+        {
+            return a.t < b.t;
+        }
+    );
+
+    // =====================================
+    // 3. 敵にダメージを与える
+    // =====================================
+    for (const EnemyHit& hit : enemyHits)
+    {
+        Enemy* enemy = hit.enemy;
+
+        if (!enemy->IsActive() || !enemy->IsAlive())
+            continue;
+
+        // 1回のダッシュで同じ敵を複数回攻撃しない
+        if (!m_dashHitEnemies.insert(enemy).second)
+            continue;
+
+        enemy->TakeDamage(1);
+
+        // 今回の攻撃で死亡した場合
+        if (!enemy->IsAlive() || !enemy->IsActive())
+        {
+            OnEnemyKilled(player, enemy);
+        }
+    }
+}
+
+
+void CombatSystem::OnEnemyKilled(Player& player,Enemy* enemy)
+{
+    if (enemy == nullptr)
+        return;
+
+    const DirectX::XMFLOAT3 enemyPos =enemy->GetPos();
+
+    // エネルギー回復
+    player.GetEnergy()->OnEnemyKilled();
+
+    // Waveの撃破数を加算
+    if (m_pWaveManager != nullptr)
+    {
+        m_pWaveManager->AddDeadEnemyCount();
+    }
+
+    // 電撃ライト
+    if (m_pElectricLights != nullptr)
+    {
+        DirectX::XMFLOAT3 lightPos = enemyPos;
+        lightPos.y = 1.5f;
+
+        m_pElectricLights->SpawnFlash(lightPos,50.0f,300.0f,0.40f);
+    }
+
+    // 衝撃波
+    m_ShockwaveManager.Spawn(enemyPos);
+
+    // 雷エフェクト
+    LightningSettings settings;
+
+    settings.width = 0.007f;
+    settings.jitter = 0.06f;
+    settings.segments = 12;
+    settings.lifetime = 0.15f;
+    settings.refreshInterval = 0.035f;
+    settings.branchProbability = 0.25f;
+    settings.branchLength = 0.30f;
+    settings.maxBranches = 6;
+
+    DirectX::XMFLOAT3 effectPos = enemyPos;
+    effectPos.y = 0.5f;
+
+    // 撃破音
+    g_sound.PlaySe(SeCue::Kaminari);
+
+    m_ElectricEffectManager.SpawnRadial(effectPos,9,0.7f,2.8f,settings);
+
+    // 撃破時のスロー
+    GameTime::Killslow();
+
+    // カメラシェイク
+    if (m_pCamera != nullptr)
+    {
+        m_pCamera->StartShake(0.15f, 0.25f);
+    }
+}
+void CombatSystem::UpdateNormalCombat(Player& player,EnemyManager& enemyManager)
+{
+    // HPが0以下なら被弾判定を行わない
+    if (player.GetLife() <= 0)
+        return;
+
+    // 無敵時間中は被弾しない
+    if (m_damageCooldown > 0.0f)
+        return;
+
+    // 敵との接触判定
+    if (CheckEnemyCollision(player, enemyManager))
+        return;
+
+    // 弾との接触判定
+    CheckBulletCollision(player, enemyManager);
+}
+
+bool CombatSystem::CheckEnemyCollision(Player& player,EnemyManager& enemyManager)
+{
+    Enemy* const* enemies = enemyManager.GetEnemies();
+
+    const auto playerPos = player.GetPos();
+
+    const float collisionRadius =PLAYER_COLLISION + ENEMY_COLLISON;
+
+    const float radiusSq =collisionRadius * collisionRadius;
+
+    for (int i = 0; i < MAX_ENEMY; ++i)
+    {
+        Enemy* enemy = enemies[i];
+
+        if (enemy == nullptr ||!enemy->IsActive() ||!enemy->IsAlive())
+        {
+            continue;
+        }
+
+        const auto enemyPos = enemy->GetPos();
+
+        const float dx = playerPos.x - enemyPos.x;
+        const float dz = playerPos.z - enemyPos.z;
+
+        const float distanceSq = dx * dx + dz * dz;
+
+        if (distanceSq > radiusSq)
+            continue;
+
+        // ここでプレイヤーの被弾処理を呼ぶ
+        
+        // ※実際のダメージAPIに合わせて接続する
+        player.TakeDamage(1);
+        m_damageCooldown = DAMAGE_INVINCIBLE_TIME;
+        return true;
+    }
+    return false;
+}
+bool CombatSystem::CheckBulletCollision(Player& player,EnemyManager& enemyManager)
+{
+    auto* bullets = enemyManager.Getbullets();
+
+    if (bullets == nullptr)
+        return false;
+    const DirectX::XMFLOAT3 playerPos =player.GetPos();
+
+    // 弾の衝突半径
+    // BULLET_SCALEを仮の半径として使用
+    const float bulletRadius = BULLET_SCALE;
+
+    const float collisionRadius =PLAYER_COLLISION + bulletRadius;
+
+    const float radiusSq =collisionRadius * collisionRadius;
+    for (auto& bullet : *bullets)
+    {
+        if (!bullet.IsActive())
+            continue;
+
+        const DirectX::XMFLOAT3 bulletPos =bullet.GetPos();
+
+        const float dx = playerPos.x - bulletPos.x;
+        const float dz = playerPos.z - bulletPos.z;
+
+        const float distanceSq =dx * dx + dz * dz;
+
+        if (distanceSq > radiusSq)
+            continue;
+
+        // プレイヤーへダメージ
+        player.TakeDamage(1);
+
+        // 命中した弾を消す
+        bullet.SetActive(false);
+
+        // 被弾後の無敵時間を開始
+        m_damageCooldown = DAMAGE_INVINCIBLE_TIME;
+
+        return true;
+    }
+
+    return false;
 }
 
 void CombatSystem::Draw(Camera* camera,BloomEffect* bloom)

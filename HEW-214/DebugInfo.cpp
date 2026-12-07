@@ -94,9 +94,6 @@ void DebugInfo::Update()
     ss << "Life        : " << values.life << "\n";
     ss << "Combo       : " << values.combo << "\n";
 
-    ss << "Dash Speed  : " << values.dashSpeed << "\n";
-    ss << "Enemy Count : " << values.enemyCount << "\n";
-    ss << "Wave        : " << values.wave << "\n";
     ss << "\n=== PERFORMANCE ===\n";
     ss << std::fixed << std::setprecision(2);
 

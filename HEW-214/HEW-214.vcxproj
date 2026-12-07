@@ -169,6 +169,7 @@
     <ClCompile Include="Energy.cpp" />
     <ClCompile Include="Enemy.cpp" />
     <ClCompile Include="EnemyManager.cpp" />
+    <ClCompile Include="EnergyUI.cpp" />
     <ClCompile Include="Fade.cpp" />
     <ClCompile Include="FadeBlack.cpp" />
     <ClCompile Include="FloorRenderer.cpp" />
@@ -199,6 +200,7 @@
     <ClCompile Include="ImpactParticleManager.cpp" />
     <ClCompile Include="ImpactParticleRenderer.cpp" />
     <ClCompile Include="Input.cpp" />
+    <ClCompile Include="LifeCoreUI.cpp" />
     <ClCompile Include="LightningArc.cpp" />
     <ClCompile Include="LightningRenderer.cpp" />
     <ClCompile Include="Main.cpp" />
@@ -225,6 +227,7 @@
     <ClCompile Include="Sprite.cpp" />
     <ClCompile Include="Startup.cpp" />
     <ClCompile Include="Texture.cpp" />
+    <ClCompile Include="UIManager.cpp" />
     <ClCompile Include="WaveManager.cpp" />
     <ClCompile Include="Wall.cpp" />
     <ClCompile Include="WallManager.cpp" />
@@ -252,6 +255,7 @@
     <ClInclude Include="Energy.h" />
     <ClInclude Include="Enemy.h" />
     <ClInclude Include="EnemyManager.h" />
+    <ClInclude Include="EnergyUI.h" />
     <ClInclude Include="Fade.h" />
     <ClInclude Include="FadeBlack.h" />
     <ClInclude Include="FloorRenderer.h" />
@@ -288,6 +292,7 @@
     <ClInclude Include="ImpactParticleManager.h" />
     <ClInclude Include="ImpactParticleRenderer.h" />
     <ClInclude Include="Input.h" />
+    <ClInclude Include="LifeCoreUI.h" />
     <ClInclude Include="LightningArc.h" />
     <ClInclude Include="LightningRenderer.h" />
     <ClInclude Include="Main.h" />
@@ -315,6 +320,7 @@
     <ClInclude Include="Texture.h" />
     <ClInclude Include="CollisionManager.h" />
     <ClInclude Include="AutoDashGauge.h" />
+    <ClInclude Include="UIManager.h" />
     <ClInclude Include="WaveManager.h" />
     <ClInclude Include="Wall.h" />
     <ClInclude Include="WallManager.h" />
