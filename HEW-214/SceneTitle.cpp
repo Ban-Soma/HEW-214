@@ -4,6 +4,14 @@
 #include "Sprite.h"
 #include "Defines.h"
 #include "SoundManager.h"
+#include <Xinput.h>
+#include <Windows.h>
+
+#pragma comment(lib, "Xinput.lib")
+
+// Xboxコントローラー
+    // コントローラーの入力情報を格納する構造体
+XINPUT_STATE state{};
 
 SceneTitle::SceneTitle()
 	:m_pLogo(nullptr)//タイトル画面に表示する画像
@@ -28,11 +36,16 @@ SceneTitle::~SceneTitle()
 //更新処理
 void SceneTitle::Update()
 {
-	// キー入力でシーンを切り替え 
-	if (IsKeyTrigger(VK_RETURN)) {
-        g_sound.PlaySe(SeCue::Button);
-		SetNext(1); // １はゲームシーンを想定 
-	}
+    // 入力状態を初期化
+    if (XInputGetState(0, &state) == ERROR_SUCCESS)
+    {
+        // キー入力でシーンを切り替え 
+        if (IsKeyTrigger(VK_RETURN) || state.Gamepad.wButtons & XINPUT_GAMEPAD_A) {
+            g_sound.PlaySe(SeCue::Button);
+            SetNext(1); // １はゲームシーンを想定 
+        }
+    }
+	
 }
 
 void SceneTitle::Draw()
