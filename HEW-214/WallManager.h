@@ -3,10 +3,15 @@
 
 #include <vector>
 #include "Wall.h"
+#include"ContectShdow.h"
+#include "Texture.h"
 
 class WallManager
 {
 public:
+    WallManager();
+    ~WallManager();
+
     struct WallHit
     {
         float t = 1.0f;  // ˆÚ“®ü•ªã‚ÌÕ“ËŠ„‡i0`1j
@@ -23,6 +28,11 @@ public:
     ) const;
 
 private:
+    Texture* m_pShadowTexture;
+    ContactShadow* m_pContactShadow;
+
+
+private:
     std::vector<Wall> m_walls;
 public:
     DirectX::XMFLOAT3 ResolveMovement(
@@ -31,8 +41,7 @@ public:
         float radius
     ) const;
 public:
-    void Init();
-
+    void Init(const char* shadowTexturePath);
     void AddWall(
         const DirectX::XMFLOAT3& pos,
         const DirectX::XMFLOAT3& size
@@ -40,5 +49,5 @@ public:
 
     void Clear();
     const std::vector<Wall>& GetWalls() const;
-    void Draw() const;
+    void Draw();
 };
