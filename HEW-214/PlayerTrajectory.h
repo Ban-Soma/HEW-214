@@ -16,6 +16,9 @@ private:
 	// 各座標が追加されてからの経過時間を保存
 	std::vector<float> m_pointTimes;
 
+	// 爆発する軌跡の座標を保存
+	std::vector<DirectX::XMFLOAT3> m_explosionPoints;
+
 	// 交差した場所
 	std::vector<DirectX::XMFLOAT3> m_intersectionPoints;
 

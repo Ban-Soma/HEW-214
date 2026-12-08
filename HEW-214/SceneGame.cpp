@@ -24,6 +24,8 @@ SceneGame::SceneGame()
 {
 	// 乱数の初期化
 	srand((unsigned int)time(NULL));
+
+	m_fontsystem.Initialize(GetDevice(), GetContext(),"Assets/Fonts/APJapanesefont.ttf",24);
 	if (!m_bloom.Initialize(GetDefaultRTV()->GetWidth(), GetDefaultRTV()->GetHeight()))
 	{
 		DebugBreak();
@@ -83,7 +85,7 @@ SceneGame::SceneGame()
 
 	m_floorRenderer.SetSceneShadows(&m_sceneShadows);
 
-	m_wallManager.Init();
+	m_wallManager.Init("Assets/Texture/Shadow1.png");
 	m_bloom.SetThreshold(1.3f);
 
 	m_bloom.SetStrength(0.65f);
@@ -97,7 +99,7 @@ SceneGame::SceneGame()
 
 	m_pCamera = new CameraDebug();
 
-	m_pPlayer = new Player();
+	m_pPlayer = new Player();;
 	m_pPlayer->LoadFbx("Assets/Model/hero.fbx");
 	m_pPlayer->SetPos(0.0f, 0.2f, 0.0f);
 	m_pPlayer->SetScale(0.2f, 0.2f, 0.2f);
@@ -114,6 +116,7 @@ SceneGame::SceneGame()
 
 
 	m_combatSystem = new CombatSystem;
+	m_combatSystem->Register(m_pPlayer, m_pEnemyManager);
 	m_combatSystem->SetElectricLightManager(&m_electricLights);
 	m_combatSystem->SetCamera(m_pCamera);
 	m_combatSystem->SetWaveManager(m_pWaveManager);
@@ -127,7 +130,7 @@ SceneGame::SceneGame()
 	m_debugInfo.RegisterCombo(m_pPlayer->GetCombo());
 	m_waveUI.Initialize(device, context, "Assets/Fonts/APJapanesefont.ttf");
 	m_autoDashGauge.Initialize(device);
-
+	m_uiManager.Initialize(GetDevice(), *m_pPlayer,m_fontsystem);
 	g_sound.PlayBgm(BgmCue::Game);
 }
 
@@ -140,6 +143,7 @@ SceneGame::~SceneGame()
 	SAFE_DELETE(m_pCamera);
 	SAFE_DELETE(m_pGoal);
 	SAFE_DELETE(m_pGround);
+	m_uiManager.Finalize();
 	m_debugInfo.Finalize();
 	m_waveUI.Finalize();
 	m_autoDashGauge.Finalize();
@@ -158,11 +162,9 @@ void SceneGame::Update()
 	//プレイヤーを先に動かす
 	m_pPlayer->Update();
 
-
-
 	m_pEnemyManager->UpdateEnemyManager();
 	//当たり判定,コンボなどの更新
-	m_combatSystem->Update(*m_pPlayer, *m_pEnemyManager);
+	m_combatSystem->Update();
 	m_electricLights.Update(GameTime::UnScaleDeltaTime());
 	m_pEnemyManager->DeadEnemy();
 	
@@ -182,7 +184,17 @@ void SceneGame::Update()
 	}
 	//デバッグ用数値の更新
 	m_debugInfo.Update();
-	
+	m_uiManager.Update(*m_pPlayer, GameTime::UnScaleDeltaTime());
+
+	//ゲームオーバーステートならシーンを切り替え
+	if (m_pWaveManager->IsGameOver() || m_pPlayer->GetLife() == 0)
+	{
+		
+		if (NextScene() == -1)
+			SetNext(2);
+
+		return;
+	}
 }
 
 void SceneGame::Draw()
@@ -246,6 +258,6 @@ void SceneGame::Draw()
 	//デバッグ用数値の描画
 	m_debugInfo.Draw();
 
-	
+	m_uiManager.Draw(GetContext());
 	
 }

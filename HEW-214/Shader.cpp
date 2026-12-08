@@ -46,28 +46,6 @@ HRESULT Shader::Load(const char* pFileName)
 	if (pData) { delete[] pData; }
 	return hr;
 }
-//HRESULT Shader::Compile(const char *pCode)
-//{
-//	static const char *pTargetList[] = 
-//	{
-//		"vs_5_0",
-//		"ps_5_0"
-//	};
-//
-//	HRESULT hr;
-//	ID3DBlob *pBlob;
-//	ID3DBlob *error;
-//	UINT compileFlag = D3DCOMPILE_DEBUG | D3DCOMPILE_SKIP_OPTIMIZATION;
-//	hr = D3DCompile(pCode, strlen(pCode), nullptr, nullptr, nullptr,
-//		"main", pTargetList[m_kind], compileFlag, 0, &pBlob, &error);
-//	if (FAILED(hr)) { return hr; }
-//
-//	// シェーダ作成
-//	hr = Make(pBlob->GetBufferPointer(), (UINT)pBlob->GetBufferSize());
-//	SAFE_RELEASE(pBlob);
-//	SAFE_RELEASE(error);
-//	return hr;
-//}
 
 HRESULT Shader::Compile(const char* pCode)
 {
@@ -84,29 +62,12 @@ HRESULT Shader::Compile(const char* pCode)
 		D3DCOMPILE_DEBUG |
 		D3DCOMPILE_SKIP_OPTIMIZATION;
 
-	HRESULT hr = D3DCompile(
-		pCode,
-		strlen(pCode),
-		nullptr,
-		nullptr,
-		nullptr,
-		"main",
-		pTargetList[m_kind],
-		compileFlag,
-		0,
-		&pBlob,
-		&error
-	);
+	HRESULT hr = D3DCompile(pCode,strlen(pCode),nullptr,nullptr,nullptr,"main",pTargetList[m_kind],compileFlag,0,&pBlob,&error);
 
 	// コンパイルエラー・警告を表示
 	if (error != nullptr)
-	{
-		OutputDebugStringA(
-			static_cast<const char*>(
-				error->GetBufferPointer()
-				)
-		);
-	}
+		OutputDebugStringA(static_cast<const char*>(error->GetBufferPointer()));
+	
 
 	SAFE_RELEASE(error);
 
@@ -117,18 +78,13 @@ HRESULT Shader::Compile(const char* pCode)
 	}
 
 	// シェーダー作成
-	hr = Make(
-		pBlob->GetBufferPointer(),
-		static_cast<UINT>(pBlob->GetBufferSize())
-	);
+	hr = Make(pBlob->GetBufferPointer(),static_cast<UINT>(pBlob->GetBufferSize()));
 
 	SAFE_RELEASE(pBlob);
 
 	if (FAILED(hr))
 	{
-		OutputDebugStringA(
-			"Shader::Make() failed.\n"
-		);
+		OutputDebugStringA("Shader::Make() failed.\n");
 	}
 
 	return hr;
@@ -136,8 +92,8 @@ HRESULT Shader::Compile(const char* pCode)
 
 void Shader::WriteBuffer(UINT slot, void* pData)
 {
-	if(slot < m_pBuffers.size())
-		GetContext()->UpdateSubresource(m_pBuffers[slot], 0, nullptr, pData, 0, 0);
+	if (slot >= m_pBuffers.size() ||m_pBuffers[slot] == nullptr ||pData == nullptr)return;
+	GetContext()->UpdateSubresource(m_pBuffers[slot],0,nullptr,pData,0,0);
 }
 void Shader::SetTexture(UINT slot, Texture* tex)
 {
@@ -161,63 +117,99 @@ void Shader::SetTexture(UINT slot, Texture* tex)
 
 HRESULT Shader::Make(void* pData, UINT size)
 {
-	HRESULT hr;
-	ID3D11Device* pDevice = GetDevice();
+	ID3D11Device* device = GetDevice();
 
-	// 解析用のリフレクション作成
-	ID3D11ShaderReflection* pReflection;
-	hr = D3DReflect(pData, size, IID_PPV_ARGS(&pReflection));
-	if (FAILED(hr)) { return hr; }
+	ID3D11ShaderReflection* reflection = nullptr;
 
-	// 定数バッファ作成
-	D3D11_SHADER_DESC shaderDesc;
-	pReflection->GetDesc(&shaderDesc);
-	m_pBuffers.resize(shaderDesc.ConstantBuffers, nullptr);
-	for (UINT i = 0; i < shaderDesc.ConstantBuffers; ++i)
+	HRESULT hr = D3DReflect(pData,size,IID_PPV_ARGS(&reflection));
+
+	if (FAILED(hr))return hr;
+
+	D3D11_SHADER_DESC shaderDesc = {};
+	hr = reflection->GetDesc(&shaderDesc);
+
+	if (FAILED(hr))
 	{
-		// シェーダーの定数バッファの情報を取得
-		D3D11_SHADER_BUFFER_DESC shaderBufDesc;
-		ID3D11ShaderReflectionConstantBuffer* cbuf = pReflection->GetConstantBufferByIndex(i);
-		cbuf->GetDesc(&shaderBufDesc);
-
-		// 作成するバッファの情報
-		D3D11_BUFFER_DESC bufDesc = {};
-		bufDesc.ByteWidth = shaderBufDesc.Size;
-		bufDesc.Usage = D3D11_USAGE_DEFAULT;
-		bufDesc.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
-
-		// バッファの作成
-		hr = pDevice->CreateBuffer(&bufDesc, nullptr, &m_pBuffers[i]);
-		if (FAILED(hr)) { return hr; }
+		reflection->Release();
+		return hr;
 	}
 
-	// 使用されているテクスチャスロット数を調べる
-	UINT textureSlotCount = 0;
+	UINT constantBufferSlots = 0;
+	UINT textureSlots = 0;
 
+	// 実際に使用するレジスタ番号を調べる
 	for (UINT i = 0; i < shaderDesc.BoundResources; ++i)
 	{
+		D3D11_SHADER_INPUT_BIND_DESC desc = {};
+
+		hr = reflection->GetResourceBindingDesc(i, &desc);
+
+		if (FAILED(hr))
+			continue;
+
+		if (desc.Type == D3D_SIT_CBUFFER)
+		{
+			constantBufferSlots = (std::max)(constantBufferSlots,desc.BindPoint + desc.BindCount);
+		}
+		else if (desc.Type == D3D_SIT_TEXTURE)
+		{
+			textureSlots = (std::max)(textureSlots,desc.BindPoint + desc.BindCount);
+		}
+	}
+
+	m_pBuffers.resize(constantBufferSlots, nullptr);
+	m_pTextures.resize(textureSlots, nullptr);
+
+	// 定数バッファを実際のBindPointに格納する
+	for (UINT i = 0; i < shaderDesc.ConstantBuffers; ++i)
+	{
+		ID3D11ShaderReflectionConstantBuffer* buffer =reflection->GetConstantBufferByIndex(i);
+
+		D3D11_SHADER_BUFFER_DESC bufferDesc = {};
+
+		hr = buffer->GetDesc(&bufferDesc);
+
+		if (FAILED(hr))
+			break;
+
 		D3D11_SHADER_INPUT_BIND_DESC bindDesc = {};
 
-		if (FAILED(
-			pReflection->GetResourceBindingDesc(i, &bindDesc)
-		))
+		hr = reflection->GetResourceBindingDescByName(bufferDesc.Name,&bindDesc);
+
+		if (FAILED(hr))
+			break;
+
+		if (bindDesc.Type != D3D_SIT_CBUFFER ||bindDesc.BindPoint >= m_pBuffers.size())
 		{
 			continue;
 		}
 
-		if (bindDesc.Type == D3D_SIT_TEXTURE)
-		{
-			const UINT endSlot =
-				bindDesc.BindPoint + bindDesc.BindCount;
+		D3D11_BUFFER_DESC desc = {};
+		desc.ByteWidth = bufferDesc.Size;
+		desc.Usage = D3D11_USAGE_DEFAULT;
+		desc.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
 
-			textureSlotCount =
-				(std::max)(textureSlotCount, endSlot);
-		}
+		hr = device->CreateBuffer(&desc,nullptr,&m_pBuffers[bindDesc.BindPoint]);
+
+		if (FAILED(hr))
+			break;
 	}
 
-	m_pTextures.resize(textureSlotCount, nullptr);
+	reflection->Release();
 
-	pReflection->Release();
+	if (FAILED(hr))
+	{
+		for (auto& buffer : m_pBuffers)
+		{
+			SAFE_RELEASE(buffer);
+		}
+
+		m_pBuffers.clear();
+		m_pTextures.clear();
+
+		return hr;
+	}
+
 	return MakeShader(pData, size);
 }
 

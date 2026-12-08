@@ -213,12 +213,19 @@ void PlayerTrajectory::AddPoint(DirectX::XMFLOAT3 pos)
 	float distance = sqrtf(dx * dx + dz * dz);
 
 	// 一定距離移動したら座標を保存
-	if (distance >= m_addDistance)
+	//if (distance >= m_addDistance)
+	//{
+	//	// 新しい座標を保存
+	//	m_points.push_back(pos);
+	//	// 経過時間を初期化
+	//	m_pointTimes.push_back(0.0f);
+	//}
+
+
+	// 一定距離未満なら座標を追加しない
+	if (distance < m_addDistance)
 	{
-		// 新しい座標を保存
-		m_points.push_back(pos);
-		// 経過時間を初期化
-		m_pointTimes.push_back(0.0f);
+		return;
 	}
 
 
@@ -230,22 +237,34 @@ void PlayerTrajectory::AddPoint(DirectX::XMFLOAT3 pos)
 		{
 			DirectX::XMFLOAT3 hitPos;
 			
-			bool isHit = CheckIntersection(
-				  last
-				, pos
-				, m_points[i]
-				, m_points[i + 1]
-				, hitPos
-			);
-
-			if (isHit)
+			// 交差したか判定
+			if (CheckIntersection(
+				m_points[i], m_points[i + 1],
+				last, pos,
+				hitPos))
 			{
-				// 交差した座標を保存
-				m_intersectionPoints.push_back(hitPos);
+				// 交差した瞬間の座標を保存
+				m_explosionPoints = m_points;
+				m_explosionPoints.push_back(pos);
+
+
+				// 軌跡をすべて削除
+				m_points.clear();
+				m_pointTimes.clear();
+				m_intersectionPoints.clear();
+
+				return;
+			
 			}
+
+
 		
 		}
 	}
+
+	// 交差していなければ座標を保存
+	m_points.push_back(pos);
+	m_pointTimes.push_back(0.0f);
 
 
 

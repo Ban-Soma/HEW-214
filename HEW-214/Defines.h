@@ -5,6 +5,7 @@
 #include <Windows.h>
 #include <stdarg.h>
 #include <stdio.h>
+#include <Xinput.h>
 
 static const int FPS = 60;
 static const float fFPS = static_cast<float>(FPS);
@@ -39,13 +40,13 @@ static constexpr float DASH_DISTANCE = 3.6f;//ダッシュの距離
 static constexpr int PLAYER_LIFE = 3;//プレイヤーのライフ
 
 static constexpr float SLOW_LEAD_TIME = 0.06f;//壁に接近する時間の目安
-static constexpr float EPSILON = 0.0001f;//誤差の許容値
 
 constexpr float BASE_INTERVAL = 2.0f;//コンボが0の時の自動ダッシュ間隔
 constexpr float MIN_INTERVAL = 0.1f;//自動ダッシュ間隔の最小値
 constexpr int COMBO_STEP = 10;//コンボが何回ごとに自動ダッシュ間隔を短縮するか
 constexpr float REDUCTION_PER_STEP = 0.2f;//自動ダッシュ間隔の短縮量
 
+static constexpr float DAMAGE_INVINCIBLE_TIME = 0.8f;//被弾後の無敵時間
 //矢印
 static constexpr float ARROW_SCALE_Z = 1.0f;
 
@@ -58,7 +59,7 @@ static constexpr float ENEMY_COLLISON = 0.5f;
 //弾
 static constexpr float BULLET_SPEED = 5.0f;
 static constexpr float BULLET_SCALE = 0.2f;
-static constexpr int BULLET_LIFETIME = 300;
+static constexpr float BULLET_LIFETIME = 300.0f;
 //エネルギー
 static constexpr float MAX_ENERGY = 100.0f;
 static constexpr float DASH_COST = 50.0f;
@@ -68,7 +69,15 @@ static constexpr float OVERHEAT_TIME = 3.0f;
 //グラウンド
 static constexpr float GROUND_SCALE = 100.0f;
 
+//壁
+constexpr float WALL_REFLECT_BONUS = 2.5f;
+constexpr int MAX_REFLECTIONS_PER_FRAME = 6;
+constexpr float WALL_POS_Y = 15.0f;
+
 //カメラ
 static constexpr float CAMERA_FOLLOW_SPEED_DASH = 5.0f;
 static constexpr float CAMERA_FOLLOW_SPEED_IDLE = 15.0f;
+static constexpr float CAMERA_RADY = 19.8f;
+//汎用
+static constexpr float EPSILON = 0.0001f;//誤差の許容値
 #endif // __DEFINES_H__
