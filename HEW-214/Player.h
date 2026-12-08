@@ -25,121 +25,275 @@ public:
 	};
 
 private:
+	// ========================================
+	// プレイヤーの基本情報
+	// ========================================
 	State m_state; // 現在の状態
+	int m_Life;    // 現在のライフ
 
+	
+	// ========================================
+	// モデル・アニメーション
+	// ========================================
 	Model* m_pModel;
+
 	Model::AnimeNo m_idleAnime = Model::ANIME_NONE;
 	Model::AnimeNo m_moveAnime = Model::ANIME_NONE;
 	Model::AnimeNo m_currentAnime = Model::ANIME_NONE;
 
-	WallManager* m_pWallManager;
-	//DirectX::XMFLOAT3 m_pos;//座標
-	//DirectX::XMFLOAT3  m_scale;//拡大率
-	// ダッシュ用
-	float m_dashDirX;      // 移動方向X
-	float m_dashDirZ;      // 移動方向Z
-	float m_dashDistance;  // ダッシュ距離
-	float m_dashSpeed;    // 1フレームの移動量
-	float m_dashRemaining; // 残りの移動距離
+
+	// ========================================
+	// 入力情報
+	// ========================================
 	bool m_prevRT;        // 前フレームRT入力状態
 	bool m_nowRT;         // RTボタンが押されているか
+
+	float m_stickDirX;   //X軸のスティックを保持
+	float m_stickDirZ;	//Y軸のスティックを保持
+
+
+	// ========================================
+	// ダッシュ方向の矢印
+	// ========================================
+	float m_arrowAngle;  //矢印の回転速度
+	bool m_showArrow;//矢印を表示するか
+
+
+	// ========================================
+	// ダッシュの基本情報
+	// ========================================
+	float m_dashDirX;       // ダッシュ方向X
+	float m_dashDirZ;       // ダッシュ方向Z
+
+	float m_dashDistance;   // 基準ダッシュ距離
+	float m_dashSpeed;      // 現在のダッシュ速度
+	float m_dashRemaining;  // 残りのダッシュ距離
+
+	std::uint64_t m_dashId = 0; // ダッシュ識別番号
+
+
+	// ========================================
+	// ダッシュ移動予定
+	// ========================================
 	// このフレームで移動する予定の線分
 	DirectX::XMFLOAT3 m_dashStepStart = {};
 	DirectX::XMFLOAT3 m_dashStepEnd = {};
+
+	// 移動前の座標
+	DirectX::XMFLOAT3 m_dashPreviousPos{};
+
+	// 有効な移動予定が存在するか
 	bool m_hasDashStep = false;
+
+
+	// ========================================
+	// 自動ダッシュ
+	// ========================================
 	// ダッシュ未入力の経過時間
 	float m_autoDashTimer = 0.0f;
 	// 強制ダッシュまでの時間
 	float m_autoDashInterval = 3.0f;
+
+
+	// ========================================
+	// 先行入力
+	// ========================================
+	bool m_hasDashBuffer = false;       // 先行入力が保存されているか
+	float m_dashBufferTimer = 0.0f;     // 先行入力の残り有効時間
+
+	float m_bufferDirX = 0.0f;          // 保存したダッシュ方向X
+	float m_bufferDirZ = 0.0f;          // 保存したダッシュ方向Z
+
+
+	// ========================================
+	// プレイヤーの関連クラス
+	// ========================================
+	PlayerTrajectory* m_trajectory; // 軌跡管理
+	Energy* m_pEnergy;              // エネルギー管理
+	Combo* m_pCombo;                // コンボ管理
+
+
+	// ========================================
+	// 外部クラスへの参照
+	// ========================================
+	Camera* m_pCamera;              //カメラ
+	WallManager* m_pWallManager;    // 壁管理
 	
-
-	//矢印
-	float m_arrowAngle;  //矢印の回転速度
-	float m_stickDirX;   //X軸のスティックを保持
-	float m_stickDirZ;	//Y軸のスティックを保持
-	bool m_showArrow;//矢印を表示するか
-	int m_Life;
-
-	// 軌跡
-	PlayerTrajectory* m_trajectory;
-	//カメラ
-	Camera* m_pCamera; //カメラ
-	Energy* m_pEnergy;
-
-	std::uint64_t m_dashId = 0;
-
-	Combo* m_pCombo;
+	
 public:
+	// ========================================
+	// コンストラクタ・デストラクタ
+	// ========================================
 	Player();
 	~Player();
-	//更新処理
+
+
+	// ========================================
+	// 基本更新・描画
+	// ========================================
 	void Update();
-	//描画処理
 	void Draw();
 	void DrawShadow(
 		const DirectX::XMFLOAT4X4& lightView,
 		const DirectX::XMFLOAT4X4& lightProjection
 	);
-	//矢印の描画
-	void DrawArrow();
-	//プレイヤーと敵が重なった時の処理
-	int HitPlayer(Enemy** Enemys);
-	//カメラの設定
-	void SetCamera(Camera* camera);
+	void DrawArrow();  //矢印の描画
 
+
+	// ========================================
+	// モデル
+	// ========================================
 	bool LoadFbx(const char* file);
 
+
+	// ========================================
+	// 状態管理
+	// ========================================
+	
 	// 状態の設定
 	void SetState(State state);
 	// 状態の取得
 	State GetState();
 
-	Energy* GetEnergy();
-	bool IsOverHeated()const;
-	std::uint64_t GetDashId() const;
-	void SetWallManager(WallManager* wallManager);
-	Combo* GetCombo();
-	
 
-	DirectX::XMFLOAT3 GetDashPreviousPos()const;
-	void FinalizeDashStep();
+	// ========================================
+	// ダッシュ処理
+	// ========================================
+	void StartDash(float dirX, float dirZ);
+	void EndDash();
+
 	void StopDashAt(const DirectX::XMFLOAT3& pos);
+
+	void PrepareDashSegment(float distance); // 現在位置からダッシュ移動線分を作り直す
+	void CommitDashStep(float t);
+	void FinalizeDashStep();
+
+	void ReflectDash(const DirectX::XMFLOAT3& normal);
+
+	void AddDashDistance(float distance); // 反射後に残り移動距離を延長
+
+	
+	float GetDashRemaining() const;        // 残りダッシュ距離を取得
+	float GetAddDishSpeed(float Addspeed); //ダッシュのスピードの獲得
+
+
+	// ========================================
+	// ダッシュ情報の取得
+	// ========================================
 	bool IsDashing()const;
 	bool HasDashStep() const;
+
+	std::uint64_t GetDashId() const;
+
+	DirectX::XMFLOAT3 GetDashPreviousPos()const;
+
 	const DirectX::XMFLOAT3& GetDashStepStart() const;
 	const DirectX::XMFLOAT3& GetDashStepEnd() const;
-	WallManager* GetWallManager() const;
-	void CommitDashStep(float t);
-	void StartDash(float dirX, float dirZ);
-	void ReflectDash(const DirectX::XMFLOAT3& normal);
-	// 現在位置からダッシュ移動線分を作り直す
-	void PrepareDashSegment(float distance);
 
-	// 反射後に残り移動距離を延長
-	void AddDashDistance(float distance);
 
-	// 残りダッシュ距離を取得
-	float GetDashRemaining() const;
-	//ダッシュのスピードの獲得
-	float GetAddDishSpeed(float Addspeed);
-	
-	void EndDash();
+	// ========================================
+	// 自動ダッシュ
+	// ========================================
+	float GetAutoDashInterval() const;  //コンボに応じた強制ダッシュ猶予
+	float GetAutoDashRemaining() const; //強制ダッシュまでの残り時間
+	float GetAutoDashRatio() const;     //ゲージ用の割合(1.0->0.0f
+
+
+	// ========================================
+	// 当たり判定・ダメージ
+	// ========================================
+	int HitPlayer(Enemy** Enemys); //プレイヤーと敵が重なった時の処理
+
 	void TakeDamage(int damage);
 	int GetLife();
-	//コンボに応じた強制ダッシュ猶予
-	float GetAutoDashInterval() const;	
-	//強制ダッシュまでの残り時間
-	float GetAutoDashRemaining() const;
-	//ゲージ用の割合(1.0->0.0f
-	float GetAutoDashRatio() const;	
+	
+	
+	// ========================================
+	// エネルギー・コンボ
+	// ========================================
+	Energy* GetEnergy();
+	bool IsOverHeated()const;
+
+	Combo* GetCombo();
+
+
+	// ========================================
+	// 外部クラスの設定・取得
+	// ========================================
+	void SetCamera(Camera* camera); //カメラの設定
+
+	void SetWallManager(WallManager* wallManager);
+	WallManager* GetWallManager() const;
+	
+	
 private:
-	// 状態別の更新処理
+
+	// ========================================
+	// 毎フレームの初期化
+	// ========================================
+	void ResetFrameData();
+
+
+	// ========================================
+	// 入力処理
+	// ========================================
+	void UpdateInput();  // 入力処理全体の管理
+
+	void UpdateKeyboardInput();   // キーボード入力の取得
+	void UpdateControllerInput(); // コントローラー入力取得
+
+	void SetInputDirection(       // 入力方向と矢印の設定
+		float dirX, float dirZ
+	);
+
+	void UpdateDashInput();  // ダッシュ入力の判定
+	void UpdateAutoDash();   // 自動ダッシュの更新
+
+	
+	// ========================================
+	// 状態別更新処理
+	// ========================================
+	void UpdateState();  // 現在の状態に応じた更新
+
 	void UpdateIdle();
 	void UpdateMove();
 	void UpdateDash();
 	void UpdateDamage();
 	void UpdateStun();
 	void UpdateDead();
+
+	// ダッシュ開始条件の判定
+	bool CanStartDash() const;
+
+
+	// ========================================
+	// 先行入力
+	// ========================================
+
+	// 先行入力を保存
+	void SaveDashBuffer(float dirX, float dirZ);
+
+	// 先行入力を消去
+	void ClearDashBuffer();
+
+	// 先行入力の有効時間を更新
+	void UpdateDashBuffer();
+
+	// 保存された先行入力からダッシュを開始
+	bool TryStartBufferedDash();
+
+
+	// ========================================
+	// アニメーション
+	// ========================================
 	void ChangeAnimation(Model::AnimeNo anime, bool loop);
-	DirectX::XMFLOAT3 m_dashPreviousPos{};
+
+
+	// ========================================
+	// ダッシュ速度管理
+	// ========================================
+
+	// 加速処理と今フレームの移動距離計算
+	float UpdateDashSpeed(float dt);
+	
 };
