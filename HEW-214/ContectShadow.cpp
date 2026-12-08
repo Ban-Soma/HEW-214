@@ -1,4 +1,4 @@
-#include "ContectShdow.h"
+#include "ContectShadow.h"
 #include "Geometory.h"
 
 void ContactShadow::SetTexture(ID3D11ShaderResourceView* texture)

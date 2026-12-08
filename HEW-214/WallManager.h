@@ -3,7 +3,7 @@
 
 #include <vector>
 #include "Wall.h"
-#include"ContectShdow.h"
+#include"ContectShadow.h"
 #include "Texture.h"
 
 class WallManager
