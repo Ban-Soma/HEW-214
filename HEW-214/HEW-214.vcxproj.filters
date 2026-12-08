@@ -97,6 +97,9 @@
     <Filter Include="ソース ファイル\Wave">
       <UniqueIdentifier>{88bf46d0-7a3f-4634-9fde-f7179596d6e6}</UniqueIdentifier>
     </Filter>
+    <Filter Include="ヘッダー ファイル\ContectShadow">
+      <UniqueIdentifier>{53163092-b9b5-459d-a8e5-3ace33fd4917}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Startup.cpp">
@@ -344,6 +347,12 @@
     </ClCompile>
     <ClCompile Include="SoundManager.cpp">
       <Filter>ソース ファイル\Application</Filter>
+    </ClCompile>
+    <ClCompile Include="BigEnemy.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="ContectShdow.cpp">
+      <Filter>ソース ファイル</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -604,6 +613,9 @@
     </ClInclude>
     <ClInclude Include="SoundManager.h">
       <Filter>ヘッダー ファイル\Application</Filter>
+    </ClInclude>
+    <ClInclude Include="ContectShdow.h">
+      <Filter>ヘッダー ファイル\ContectShadow</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

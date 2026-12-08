@@ -83,7 +83,7 @@ SceneGame::SceneGame()
 
 	m_floorRenderer.SetSceneShadows(&m_sceneShadows);
 
-	m_wallManager.Init();
+	m_wallManager.Init("Assets/Texture/Shadow.png");
 	m_bloom.SetThreshold(1.3f);
 
 	m_bloom.SetStrength(0.65f);
@@ -97,7 +97,7 @@ SceneGame::SceneGame()
 
 	m_pCamera = new CameraDebug();
 
-	m_pPlayer = new Player();
+	m_pPlayer = new Player();;
 	m_pPlayer->LoadFbx("Assets/Model/hero.fbx");
 	m_pPlayer->SetPos(0.0f, 0.2f, 0.0f);
 	m_pPlayer->SetScale(0.2f, 0.2f, 0.2f);

@@ -17,7 +17,6 @@ BulletEnemy::BulletEnemy(EnemyManager* enemyManager)
 BulletEnemy::~BulletEnemy()
 {
 	Enemy::~Enemy();
-	//SAFE_DELETE(m_pBulletPool);
 }
 
 void BulletEnemy::Update()

@@ -161,6 +161,7 @@
     <ClCompile Include="CollisionManager.cpp" />
     <ClCompile Include="CombatSystem.cpp" />
     <ClCompile Include="Combo.cpp" />
+    <ClCompile Include="ContectShdow.cpp" />
     <ClCompile Include="DebugInfo.cpp" />
     <ClCompile Include="DirectX.cpp" />
     <ClCompile Include="DustParticle.cpp" />
@@ -243,6 +244,7 @@
     <ClInclude Include="ChargeEnemy.h" />
     <ClInclude Include="CombatSystem.h" />
     <ClInclude Include="Combo.h" />
+    <ClInclude Include="ContectShdow.h" />
     <ClInclude Include="DebugInfo.h" />
     <ClInclude Include="Defines.h" />
     <ClInclude Include="DirectX.h" />
