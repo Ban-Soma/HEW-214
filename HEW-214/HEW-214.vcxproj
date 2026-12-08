@@ -171,6 +171,7 @@
     <ClCompile Include="Enemy.cpp" />
     <ClCompile Include="EnemyManager.cpp" />
     <ClCompile Include="EnergyUI.cpp" />
+    <ClCompile Include="Explosion.cpp" />
     <ClCompile Include="Fade.cpp" />
     <ClCompile Include="FadeBlack.cpp" />
     <ClCompile Include="FloorRenderer.cpp" />
@@ -258,6 +259,7 @@
     <ClInclude Include="Energy.h" />
     <ClInclude Include="Enemy.h" />
     <ClInclude Include="EnemyManager.h" />
+    <ClInclude Include="Explosion.h" />
     <ClInclude Include="EnergyUI.h" />
     <ClInclude Include="Fade.h" />
     <ClInclude Include="FadeBlack.h" />
