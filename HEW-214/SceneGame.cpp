@@ -25,7 +25,7 @@ SceneGame::SceneGame()
 	// —”‚Ì‰Šú‰»
 	srand((unsigned int)time(NULL));
 
-	m_fontsystem.Initialize(GetDevice(), GetContext(),"Assets/Fonts/APJapanesefont.ttf",24);
+	m_fontsystem.Initialize(GetDevice(), GetContext(), ASSETFONT,24);
 	if (!m_bloom.Initialize(GetDefaultRTV()->GetWidth(), GetDefaultRTV()->GetHeight()))
 	{
 		DebugBreak();
@@ -102,7 +102,7 @@ SceneGame::SceneGame()
 	m_pPlayer = new Player();
 	m_pPlayer->LoadFbx("Assets/Model/hero.fbx");
 	m_pPlayer->SetPos(0.0f, 0.2f, 0.0f);
-	m_pPlayer->SetScale(0.2f, 0.2f, 0.2f);
+	m_pPlayer->SetScale(0.1f, 0.1f, 0.1f);
 	m_pPlayer->SetCamera(m_pCamera);
 	m_pPlayer->SetWallManager(&m_wallManager);
 
@@ -123,12 +123,12 @@ SceneGame::SceneGame()
 	ID3D11Device* device = GetDevice();
 	ID3D11DeviceContext* context = GetContext();
 
-	m_debugInfo.Initialize(device, context, "Assets/Fonts/APJapanesefont.ttf");
+	m_debugInfo.Initialize(device, context, ASSETFONT);
 	m_debugInfo.RegisterPlayer(m_pPlayer);
 	m_debugInfo.RegisterEnemyManager(m_pEnemyManager);
 	m_debugInfo.RegisterEnergy(m_pPlayer->GetEnergy());
 	m_debugInfo.RegisterCombo(m_pPlayer->GetCombo());
-	m_waveUI.Initialize(device, context, "Assets/Fonts/APJapanesefont.ttf");
+	m_waveUI.Initialize(device, context, ASSETFONT);
 	m_autoDashGauge.Initialize(device);
 	m_uiManager.Initialize(GetDevice(), *m_pPlayer,m_fontsystem);
 	g_sound.PlayBgm(BgmCue::Game);

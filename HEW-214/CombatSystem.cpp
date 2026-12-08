@@ -297,9 +297,7 @@ void CombatSystem::OnEnemyKilled(Enemy* enemy)
 void CombatSystem::UpdateNormalCombat()
 {
     // HP‚ª0ˆÈ‰º‚È‚ç”í’e”»’è‚ğs‚í‚È‚¢
-    if (m_pPlayer->GetLife() <= 0)
-        return;
-
+    
     // –³“GŠÔ’†‚Í”í’e‚µ‚È‚¢
     if (m_damageCooldown > 0.0f)
         return;

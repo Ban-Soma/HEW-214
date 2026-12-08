@@ -373,6 +373,7 @@ bool Player::LoadFbx(const char* file)
 	//ƒ‚ƒfƒ‹‚ª¶¬‚³‚ê‚Ä‚È‚©‚Á‚½‚ç¶¬‚·‚é
 	if (m_pModel == nullptr) {
 		m_pModel = new Model();
+		
 	}
 	if(!m_pModel->Load(file))
 	{
