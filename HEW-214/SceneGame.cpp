@@ -83,7 +83,7 @@ SceneGame::SceneGame()
 
 	m_floorRenderer.SetSceneShadows(&m_sceneShadows);
 
-	m_wallManager.Init("Assets/Texture/Shadow.png");
+	m_wallManager.Init("Assets/Texture/Shadow1.png");
 	m_bloom.SetThreshold(1.3f);
 
 	m_bloom.SetStrength(0.65f);
