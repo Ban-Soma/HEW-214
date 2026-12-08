@@ -1,5 +1,6 @@
 #include "WallManager.h"
 #include "Texture.h"
+#include "Defines.h"
 #include <algorithm>
 #include <cmath>
 #include <limits>
