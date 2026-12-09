@@ -579,6 +579,17 @@ void Player::UpdateDead()
 {
 }
 
+const std::vector<DirectX::XMFLOAT3>& Player::GetExplosionPoints() const
+{
+	
+	return m_trajectory->GetExplosionPoints();
+}
+
+void Player::ClearExplosionPoints()
+{
+	m_trajectory->ClearExplosionPoints();
+}
+
 Energy* Player::GetEnergy()
 {
 	return m_pEnergy;

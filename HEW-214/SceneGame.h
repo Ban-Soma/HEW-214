@@ -26,6 +26,7 @@
 #include "AutoDashGauge.h"
 #include "UIManager.h"
 #include "Font/FontSystem.h"
+#include "Explosion.h"
 class SceneGame : public Scene
 {
 public:
@@ -59,6 +60,7 @@ private:
 	AutoDashGauge m_autoDashGauge; // 自動ダッシュゲージ表示用
 	UIManager m_uiManager;
 	FontSystem m_fontsystem;
+	Explosion m_explosion; //爆発
 };
 
 #endif // __SCENE_GAME_H__

@@ -1,6 +1,9 @@
 #pragma once
 #include <DirectXMath.h>
 
+class Player;
+class EnemyManager;
+
 class Explosion
 {
 private:
@@ -12,13 +15,13 @@ private:
 public:
 	Explosion();
 	~Explosion();
-	void Reset(const DirectX::XMFLOAT3& pos, float lifeTime);
+	
 	// XVˆ—
-	void Update();
+	void Update(Player* player, EnemyManager* enemyManager);
 	// •`‰æˆ—
 	void Draw();
 	
-	bool IsAlive() const;
+	
 
 
 

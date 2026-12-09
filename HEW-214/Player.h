@@ -142,5 +142,13 @@ private:
 	void UpdateStun();
 	void UpdateDead();
 	void ChangeAnimation(Model::AnimeNo anime, bool loop);
-	DirectX::XMFLOAT3 m_dashPreviousPos{};
+	DirectX::XMFLOAT3 m_dashPreviousPos{};	
+public:
+	// 爆発用軌跡の座標を取得
+	const std::vector<DirectX::XMFLOAT3>& GetExplosionPoints() const;
+
+	// 爆発用軌跡の座標をクリア
+	void ClearExplosionPoints();
+
+
 };
