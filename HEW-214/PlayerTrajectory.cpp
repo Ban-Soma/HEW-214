@@ -73,11 +73,29 @@ void PlayerTrajectory::Draw()
         float angle = atan2f(dx, dz);
 
         // 軌跡の大きさ
-        DirectX::XMMATRIX S = DirectX::XMMatrixScaling(
-            m_scale.x,
-            m_scale.y,
-            m_scale.z
-        );
+		// 軌跡の経過時間
+		const float age = m_pointTimes[i];
+
+		// 残り寿命の割合（1.0 → 0.0）
+		const float lifeRatio = (std::max)(
+			0.0f,
+			1.0f - age / m_lifeTime
+			);
+
+		// 電気が脈動する表現
+		const float pulse =
+			1.0f + sinf(age * 30.0f) * 0.15f;
+
+		// 太さを時間経過で細くする
+		const float width =
+			m_scale.x * lifeRatio * pulse;
+
+		// スケール行列
+		DirectX::XMMATRIX S = DirectX::XMMatrixScaling(
+			width,
+			m_scale.y,
+			m_scale.z
+		);
 
         // 回転
         DirectX::XMMATRIX R = DirectX::XMMatrixRotationY(angle);
