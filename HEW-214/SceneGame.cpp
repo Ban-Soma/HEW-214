@@ -120,6 +120,20 @@ SceneGame::SceneGame()
 	m_combatSystem->SetElectricLightManager(&m_electricLights);
 	m_combatSystem->SetCamera(m_pCamera);
 	m_combatSystem->SetWaveManager(m_pWaveManager);
+	if (!m_effekseer.Init())
+	{
+		OutputDebugStringA("Effekseer initialization failed/n");
+		DebugBreak();
+	}
+	
+
+	if (!m_effekseer.LoadEffect(u"Assets/Effekseer/SonicBoom.efk"))
+	{
+		OutputDebugStringA(
+			"Effekseer Load Failed\n"
+		);
+		DebugBreak();
+	}
 	ID3D11Device* device = GetDevice();
 	ID3D11DeviceContext* context = GetContext();
 
@@ -144,6 +158,7 @@ SceneGame::~SceneGame()
 	SAFE_DELETE(m_pGoal);
 	SAFE_DELETE(m_pGround);
 	m_uiManager.Finalize();
+	m_effekseer.Uninit();
 	m_debugInfo.Finalize();
 	m_waveUI.Finalize();
 	m_autoDashGauge.Finalize();
@@ -156,6 +171,7 @@ SceneGame::~SceneGame()
 void SceneGame::Update()
 {	
 	PROFILE_SCOPE("SceneGame.Update");
+	m_effekseer.Update(GameTime::UnScaleDeltaTime());
 	m_pGoal->Update();
 	m_pGround->Update();
 
@@ -177,9 +193,11 @@ void SceneGame::Update()
 	//m_pCamera->Update();
 	m_pCamera->FollowPlayer(m_pPlayer->GetPos(),m_pPlayer->IsDashing());
 	m_pCamera->Update();
-
+	// カメラ遮蔽判定
+	m_wallManager.UpdateOcclusion(m_pCamera->GetPos(),m_pPlayer->GetPos());
 	if (GetAsyncKeyState(VK_F3) & 1)//F3で表示切替
 	{
+		m_effekseer.Play(0.0f, 1.0f, 0.0f);
 		m_debugInfo.ToggleVisible();
 	}
 	//デバッグ用数値の更新
@@ -235,11 +253,19 @@ void SceneGame::Draw()
 	m_floorRenderer.SetSceneLights(m_sceneLights);
 	m_floorRenderer.Draw(m_pCamera->GetViewMatrix(), m_pCamera->GetProjectionMatrix(),m_pCamera->GetPos());
 	SetDepthTest(DEPTH_ENABLE);
-	m_wallManager.Draw();
+	m_wallManager.DrawOpaque();
 	m_pGoal->Draw();
 	m_pPlayer->Draw();	
+	m_wallManager.DrawOccluded();
 	m_pEnemyManager->DrawEnemyManager();
 	m_combatSystem->Draw(m_pCamera,&m_bloom);
+	// Effekseer
+	m_effekseer.Draw(m_pCamera);
+
+	m_bloom.SetDesaturation(
+		GameTime::GetReflectionDesaturation()
+	);
+
 	m_bloom.EndScene(GetDefaultRTV()->GetView());
 
 	
