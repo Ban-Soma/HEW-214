@@ -107,9 +107,6 @@ private:
 	float m_bufferDirZ = 0.0f;      // 保存したダッシュ方向Z
 
 
-	// ダッシュ中のエフェクトのハンドル
-	int m_dashEffectHandle = -1;
-	Combo* m_pCombo;
 	// ========================================
 	// プレイヤーの関連クラス
 	// ========================================
@@ -124,6 +121,14 @@ private:
 	Camera* m_pCamera;              // カメラ
 	WallManager* m_pWallManager;    // 壁管理
 
+
+	std::uint64_t m_dashId = 0;
+
+	EffekseerManager* m_pEffekseer = nullptr;
+
+	
+	int m_dashEffectHandle = -1;
+	Combo* m_pCombo;
 
 public:
 	// ========================================
@@ -188,17 +193,14 @@ public:
 
 	// 基準ダッシュ距離の増加
 	float GetAddDishSpeed(float Addspeed);
+
 	
 	void EndDash();
 	void SetEffekseerManager(EffekseerManager* manager);
 
-	// ダッシュエフェクトの位置更新
+
 	void UpdateDashEffectPosition();
-	void TakeDamage(int damage);
-	int GetLife() const;
-	//コンボに応じた強制ダッシュ猶予
-	float GetAutoDashInterval() const;	
-	//強制ダッシュまでの残り時間
+
 
 
 	// ========================================
@@ -235,6 +237,7 @@ public:
 
 	// プレイヤーと敵が重なった時の処理
 	int HitPlayer(Enemy** Enemys);
+
 
 	void TakeDamage(int damage);
 	int GetLife() const;

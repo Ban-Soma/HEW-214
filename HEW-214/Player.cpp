@@ -115,7 +115,7 @@ void Player::ResetFrameData()
 
 	// 前フレームの移動予定を無効化
 	m_hasDashStep = false;
-}
+
 
 
 	// 軌跡の更新
@@ -364,6 +364,8 @@ void Player::UpdateControllerInput()
 		SetInputDirection(moveX, moveZ);
 
 	}
+
+}
 
 bool Player::LoadFbx(const char* file)
 {
@@ -1017,7 +1019,7 @@ void Player::UpdateDashEffectPosition()
 		m_dashEffectHandle,
 		effectPos
 	);
-}
+
 	// スロー演出の影響を受けない時間を加算
 	m_autoDashTimer += GameTime::UnScaleDeltaTime();
 
