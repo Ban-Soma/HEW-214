@@ -9,6 +9,7 @@
 #include "GameTime.h"
 #include "Profiler.h"
 #include "CollisionManager.h"
+#include "Defines.h"
 #include "Xinput.h"
 
 EnemyManager::EnemyManager()
@@ -132,6 +133,8 @@ void EnemyManager::DrawEnemyManager()
     }
     m_BulletPool.Draw();
 }
+
+//âeÇÃê∂ê¨
 void EnemyManager::DrawShadow(
     const DirectX::XMFLOAT4X4& lightView,
     const DirectX::XMFLOAT4X4& lightProjection)
@@ -160,7 +163,6 @@ void EnemyManager::UnInitEnemyManager()
 }
 
 
-
 bool EnemyManager::IsValidSpawnPosition(float x, float z,bool isInitial)
 {
     if (m_pPlayer == nullptr)
@@ -181,7 +183,7 @@ bool EnemyManager::IsValidSpawnPosition(float x, float z,bool isInitial)
 
     const float maxDistance = isInitial
         ? INITIAL_SPAWN_MAX_RADIUS
-        : SPAWN_MAX_DISTANCE;
+        : GROUND_SCALE;
 
     if (distanceSq < minDistance * minDistance)
         return false;
@@ -253,6 +255,7 @@ void EnemyManager::CreateEnemy(int slot, float x,float z)
 	m_spawnHistory.push_back(history);
 }
 
+//ç≈èâÇ…ê∂ê¨Ç∑ÇÈìG
 void EnemyManager::SpawnInitialEnemies()
 {
     if (m_pPlayer == nullptr)return;
@@ -421,10 +424,6 @@ void EnemyManager::SetEnemyCamera(Camera* camera)
 //ìGÇ™éÄÇÒÇæÇÁ
 void EnemyManager::DeadEnemy()
 {
-    const int combonum = 1; //ÉRÉìÉ{ÇÃâ¡éZ
-    const float dishSpeed = 0.3f;//Ç«ÇÍÇæÇØãóó£Ç™âÑÇ—ÇÈÇ©
-
-
     //ÉRÉìÉgÉçÅ[ÉâÅ[ÇÃÉoÉCÉuÉåÅ[ÉVÉáÉì
     XINPUT_VIBRATION vibration;
     ZeroMemory(&vibration, sizeof(XINPUT_VIBRATION));
@@ -561,6 +560,7 @@ void EnemyManager::UpdateSpawnHistory(float dt)
 
 
 
+
 bool EnemyManager::FindSpawnPosition(float& x, float& z,bool isInitial)
 {
     if (m_pPlayer == nullptr)
@@ -575,11 +575,13 @@ bool EnemyManager::FindSpawnPosition(float& x, float& z,bool isInitial)
 
     const float maxDistance = isInitial
         ? INITIAL_SPAWN_MAX_RADIUS
-        : SPAWN_MAX_DISTANCE;
+        : GROUND_SCALE;//1
 
     const float minR2 = minDistance * minDistance;
     const float maxR2 = maxDistance * maxDistance;
 
+
+    //ìGÇÃï‚è[
     for (int retry = 0; retry < SPAWN_RETRY; ++retry)
     {
         const float randomAngle =
