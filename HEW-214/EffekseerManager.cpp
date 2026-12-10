@@ -1,0 +1,257 @@
+
+#include "EffekseerManager.h"
+#include "DirectX.h"
+#include "Camera.h"
+#include <cstring>
+
+EffekseerManager::~EffekseerManager()
+{
+    Uninit();
+}
+
+bool EffekseerManager::Init()
+{
+    Uninit();
+
+    ID3D11Device* device = GetDevice();
+    ID3D11DeviceContext* context = GetContext();
+
+    if (!device || !context)
+        return false;
+
+    // ==================================
+    // Effekseer本体
+    // ==================================
+
+    m_manager = Effekseer::Manager::Create(8000);
+
+    if (m_manager.Get() == nullptr)
+        return false;
+
+
+    // ==================================
+    // DirectX11 Renderer
+    // ==================================
+
+    m_renderer =
+        EffekseerRendererDX11::Renderer::Create(
+            device,
+            context,
+            8000
+        );
+
+    if (m_renderer.Get() == nullptr)
+    {
+        Uninit();
+        return false;
+    }
+    m_renderer->SetRestorationOfStatesFlag(true);
+
+    // ==================================
+    // 描画モジュール
+    // ==================================
+
+    m_manager->SetSpriteRenderer(
+        m_renderer->CreateSpriteRenderer()
+    );
+
+    m_manager->SetRibbonRenderer(
+        m_renderer->CreateRibbonRenderer()
+    );
+
+    m_manager->SetRingRenderer(
+        m_renderer->CreateRingRenderer()
+    );
+
+    m_manager->SetTrackRenderer(
+        m_renderer->CreateTrackRenderer()
+    );
+
+    m_manager->SetModelRenderer(
+        m_renderer->CreateModelRenderer()
+    );
+
+    // ==================================
+    // リソースローダー
+    // ==================================
+
+    m_manager->SetTextureLoader(
+        m_renderer->CreateTextureLoader()
+    );
+
+    m_manager->SetModelLoader(
+        m_renderer->CreateModelLoader()
+    );
+
+    m_manager->SetMaterialLoader(
+        m_renderer->CreateMaterialLoader()
+    );
+
+    // ==================================
+    // 座標系
+    // ==================================
+
+    m_manager->SetCoordinateSystem(
+        Effekseer::CoordinateSystem::LH
+    );
+
+    return true;
+}
+
+void EffekseerManager::Uninit()
+{
+    m_effect.Reset();
+    m_manager.Reset();
+    m_renderer.Reset();
+
+    m_elapsedTime = 0.0f;
+}
+
+bool EffekseerManager::LoadEffect(
+    const char16_t* path)
+{
+    if (m_manager.Get() == nullptr || path == nullptr)
+        return false;
+
+    m_effect = Effekseer::Effect::Create(
+        m_manager,
+        path
+    );
+
+    return m_effect.Get() != nullptr;
+}
+
+Effekseer::Handle EffekseerManager::Play(
+    float x,
+    float y,
+    float z)
+{
+    if (m_manager.Get() == nullptr ||
+        m_effect.Get() == nullptr)
+    {
+        return -1;
+    }
+
+    return m_manager->Play(
+        m_effect,
+        x, y, z
+    );
+}
+void EffekseerManager::SetPosition(Effekseer::Handle handle,const DirectX::XMFLOAT3& position)
+{
+    if (m_manager.Get() == nullptr || handle < 0)
+        return;
+
+    m_manager->SetLocation(handle,position.x,position.y,position.z);
+}
+
+void EffekseerManager::Update(float deltaTime)
+{
+    if (m_manager.Get() == nullptr)
+        return;
+
+    if (deltaTime < 0.0f)
+        deltaTime = 0.0f;
+
+    // 極端なフレーム遅延を制限
+    if (deltaTime > 0.1f)
+        deltaTime = 0.1f;
+
+    m_elapsedTime += deltaTime;
+
+    // 秒 → 60FPS基準のフレーム単位
+    m_manager->Update(deltaTime * 60.0f);
+}
+
+
+void EffekseerManager::Draw(Camera* camera)
+{
+    if (camera == nullptr ||
+        m_manager.Get() == nullptr ||
+        m_renderer.Get() == nullptr)
+    {
+        return;
+    }
+
+    // 転置していない行列を取得
+    const DirectX::XMFLOAT4X4 view =
+        camera->GetViewMatrix(false);
+
+    const DirectX::XMFLOAT4X4 projection =
+        camera->GetProjectionMatrix(false);
+
+    Effekseer::Matrix44 efkView;
+    Effekseer::Matrix44 efkProjection;
+
+    static_assert(
+        sizeof(view.m) == sizeof(efkView.Values),
+        "View matrix size mismatch"
+        );
+
+    static_assert(
+        sizeof(projection.m) ==
+        sizeof(efkProjection.Values),
+        "Projection matrix size mismatch"
+        );
+
+    // 行列をコピー
+    std::memcpy(
+        efkView.Values,
+        view.m,
+        sizeof(view.m)
+    );
+
+    std::memcpy(
+        efkProjection.Values,
+        projection.m,
+        sizeof(projection.m)
+    );
+
+    // カメラ行列設定
+    m_renderer->SetCameraMatrix(efkView);
+    m_renderer->SetProjectionMatrix(efkProjection);
+
+    // 描画開始
+    if (!m_renderer->BeginRendering())
+        return;
+
+    // Effekseerエフェクト描画
+    m_manager->Draw();
+
+    // 描画終了
+    m_renderer->EndRendering();
+}
+void EffekseerManager::Stop(
+    Effekseer::Handle handle)
+{
+    if (m_manager.Get() == nullptr ||
+        handle < 0)
+    {
+        return;
+    }
+
+    m_manager->StopEffect(handle);
+}
+
+void EffekseerManager::SetScale(Effekseer::Handle handle, float scale)
+{
+    if (m_manager.Get() == nullptr || handle < 0)
+        return;
+
+    m_manager->SetScale(handle,scale,scale,scale);
+}
+
+void EffekseerManager::SetRotation(Effekseer::Handle handle,float x,float y,float z)
+{
+    if (m_manager.Get() == nullptr || handle < 0)
+        return;
+
+    m_manager->SetRotation(handle, x, y, z);
+}
+void EffekseerManager::SetSpeed(   Effekseer::Handle handle,float speed)
+{
+    if (m_manager.Get() == nullptr || handle < 0)
+        return;
+
+    m_manager->SetSpeed(handle, speed);
+}

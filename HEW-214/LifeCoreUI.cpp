@@ -28,27 +28,19 @@ bool LifeCoreUI::Initialize(ID3D11Device* device)
     }
 
     // 電流用画像
-    if (FAILED(m_electricTexture.Create(
-        "Assets/UI/life_core_electric.png")))
+    if (FAILED(m_electricTexture.Create("Assets/UI/life_core_electric.png")))
         return false;
 
     // 通常アルファブレンド
     D3D11_BLEND_DESC blend = {};
     blend.RenderTarget[0].BlendEnable = TRUE;
-    blend.RenderTarget[0].SrcBlend =
-        D3D11_BLEND_SRC_ALPHA;
-    blend.RenderTarget[0].DestBlend =
-        D3D11_BLEND_INV_SRC_ALPHA;
-    blend.RenderTarget[0].BlendOp =
-        D3D11_BLEND_OP_ADD;
-    blend.RenderTarget[0].SrcBlendAlpha =
-        D3D11_BLEND_ONE;
-    blend.RenderTarget[0].DestBlendAlpha =
-        D3D11_BLEND_INV_SRC_ALPHA;
-    blend.RenderTarget[0].BlendOpAlpha =
-        D3D11_BLEND_OP_ADD;
-    blend.RenderTarget[0].RenderTargetWriteMask =
-        D3D11_COLOR_WRITE_ENABLE_ALL;
+    blend.RenderTarget[0].SrcBlend =D3D11_BLEND_SRC_ALPHA;
+    blend.RenderTarget[0].DestBlend =D3D11_BLEND_INV_SRC_ALPHA;
+    blend.RenderTarget[0].BlendOp =D3D11_BLEND_OP_ADD;
+    blend.RenderTarget[0].SrcBlendAlpha =D3D11_BLEND_ONE;
+    blend.RenderTarget[0].DestBlendAlpha =D3D11_BLEND_INV_SRC_ALPHA;
+    blend.RenderTarget[0].BlendOpAlpha =D3D11_BLEND_OP_ADD;
+    blend.RenderTarget[0].RenderTargetWriteMask =D3D11_COLOR_WRITE_ENABLE_ALL;
 
     if (FAILED(device->CreateBlendState(
         &blend, m_blend.GetAddressOf())))
@@ -202,8 +194,7 @@ void LifeCoreUI::DrawTexture(
 
 void LifeCoreUI::Draw(ID3D11DeviceContext* context)
 {
-    if (!context || m_currentHP <= 0)
-        return;
+    if (!context )return;
 
     if (!m_blend || !m_depth ||
         !m_raster || !m_sampler)
@@ -287,8 +278,8 @@ void LifeCoreUI::Draw(ID3D11DeviceContext* context)
     Sprite::SetPixelShader(nullptr);
 
     // 左下固定
-    const float coreSize = 128.0f;
-    const float margin = 30.0f;
+    const float coreSize = 162.0f;
+    const float margin = 15.0f;
 
     const float x =
         viewport.TopLeftX + margin + coreSize * 0.5f;
@@ -325,7 +316,10 @@ void LifeCoreUI::Draw(ID3D11DeviceContext* context)
     // HPに対応する画像を表示
     Texture* core =
         &m_coreTextures[m_currentHP - 1];
-
+    if (m_currentHP <= 0)
+    {
+        core = &m_coreTextures[m_currentHP];
+    }
     DrawTexture(core, x, y, size, alpha);
 
     // HP1：不規則な電流を重ねる

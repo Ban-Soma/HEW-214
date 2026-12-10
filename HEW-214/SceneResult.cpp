@@ -19,7 +19,7 @@ SceneResult::SceneResult()
    g_sound.StopBgm();
 
     m_pLogo = new Texture();
-    if (FAILED(m_pLogo->Create("Assets/Texture/GameOverScene.png")))
+    if (FAILED(m_pLogo->Create("Assets/Texture/Result.png")))
     {
         MessageBox(NULL, "GameOver", "Load Error", MB_OK);
     }

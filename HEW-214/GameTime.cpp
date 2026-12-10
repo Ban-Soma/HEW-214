@@ -159,6 +159,35 @@ void GameTime::OnWallReflection()
 	m_ReflectionRecoveryRemaining =REFLECTION_RECOVERY_DURATION;
 }
 
+float GameTime::GetReflectionDesaturation()
+{
+    // 最大で75%彩度を低下
+    constexpr float MAX_DESATURATION = 0.75f;
+
+    // 壁接近中は一定の強度
+    if (m_ReflectionApproachRemaining > 0.0f)
+    {
+        return MAX_DESATURATION;
+    }
+
+    // 反射後は徐々に元の彩度へ戻す
+    if (m_ReflectionRecoveryRemaining > 0.0f)
+    {
+        const float progress =
+            m_ReflectionRecoveryRemaining /
+            REFLECTION_RECOVERY_DURATION;
+
+        const float ratio = (std::max)(
+            0.0f,
+            (std::min)(1.0f, progress)
+            );
+
+        return MAX_DESATURATION * ratio;
+    }
+
+    return 0.0f;
+}
+
 float GameTime::FPS()
 {
 	return m_FPS;

@@ -1,9 +1,11 @@
 #include "Combo.h"
 #include "Player.h"
-Combo::Combo()
+Combo::Combo(Player* pPlayer)
 	:m_CountCombo(0)
 	,m_comboTimer(0.0f)
+	,m_pPlayer(nullptr)
 {
+	m_pPlayer = pPlayer;
 }
 
 Combo::~Combo()
@@ -39,6 +41,7 @@ void Combo:: ResetCombo()
 {
 	m_CountCombo = 0;
 	m_comboTimer = 0.0f;
+	m_pPlayer->ResetDashSpeed();
 }
 
 int Combo::GetCombo() const {

@@ -25,7 +25,7 @@ SceneGame::SceneGame()
 	// 乱数の初期化
 	srand((unsigned int)time(NULL));
 
-	m_fontsystem.Initialize(GetDevice(), GetContext(),"Assets/Fonts/APJapanesefont.ttf",24);
+	m_fontsystem.Initialize(GetDevice(), GetContext(), ASSETFONT,24);
 	if (!m_bloom.Initialize(GetDefaultRTV()->GetWidth(), GetDefaultRTV()->GetHeight()))
 	{
 		DebugBreak();
@@ -85,7 +85,7 @@ SceneGame::SceneGame()
 
 	m_floorRenderer.SetSceneShadows(&m_sceneShadows);
 
-	m_wallManager.Init();
+	m_wallManager.Init("Assets/Texture/Shadow1.png");
 	m_bloom.SetThreshold(1.3f);
 
 	m_bloom.SetStrength(0.65f);
@@ -99,10 +99,10 @@ SceneGame::SceneGame()
 
 	m_pCamera = new CameraDebug();
 
-	m_pPlayer = new Player();
+	m_pPlayer = new Player();;
 	m_pPlayer->LoadFbx("Assets/Model/hero.fbx");
 	m_pPlayer->SetPos(0.0f, 0.2f, 0.0f);
-	m_pPlayer->SetScale(0.2f, 0.2f, 0.2f);
+	m_pPlayer->SetScale(0.1f, 0.1f, 0.1f);
 	m_pPlayer->SetCamera(m_pCamera);
 	m_pPlayer->SetWallManager(&m_wallManager);
 
@@ -120,15 +120,30 @@ SceneGame::SceneGame()
 	m_combatSystem->SetElectricLightManager(&m_electricLights);
 	m_combatSystem->SetCamera(m_pCamera);
 	m_combatSystem->SetWaveManager(m_pWaveManager);
+	if (!m_effekseer.Init())
+	{
+		OutputDebugStringA("Effekseer initialization failed/n");
+		DebugBreak();
+	}
+	
+
+	if (!m_effekseer.LoadEffect(u"Assets/Effekseer/SonicBoom.efk"))
+	{
+		OutputDebugStringA(
+			"Effekseer Load Failed\n"
+		);
+		DebugBreak();
+	}
+	m_pPlayer->SetEffekseerManager(&m_effekseer);
 	ID3D11Device* device = GetDevice();
 	ID3D11DeviceContext* context = GetContext();
 
-	m_debugInfo.Initialize(device, context, "Assets/Fonts/APJapanesefont.ttf");
+	m_debugInfo.Initialize(device, context, ASSETFONT);
 	m_debugInfo.RegisterPlayer(m_pPlayer);
 	m_debugInfo.RegisterEnemyManager(m_pEnemyManager);
 	m_debugInfo.RegisterEnergy(m_pPlayer->GetEnergy());
-	m_debugInfo.RegisterCombo(m_pPlayer->GetCombo());
-	m_waveUI.Initialize(device, context, "Assets/Fonts/APJapanesefont.ttf");
+	
+	m_waveUI.Initialize(device, context, ASSETFONT);
 	m_autoDashGauge.Initialize(device);
 	m_uiManager.Initialize(GetDevice(), *m_pPlayer,m_fontsystem);
 	g_sound.PlayBgm(BgmCue::Game);
@@ -144,6 +159,7 @@ SceneGame::~SceneGame()
 	SAFE_DELETE(m_pGoal);
 	SAFE_DELETE(m_pGround);
 	m_uiManager.Finalize();
+	m_effekseer.Uninit();
 	m_debugInfo.Finalize();
 	m_waveUI.Finalize();
 	m_autoDashGauge.Finalize();
@@ -156,6 +172,7 @@ SceneGame::~SceneGame()
 void SceneGame::Update()
 {	
 	PROFILE_SCOPE("SceneGame.Update");
+	
 	m_pGoal->Update();
 	m_pGround->Update();
 
@@ -169,6 +186,8 @@ void SceneGame::Update()
 
 	//当たり判定,コンボなどの更新
 	m_combatSystem->Update();
+	// 実際のプレイヤー位置にエフェクトを追従
+	m_pPlayer->UpdateDashEffectPosition();
 	m_electricLights.Update(GameTime::UnScaleDeltaTime());
 	m_pEnemyManager->DeadEnemy();
 	
@@ -181,9 +200,11 @@ void SceneGame::Update()
 	//m_pCamera->Update();
 	m_pCamera->FollowPlayer(m_pPlayer->GetPos(),m_pPlayer->IsDashing());
 	m_pCamera->Update();
-
+	// カメラ遮蔽判定
+	m_wallManager.UpdateOcclusion(m_pCamera->GetPos(),m_pPlayer->GetPos());
 	if (GetAsyncKeyState(VK_F3) & 1)//F3で表示切替
 	{
+		
 		m_debugInfo.ToggleVisible();
 	}
 	//デバッグ用数値の更新
@@ -191,7 +212,7 @@ void SceneGame::Update()
 	m_uiManager.Update(*m_pPlayer, GameTime::UnScaleDeltaTime());
 
 	//ゲームオーバーステートならシーンを切り替え
-	if (m_pWaveManager->IsGameOver() || m_pPlayer->GetLife() == 0)
+	if (m_pWaveManager->IsGameOver() || m_pPlayer->GetLife() == 0 || m_pWaveManager->IsGameClear())
 	{
 		
 		if (NextScene() == -1)
@@ -199,6 +220,7 @@ void SceneGame::Update()
 
 		return;
 	}
+	m_effekseer.Update(GameTime::UnScaleDeltaTime());
 }
 
 void SceneGame::Draw()
@@ -249,11 +271,19 @@ void SceneGame::Draw()
 	m_floorRenderer.SetSceneLights(m_sceneLights);
 	m_floorRenderer.Draw(m_pCamera->GetViewMatrix(), m_pCamera->GetProjectionMatrix(),m_pCamera->GetPos());
 	SetDepthTest(DEPTH_ENABLE);
-	m_wallManager.Draw();
+	m_wallManager.DrawOpaque();
 	m_pGoal->Draw();
 	m_pPlayer->Draw();	
+	m_wallManager.DrawOccluded();
 	m_pEnemyManager->DrawEnemyManager();
 	m_combatSystem->Draw(m_pCamera,&m_bloom);
+	// Effekseer
+	m_effekseer.Draw(m_pCamera);
+
+	m_bloom.SetDesaturation(
+		GameTime::GetReflectionDesaturation()
+	);
+
 	m_bloom.EndScene(GetDefaultRTV()->GetView());
 
 	

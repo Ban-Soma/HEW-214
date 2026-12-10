@@ -1,11 +1,35 @@
 #include "WallManager.h"
+#include "Texture.h"
+#include "Defines.h"
 #include <algorithm>
 #include <cmath>
 #include <limits>
 #include "Defines.h"
-void WallManager::Init()
+#include "DirectX.h"
+
+WallManager::WallManager()
+    :m_pContactShadow(nullptr)
+    ,m_pShadowTexture(nullptr)
+{
+}
+
+WallManager::~WallManager() {
+    SAFE_DELETE(m_pContactShadow);
+    SAFE_DELETE(m_pShadowTexture);
+}
+
+void WallManager::Init(const char* shadowTexturePath)
 {
     Clear();
+
+    // マネージャー内でテクスチャを読み込む
+    m_pShadowTexture = new Texture();
+    m_pShadowTexture->Create(shadowTexturePath); // Textureクラスの実際の関数名に合わせる
+
+    // 読み込んだテクスチャのSRVを影クラスに設定
+    m_pContactShadow = new ContactShadow();
+    m_pContactShadow->SetTexture(m_pShadowTexture->GetResource());
+
 
     //up
     AddWall(
@@ -27,7 +51,19 @@ void WallManager::Init()
         {-40.0f,WALL_POS_Y,0.0f},
         {1.0f,30.0f,80.0f}
     );
+    m_occluded.assign(m_walls.size(), 0);
+
+    if (!m_occlusionBlend || !m_occlusionDepth)
+    {
+        if (!CreateOcclusionStates())
+        {
+            OutputDebugStringA(
+                "WallManager: Occlusion state creation failed\n"
+            );
+        }
+    }
 }
+
 
 void WallManager::AddWall(
     const DirectX::XMFLOAT3& pos,
@@ -40,12 +76,14 @@ void WallManager::AddWall(
 void WallManager::Clear()
 {
     m_walls.clear();
+    m_occluded.clear();
 }
 
 const std::vector<Wall>& WallManager::GetWalls() const
 {
     return m_walls;
 }
+
 
 bool WallManager::SweepCircleXZ(
     const DirectX::XMFLOAT3& start,
@@ -281,10 +319,323 @@ DirectX::XMFLOAT3 WallManager::ResolveMovement(
     return result;
 }
 
-void WallManager::Draw() const
+void WallManager::Draw()
 {
     for (const Wall& wall : m_walls)
     {
         wall.Draw();
+    }
+}
+bool WallManager::IntersectsSegmentAABB(
+    const DirectX::XMFLOAT3& start,
+    const DirectX::XMFLOAT3& end,
+    const DirectX::XMFLOAT3& boxMin,
+    const DirectX::XMFLOAT3& boxMax)
+{
+    constexpr float EPS = 0.000001f;
+
+    float tMin = 0.0f;
+    float tMax = 1.0f;
+
+    const float origin[3] = {
+        start.x, start.y, start.z
+    };
+
+    const float direction[3] = {
+        end.x - start.x,
+        end.y - start.y,
+        end.z - start.z
+    };
+
+    const float minB[3] = {
+        boxMin.x, boxMin.y, boxMin.z
+    };
+
+    const float maxB[3] = {
+        boxMax.x, boxMax.y, boxMax.z
+    };
+
+    for (int axis = 0; axis < 3; ++axis)
+    {
+        if (std::fabs(direction[axis]) < EPS)
+        {
+            // その軸に移動しない場合
+            if (origin[axis] < minB[axis] ||
+                origin[axis] > maxB[axis])
+            {
+                return false;
+            }
+
+            continue;
+        }
+
+        const float invD = 1.0f / direction[axis];
+
+        float t1 = (minB[axis] - origin[axis]) * invD;
+        float t2 = (maxB[axis] - origin[axis]) * invD;
+
+        if (t1 > t2)
+        {
+            std::swap(t1, t2);
+        }
+
+        tMin = (std::max)(tMin, t1);
+        tMax = (std::min)(tMax, t2);
+
+        if (tMin > tMax)
+        {
+            return false;
+        }
+    }
+
+    return true;
+}
+void WallManager::UpdateOcclusion(
+    const DirectX::XMFLOAT3& cameraPos,
+    const DirectX::XMFLOAT3& playerPos)
+{
+    if (m_occluded.size() != m_walls.size())
+    {
+        m_occluded.resize(m_walls.size(), 0);
+    }
+
+    // プレイヤーの中心より少し上を狙う
+    DirectX::XMFLOAT3 targetPos = playerPos;
+    targetPos.y += 0.8f;
+
+    for (size_t i = 0; i < m_walls.size(); ++i)
+    {
+        const Wall& wall = m_walls[i];
+
+        DirectX::XMFLOAT3 min = wall.GetMin();
+        DirectX::XMFLOAT3 max = wall.GetMax();
+
+        // 判定を少し広げて、壁の端でも見失いにくくする
+        constexpr float MARGIN = 0.2f;
+
+        min.x -= MARGIN;
+        min.y -= MARGIN;
+        min.z -= MARGIN;
+
+        max.x += MARGIN;
+        max.y += MARGIN;
+        max.z += MARGIN;
+
+        m_occluded[i] = IntersectsSegmentAABB(
+            cameraPos,
+            targetPos,
+            min,
+            max
+        ) ? 1 : 0;
+    }
+}
+bool WallManager::CreateOcclusionStates()
+{
+    ID3D11Device* device = GetDevice();
+    if (!device)
+        return false;
+
+    // --------------------------------
+    // ブレンドステート
+    // --------------------------------
+    D3D11_BLEND_DESC blendDesc = {};
+
+    blendDesc.RenderTarget[0].BlendEnable = TRUE;
+
+    blendDesc.RenderTarget[0].SrcBlend =
+        D3D11_BLEND_BLEND_FACTOR;
+
+    blendDesc.RenderTarget[0].DestBlend =
+        D3D11_BLEND_INV_BLEND_FACTOR;
+
+    blendDesc.RenderTarget[0].BlendOp =
+        D3D11_BLEND_OP_ADD;
+
+    blendDesc.RenderTarget[0].SrcBlendAlpha =
+        D3D11_BLEND_ONE;
+
+    blendDesc.RenderTarget[0].DestBlendAlpha =
+        D3D11_BLEND_ZERO;
+
+    blendDesc.RenderTarget[0].BlendOpAlpha =
+        D3D11_BLEND_OP_ADD;
+
+    blendDesc.RenderTarget[0].RenderTargetWriteMask =
+        D3D11_COLOR_WRITE_ENABLE_ALL;
+
+    HRESULT hr = device->CreateBlendState(
+        &blendDesc,
+        &m_occlusionBlend
+    );
+
+    if (FAILED(hr))
+        return false;
+
+    // --------------------------------
+    // 深度テスト有効・書き込み無効
+    // --------------------------------
+    D3D11_DEPTH_STENCIL_DESC depthDesc = {};
+
+    depthDesc.DepthEnable = TRUE;
+    depthDesc.DepthWriteMask =
+        D3D11_DEPTH_WRITE_MASK_ZERO;
+
+    depthDesc.DepthFunc =
+        D3D11_COMPARISON_LESS;
+
+    depthDesc.StencilEnable = FALSE;
+
+    hr = device->CreateDepthStencilState(
+        &depthDesc,
+        &m_occlusionDepth
+    );
+
+    if (FAILED(hr))
+        return false;
+
+    return true;
+}
+void WallManager::DrawOpaque() const
+{
+    const bool ready =
+        m_occlusionBlend != nullptr &&
+        m_occlusionDepth != nullptr;
+
+    for (size_t i = 0; i < m_walls.size(); ++i)
+    {
+        // 半透明処理の準備ができていない場合は
+        // すべて通常描画する
+        if (ready &&
+            i < m_occluded.size() &&
+            m_occluded[i] != 0)
+        {
+            continue;
+        }
+
+        m_walls[i].Draw();
+    }
+}
+void WallManager::DrawOccluded() const
+{
+    if (!m_occlusionBlend || !m_occlusionDepth)
+        return;
+
+    ID3D11DeviceContext* context = GetContext();
+    if (!context)
+        return;
+
+    // 現在の描画ステートを保存
+    ID3D11BlendState* oldBlend = nullptr;
+    ID3D11DepthStencilState* oldDepth = nullptr;
+
+    FLOAT oldBlendFactor[4] = {};
+    UINT oldSampleMask = 0xffffffff;
+    UINT oldStencilRef = 0;
+
+    context->OMGetBlendState(
+        &oldBlend,
+        oldBlendFactor,
+        &oldSampleMask
+    );
+
+    context->OMGetDepthStencilState(
+        &oldDepth,
+        &oldStencilRef
+    );
+
+    // 壁の表示割合（25%）
+    const FLOAT blendFactor[4] = {
+        0.25f, 0.25f, 0.25f, 0.25f
+    };
+
+    context->OMSetBlendState(
+        m_occlusionBlend,
+        blendFactor,
+        0xffffffff
+    );
+
+    context->OMSetDepthStencilState(
+        m_occlusionDepth,
+        0
+    );
+
+    for (size_t i = 0; i < m_walls.size(); ++i)
+    {
+        if (i >= m_occluded.size() ||
+            m_occluded[i] == 0)
+        {
+            continue;
+        }
+
+        m_walls[i].Draw();
+    }
+
+    // 描画ステートを復元
+    context->OMSetBlendState(
+        oldBlend,
+        oldBlendFactor,
+        oldSampleMask
+    );
+
+    context->OMSetDepthStencilState(
+        oldDepth,
+        oldStencilRef
+    );
+
+    SAFE_RELEASE(oldBlend);
+    SAFE_RELEASE(oldDepth);
+
+    if (!m_pContactShadow)  return;
+
+    constexpr float FLOOR_Y = 0.0f;
+    constexpr float SHADOW_WIDTH = 5.0f;
+    constexpr float SHADOW_THICKNESS = 0.01f;
+    constexpr float OFFSET = 0.01f;
+
+    SetBlendMode(BLEND_ALPHA);
+
+
+    for (const Wall& wall : m_walls)
+    {
+        const auto& pos = wall.GetPos();
+        const auto& size = wall.GetSize();
+        const float bottomY = wall.GetMin().y;
+
+        // 長辺がX方向の壁（z = +/-40）
+        if (size.x >= size.z)
+        {
+            const float sign = pos.z > 0.0f ? 1.0f : -1.0f;
+
+            m_pContactShadow->Draw(
+                { pos.x, FLOOR_Y + OFFSET,
+                  pos.z - sign * (size.z * 0.5f + SHADOW_WIDTH * 0.5f) },
+                { size.x, SHADOW_THICKNESS, SHADOW_WIDTH }
+            );
+
+            m_pContactShadow->Draw(
+                { pos.x, bottomY + SHADOW_WIDTH * 0.5f,
+                  pos.z - sign * (size.z * 0.5f + OFFSET) },
+                { size.x, SHADOW_THICKNESS, SHADOW_WIDTH },
+                { -sign * DirectX::XM_PIDIV2, 0.0f, 0.0f }
+            );
+        }
+        // 長辺がZ方向の壁（x = +/-40）
+        else
+        {
+            const float sign = pos.x > 0.0f ? 1.0f : -1.0f;
+
+            m_pContactShadow->Draw(
+                { pos.x - sign * (size.x * 0.5f + SHADOW_WIDTH * 0.5f),
+                  FLOOR_Y + OFFSET, pos.z },
+                { SHADOW_WIDTH, SHADOW_THICKNESS, size.z }
+            );
+
+            m_pContactShadow->Draw(
+                { pos.x - sign * (size.x * 0.5f + OFFSET),
+                  bottomY + SHADOW_WIDTH * 0.5f, pos.z },
+                { SHADOW_WIDTH, SHADOW_THICKNESS, size.z },
+                { 0.0f, 0.0f, sign * DirectX::XM_PIDIV2 }
+            );
+        }
     }
 }

@@ -21,7 +21,10 @@ bool UIManager::Initialize(ID3D11Device* device,const Player& player,FontSystem&
         return false;
     }
 
-    m_energyUI.Initialize(*player.GetEnergy());
+    if (!m_energyUI.Initialize(*player.GetEnergy()))
+    {
+        return false;
+    }
     m_comboUI.Init(fontsystem);
     m_initialized = true;
     return true;
@@ -48,11 +51,12 @@ void UIManager::Draw(ID3D11DeviceContext* context)
     if (!m_initialized || !context)
         return;
 
+    // エネルギーゲージ
+    m_energyUI.Draw(context, m_rectRenderer);
     // ライフコア
     m_lifeUI.Draw(context);
 
-    // エネルギーゲージ
-    m_energyUI.Draw(context,m_rectRenderer);
+    
 
     m_comboUI.Draw(context, m_rectRenderer);
 }

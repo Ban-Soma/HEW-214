@@ -27,6 +27,8 @@
 #include "UIManager.h"
 #include "Font/FontSystem.h"
 #include "Explosion.h"
+#include "EffekseerManager.h"
+
 class SceneGame : public Scene
 {
 public:
@@ -61,6 +63,7 @@ private:
 	UIManager m_uiManager;
 	FontSystem m_fontsystem;
 	Explosion m_explosion; //”š”­
+	EffekseerManager m_effekseer;
 };
 
 #endif // __SCENE_GAME_H__

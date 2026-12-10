@@ -30,7 +30,7 @@ namespace
             float invHeight;
             float exposure;
             float toneMapEnabled;
-            float padding0;
+            float desaturation;
             float padding1;
         };
         Texture2D source0 : register(t0);
@@ -89,13 +89,30 @@ float4 main(Input i) : SV_TARGET
     if (toneMapEnabled > 0.5f)
     {
         // トーンマッピングのみ
-        float3 mapped =
-            1.0f - exp(-c * exposure);
-
-        return float4(mapped, 1.0f);
+        c=1.0f - exp(-c * exposure);
     }
+    else
+    {
+        c=saturate(c);
+    }
+    // 輝度を求める
+    float gray = dot(
+        c,
+        float3(0.2126f, 0.7152f, 0.0722f)
+    );
 
-    return float4(saturate(c), 1.0f);
+    float3 grayscale = float3(
+        gray, gray, gray
+    );
+
+    // 通常色とグレースケールを混合
+    c = lerp(
+        c,
+        grayscale,
+        saturate(desaturation)
+    );
+
+    return float4(c, 1.0f);
 }
 
     )";
@@ -266,7 +283,13 @@ bool BloomEffect::BeginScene(ID3D11DepthStencilView* sceneDepth)
     m_begun = true;
     return true;
 }
-
+void BloomEffect::SetDesaturation(float value)
+{
+    m_desaturation = (std::max)(
+        0.0f,
+        (std::min)(1.0f, value)
+        );
+}
 void BloomEffect::DrawPass(ID3D11PixelShader* shader, ID3D11RenderTargetView* dst,
     ID3D11ShaderResourceView* input0, ID3D11ShaderResourceView* input1,
     UINT width, UINT height, const Parameters& parameters)
@@ -306,7 +329,7 @@ void BloomEffect::EndScene(ID3D11RenderTargetView* backBuffer)
     
     const Parameters bright = { m_threshold, m_strength,
         1.0f / m_halfWidth, 1.0f / m_halfHeight,
-        m_exposure, m_toneMapping ? 1.0f : 0.0f, 0.0f, 0.0f };
+        m_exposure, m_toneMapping ? 1.0f : 0.0f, m_desaturation, 0.0f };
     DrawPass(m_brightPS, m_ping.rtv, m_scene.srv, nullptr, m_halfWidth, m_halfHeight, bright);
     DrawPass(m_blurHPS, m_pong.rtv, m_ping.srv, nullptr, m_halfWidth, m_halfHeight, bright);
     DrawPass(m_blurVPS, m_ping.rtv, m_pong.srv, nullptr, m_halfWidth, m_halfHeight, bright);

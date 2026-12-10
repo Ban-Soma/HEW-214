@@ -20,6 +20,7 @@ public:
     void SetThreshold(float threshold) { m_threshold = threshold; }
     void SetStrength(float strength) { m_strength = strength; }
     void SetToneMapping(bool enabled) { m_toneMapping = enabled; }
+    void SetDesaturation(float value);
     void SetExposure(float exposure) { if (exposure > 0.0f) m_exposure = exposure; }
     ID3D11Texture2D* GetSceneTexture();
     ID3D11RenderTargetView* GetSceneRTV();
@@ -38,9 +39,10 @@ private:
         float strength;
         float invWidth;
         float invHeight;
+
         float exposure;
         float toneMapEnabled;
-        float padding0;
+        float desaturation;  
         float padding1;
     };
 
@@ -59,6 +61,7 @@ private:
     float m_threshold = 0.85f;
     float m_strength = 0.85f;
     float m_exposure = 0.85f;
+    float m_desaturation = 0.0f;
     bool m_toneMapping = false;
     bool m_begun = false;
     ID3D11BlendState* m_savedBlend = nullptr;

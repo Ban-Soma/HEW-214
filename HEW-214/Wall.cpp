@@ -1,12 +1,18 @@
 #include "Geometory.h"
 #include "Wall.h"
 
-Wall::Wall(
-    const DirectX::XMFLOAT3& pos,
-    const DirectX::XMFLOAT3& size
-)
-    : m_pos(pos), m_size(size)
+Wall::Wall(const DirectX::XMFLOAT3& pos,const DirectX::XMFLOAT3& size)
+    : m_pos(pos)
+    ,m_size(size)
+    , m_pTexture(nullptr)
+
 {
+    m_pTexture = new Texture();
+    HRESULT hr = m_pTexture->Create("Assets/Texture/kari_WallTexture.png");
+    if (FAILED(hr))
+    {
+        MessageBox(NULL, "Walltexture", "Texture Load Error", MB_OK | MB_ICONERROR);
+    }
 }
 
 const DirectX::XMFLOAT3& Wall::GetPos() const
@@ -67,7 +73,7 @@ void Wall::Draw() const
     Geometory::SetWorld(worldMatrix);
 
     // 前の描画で使ったテクスチャを解除
-    Geometory::SetTexture(nullptr);
+    Geometory::SetTexture(m_pTexture ? m_pTexture->GetResource() : nullptr);
 
     // 直方体を描画
     Geometory::DrawBox();
