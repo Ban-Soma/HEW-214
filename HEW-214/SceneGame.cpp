@@ -96,13 +96,12 @@ SceneGame::SceneGame()
 	m_floorRenderer.SetSceneShadows(&m_sceneShadows);
 
 	m_wallManager.Init("Assets/Texture/Shadow1.png");
-	m_bloom.SetThreshold(1.3f);
-
-	m_bloom.SetStrength(0.65f);
-	m_bloom.SetExposure(1.00f);
+	m_bloom.SetThreshold(BLOOM_THRESHOLD);
+	m_bloom.SetStrength(BLOOM_STRENGTH);
+	m_bloom.SetExposure(BLOOM_EXPOSURE);
 	m_bloom.SetToneMapping(true);
 
-	m_floorRenderer.SetTileSize(1.5f);
+	m_floorRenderer.SetTileSize(TITLE_SIZE);
 	m_pGoal = new Goal();
 	m_pGoal->SetPos(0.0f, 1.0f, 0.0f);
 	m_pGoal->SetScale(0.2f,0.2f,0.2f);

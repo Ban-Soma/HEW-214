@@ -4,9 +4,9 @@
 #include <algorithm>
 
 Camera::Camera()
-	:m_pos{0.0f,0.0f,-2.0f}
-	,m_look{ 0.0f,0.0f,0.0f}
-	,m_up{0.0f,3.0f,0.0f}
+	:m_pos{CAMERA_m_POS_x,CAMERA_m_POS_y,CAMERA_m_POS_z}
+	,m_look{ CAMERA_m_LOOK_x,CAMERA_m_LOOK_y,CAMERA_m_LOOK_z}
+	,m_up{CAMERA_m_UP_x,CAMERA_m_UP_y,CAMERA_m_UP_z}
 	,m_fovy(DirectX::XMConvertToRadians(60.0f))//角度をラジアン角に変更する関数
 	,m_aspect(16.0f / 9.0f)
 	,m_near(CMETER(30.0f))

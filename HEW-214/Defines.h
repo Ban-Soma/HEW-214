@@ -79,6 +79,92 @@ constexpr float WALL_POS_Y = 15.0f;//高さ
 static constexpr float CAMERA_FOLLOW_SPEED_DASH = 5.0f;
 static constexpr float CAMERA_FOLLOW_SPEED_IDLE = 15.0f;
 static constexpr float CAMERA_RADY = 19.8f;
+static constexpr float CAMERA_m_POS_x = 0.0f;
+static constexpr float CAMERA_m_POS_y = 0.0f;
+static constexpr float CAMERA_m_POS_z = -2.0f;
+static constexpr float CAMERA_m_LOOK_x = 0.0f;
+static constexpr float CAMERA_m_LOOK_y = 0.0f;
+static constexpr float CAMERA_m_LOOK_z = 0.0f;
+static constexpr float CAMERA_m_UP_x = 0.0f;
+static constexpr float CAMERA_m_UP_y = 3.0f;
+static constexpr float CAMERA_m_UP_z = 0.0f;
+static constexpr float CAMERA_RADIANS = 60.0f;
+
+
 //汎用
 static constexpr float EPSILON = 0.0001f;//誤差の許容値
+
+
+//光のエフェクト
+constexpr float BLOOM_THRESHOLD = 1.3f;
+constexpr float BLOOM_STRENGTH = 0.65f;
+constexpr float BLOOM_EXPOSURE = 1.0f;
+
+//影
+constexpr int SHADOW_RESOLUTION = 1024;
+
+//フォント
+constexpr int GAME_FONT_SIZE = 24;
+
+// プレイヤー初期位置
+constexpr float PLAYER_START_X = 0.0f;
+constexpr float PLAYER_START_Y = 0.2f;
+constexpr float PLAYER_START_Z = 0.0f;
+
+// プレイヤーサイズ
+constexpr float PLAYER_SCALE = 0.2f;
+
+// ゴール初期位置
+constexpr float GOAL_POS_X = 0.0f;
+constexpr float GOAL_POS_Y = 1.0f;
+constexpr float GOAL_POS_Z = 0.0f;
+
+// ゴールサイズ
+constexpr float GOAL_SCALE = 0.2f;
+
+// スポットライト設定
+constexpr float LIGHT_RADIUS = 120.0f;
+constexpr float LIGHT_POWER = 100.0f;
+constexpr float LIGHT_INNER_ANGLE = 18.0f;
+constexpr float LIGHT_OUTER_ANGLE = 80.0f;
+
+// スポットライトの色
+constexpr float LIGHT_COLOR_R = 1.0f;
+constexpr float LIGHT_COLOR_G = 0.96f;
+constexpr float LIGHT_COLOR_B = 0.88f;
+
+// 床
+constexpr float GROUND_TILE_SIZE = 1.5f;
+constexpr float FLOOR_SCALE = 3.0f;
+constexpr float FLOOR_HEIGHT = 0.2f;
+
+// 反射
+constexpr int PROBE_IBL_STRENGTH = 1.0f;
+constexpr int PROBE_RESOLUTION = 128;
+constexpr float PROBE_CENTER_Y = 3.0f;
+constexpr float PROBE_SIZE_X = 25.0f;
+constexpr float PROBE_SIZE_Y = 6.0f;
+constexpr float PROBE_SIZE_Z = 25.0f;
+
+// 床の反射設定
+constexpr float FLOOR_REFLECTION = 0.0f;
+constexpr float FLOOR_MATERIAL = 1.0f;
+
+//部屋
+constexpr int ROOM_PRODE = 128;
+
+//タイトル
+constexpr float TITLE_SIZE = 1.5;
+
+//リフレクション
+constexpr float REFLECTION_SIZE_X = 0.0f;
+constexpr float REFLECTION_SIZE_Y = 0.0f;
+
+//マテリアル
+constexpr float MATERIAL_SIZE_X = 1.0f;
+constexpr float MATERIAL_SIZE_Y = 1.0f;
+
+
+
+
 #endif // __DEFINES_H__
