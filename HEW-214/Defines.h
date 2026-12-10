@@ -5,6 +5,7 @@
 #include <Windows.h>
 #include <stdarg.h>
 #include <stdio.h>
+#include <Xinput.h>
 
 static const int FPS = 60;
 static const float fFPS = static_cast<float>(FPS);

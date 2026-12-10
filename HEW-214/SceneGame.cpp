@@ -85,7 +85,7 @@ SceneGame::SceneGame()
 
 	m_floorRenderer.SetSceneShadows(&m_sceneShadows);
 
-	m_wallManager.Init();
+	m_wallManager.Init("Assets/Texture/Shadow1.png");
 	m_bloom.SetThreshold(1.3f);
 
 	m_bloom.SetStrength(0.65f);
@@ -99,7 +99,7 @@ SceneGame::SceneGame()
 
 	m_pCamera = new CameraDebug();
 
-	m_pPlayer = new Player();
+	m_pPlayer = new Player();;
 	m_pPlayer->LoadFbx("Assets/Model/hero.fbx");
 	m_pPlayer->SetPos(0.0f, 0.2f, 0.0f);
 	m_pPlayer->SetScale(0.1f, 0.1f, 0.1f);
@@ -206,6 +206,16 @@ void SceneGame::Update()
 	//デバッグ用数値の更新
 	m_debugInfo.Update();
 	m_uiManager.Update(*m_pPlayer, GameTime::UnScaleDeltaTime());
+
+	//ゲームオーバーステートならシーンを切り替え
+	if (m_pWaveManager->IsGameOver() || m_pPlayer->GetLife() == 0)
+	{
+		
+		if (NextScene() == -1)
+			SetNext(2);
+
+		return;
+	}
 	m_effekseer.Update(GameTime::UnScaleDeltaTime());
 }
 

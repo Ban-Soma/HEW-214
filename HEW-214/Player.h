@@ -1,7 +1,7 @@
 #pragma once
 #include <DirectXMath.h>
 #include <GameObject.h>
-#include"PlayerTrajectory.h"
+#include "PlayerTrajectory.h"
 #include "Model.h"
 #include "Camera.h"
 #include "Combo.h"
@@ -14,142 +14,320 @@ class EffekseerManager;
 
 class Player : public GameObject {
 public:
-	// ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã®çŠ¶æ…‹
+	// ƒvƒŒƒCƒ„[‚Ìó‘Ô
 	enum State {
-		IDLE,   // å¾…æ©Ÿ
-		MOVE,   // é€šå¸¸ç§»å‹•
-		DASH,   // ãƒ€ãƒƒã‚·ãƒ¥
-		DAMAGE, // è¢«å¼¾
-		STUN,   // è¡Œå‹•ä¸èƒ½(ã‚¨ãƒãƒ«ã‚®ãƒ¼åˆ‡ã‚Œãªã©ï¼Ÿ)
-		DEAD,   // æ­»äº¡
+		IDLE,   // ‘Ò‹@
+		MOVE,   // ’ÊíˆÚ“®
+		DASH,   // ƒ_ƒbƒVƒ…
+		DAMAGE, // ”í’e
+		STUN,   // s“®•s”\iƒGƒlƒ‹ƒM[Ø‚ê‚È‚Çj
+		DEAD,   // €–S
 	};
 
 private:
-	State m_state; // ç¾åœ¨ã®çŠ¶æ…‹
+	// ========================================
+	// ƒvƒŒƒCƒ„[‚ÌŠî–{î•ñ
+	// ========================================
+	State m_state; // Œ»İ‚Ìó‘Ô
+	int m_Life;    // Œ»İ‚Ìƒ‰ƒCƒt
 
+
+	// ========================================
+	// ƒ‚ƒfƒ‹EƒAƒjƒ[ƒVƒ‡ƒ“
+	// ========================================
 	Model* m_pModel;
+
 	Model::AnimeNo m_idleAnime = Model::ANIME_NONE;
 	Model::AnimeNo m_moveAnime = Model::ANIME_NONE;
 	Model::AnimeNo m_dashAnime = Model::ANIME_NONE;
 	Model::AnimeNo m_currentAnime = Model::ANIME_NONE;
 
-	WallManager* m_pWallManager;
-	//DirectX::XMFLOAT3 m_pos;//åº§æ¨™
-	//DirectX::XMFLOAT3  m_scale;//æ‹¡å¤§ç‡
-	// ãƒ€ãƒƒã‚·ãƒ¥ç”¨
-	float m_dashDirX;      // ç§»å‹•æ–¹å‘X
-	float m_dashDirZ;      // ç§»å‹•æ–¹å‘Z
-	float m_dashDistance;  // ãƒ€ãƒƒã‚·ãƒ¥è·é›¢
-	float m_dashSpeed;    // 1ãƒ•ãƒ¬ãƒ¼ãƒ ã®ç§»å‹•é‡
-	float m_dashRemaining; // æ®‹ã‚Šã®ç§»å‹•è·é›¢
-	bool m_prevRT;        // å‰ãƒ•ãƒ¬ãƒ¼ãƒ RTå…¥åŠ›çŠ¶æ…‹
-	bool m_nowRT;         // RTãƒœã‚¿ãƒ³ãŒæŠ¼ã•ã‚Œã¦ã„ã‚‹ã‹
-	// ã“ã®ãƒ•ãƒ¬ãƒ¼ãƒ ã§ç§»å‹•ã™ã‚‹äºˆå®šã®ç·šåˆ†
+
+	// ========================================
+	// “ü—Íî•ñ
+	// ========================================
+	bool m_prevRT;       // ‘OƒtƒŒ[ƒ€‚ÌRT“ü—Íó‘Ô
+	bool m_nowRT;        // RTƒ{ƒ^ƒ“‚ª‰Ÿ‚³‚ê‚Ä‚¢‚é‚©
+
+	float m_stickDirX;   // X²‚Ì“ü—Í•ûŒü‚ğ•Û
+	float m_stickDirZ;   // Z²‚Ì“ü—Í•ûŒü‚ğ•Û
+
+
+	// ========================================
+	// ƒ_ƒbƒVƒ…•ûŒüE–îˆó
+	// ========================================
+	float m_arrowAngle; // –îˆó‚Ì‰ñ“]Šp“x
+	bool m_showArrow;   // –îˆó‚ğ•\¦‚·‚é‚©
+
+
+	// ========================================
+	// ƒ_ƒbƒVƒ…‚ÌŠî–{î•ñ
+	// ========================================
+	float m_dashDirX;       // ƒ_ƒbƒVƒ…•ûŒüX
+	float m_dashDirZ;       // ƒ_ƒbƒVƒ…•ûŒüZ
+
+	float m_dashDistance;   // Šî€ƒ_ƒbƒVƒ…‹——£
+	float m_dashSpeed;      // Œ»İ‚Ìƒ_ƒbƒVƒ…‘¬“x
+	float m_dashRemaining;  // c‚è‚Ìƒ_ƒbƒVƒ…‹——£
+
+	std::uint64_t m_dashId = 0; // ƒ_ƒbƒVƒ…¯•Ê”Ô†
+
+
+	// ========================================
+	// ƒ_ƒbƒVƒ…ˆÚ“®—\’è
+	// ========================================
+	// ‚±‚ÌƒtƒŒ[ƒ€‚ÅˆÚ“®‚·‚é—\’è‚Ìü•ª
 	DirectX::XMFLOAT3 m_dashStepStart = {};
 	DirectX::XMFLOAT3 m_dashStepEnd = {};
+
+	// ˆÚ“®‘O‚ÌÀ•W
+	DirectX::XMFLOAT3 m_dashPreviousPos{};
+
+	// —LŒø‚ÈˆÚ“®—\’è‚ª‘¶İ‚·‚é‚©
 	bool m_hasDashStep = false;
-	// ãƒ€ãƒƒã‚·ãƒ¥æœªå…¥åŠ›ã®çµŒéæ™‚é–“
+
+
+	// ========================================
+	// ©“®ƒ_ƒbƒVƒ…
+	// ========================================
+	// ƒ_ƒbƒVƒ…–¢“ü—Í‚ÌŒo‰ßŠÔ
 	float m_autoDashTimer = 0.0f;
-	// å¼·åˆ¶ãƒ€ãƒƒã‚·ãƒ¥ã¾ã§ã®æ™‚é–“
+
+	// ‹­§ƒ_ƒbƒVƒ…‚Ü‚Å‚ÌŠÔ
 	float m_autoDashInterval = 3.0f;
-	
 
-	//çŸ¢å°
-	float m_arrowAngle;  //çŸ¢å°ã®å›è»¢é€Ÿåº¦
-	float m_stickDirX;   //Xè»¸ã®ã‚¹ãƒ†ã‚£ãƒƒã‚¯ã‚’ä¿æŒ
-	float m_stickDirZ;	//Yè»¸ã®ã‚¹ãƒ†ã‚£ãƒƒã‚¯ã‚’ä¿æŒ
-	bool m_showArrow;//çŸ¢å°ã‚’è¡¨ç¤ºã™ã‚‹ã‹
-	int m_Life;
 
-	// è»Œè·¡
-	PlayerTrajectory* m_trajectory;
-	//ã‚«ãƒ¡ãƒ©
-	Camera* m_pCamera; //ã‚«ãƒ¡ãƒ©
-	Energy* m_pEnergy;
+	// ========================================
+	// æs“ü—Í
+	// ========================================
+	bool m_hasDashBuffer = false;   // æs“ü—Í‚ª•Û‘¶‚³‚ê‚Ä‚¢‚é‚©
+	float m_dashBufferTimer = 0.0f; // æs“ü—Í‚Ìc‚è—LŒøŠÔ
 
-	std::uint64_t m_dashId = 0;
-	// Effekseerç®¡ç†ã‚¯ãƒ©ã‚¹
-	EffekseerManager* m_pEffekseer = nullptr;
+	float m_bufferDirX = 0.0f;      // •Û‘¶‚µ‚½ƒ_ƒbƒVƒ…•ûŒüX
+	float m_bufferDirZ = 0.0f;      // •Û‘¶‚µ‚½ƒ_ƒbƒVƒ…•ûŒüZ
 
-	// ãƒ€ãƒƒã‚·ãƒ¥ä¸­ã®ã‚¨ãƒ•ã‚§ã‚¯ãƒˆã®ãƒãƒ³ãƒ‰ãƒ«
+
+	// ƒ_ƒbƒVƒ…’†‚ÌƒGƒtƒFƒNƒg‚Ìƒnƒ“ƒhƒ‹
 	int m_dashEffectHandle = -1;
 	Combo* m_pCombo;
+	// ========================================
+	// ƒvƒŒƒCƒ„[‚ÌŠÖ˜AƒNƒ‰ƒX
+	// ========================================
+	PlayerTrajectory* m_trajectory; // ‹OÕŠÇ—
+	Energy* m_pEnergy;              // ƒGƒlƒ‹ƒM[ŠÇ—
+	Combo* m_pCombo;                // ƒRƒ“ƒ{ŠÇ—
+
+
+	// ========================================
+	// ŠO•”ƒNƒ‰ƒX‚Ö‚ÌQÆ
+	// ========================================
+	Camera* m_pCamera;              // ƒJƒƒ‰
+	WallManager* m_pWallManager;    // •ÇŠÇ—
+
+
 public:
+	// ========================================
+	// ƒRƒ“ƒXƒgƒ‰ƒNƒ^EƒfƒXƒgƒ‰ƒNƒ^
+	// ========================================
 	Player();
 	~Player();
-	//æ›´æ–°å‡¦ç†
+
+
+	// ========================================
+	// Šî–{XVE•`‰æ
+	// ========================================
 	void Update();
-	//æç”»å‡¦ç†
 	void Draw();
+
 	void DrawShadow(
 		const DirectX::XMFLOAT4X4& lightView,
 		const DirectX::XMFLOAT4X4& lightProjection
 	);
-	//çŸ¢å°ã®æç”»
-	void DrawArrow();
-	//ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã¨æ•µãŒé‡ãªã£ãŸæ™‚ã®å‡¦ç†
-	int HitPlayer(Enemy** Enemys);
-	//ã‚«ãƒ¡ãƒ©ã®è¨­å®š
-	void SetCamera(Camera* camera);
 
+	void DrawArrow(); // –îˆó‚Ì•`‰æ
+
+
+	// ========================================
+	// ƒ‚ƒfƒ‹
+	// ========================================
 	bool LoadFbx(const char* file);
 
-	// çŠ¶æ…‹ã®è¨­å®š
+
+	// ========================================
+	// ó‘ÔŠÇ—
+	// ========================================
+
+	// ó‘Ô‚Ìİ’è
 	void SetState(State state);
-	// çŠ¶æ…‹ã®å–å¾—
+
+	// ó‘Ô‚Ìæ“¾
 	State GetState();
 
-	Energy* GetEnergy();
-	const Energy* GetEnergy()const;
-	bool IsOverHeated()const;
-	std::uint64_t GetDashId() const;
-	void SetWallManager(WallManager* wallManager);
-	Combo* GetCombo();
-	
 
-	DirectX::XMFLOAT3 GetDashPreviousPos()const;
-	void FinalizeDashStep();
-	void StopDashAt(const DirectX::XMFLOAT3& pos);
-	bool IsDashing()const;
-	bool HasDashStep() const;
-	const DirectX::XMFLOAT3& GetDashStepStart() const;
-	const DirectX::XMFLOAT3& GetDashStepEnd() const;
-	WallManager* GetWallManager() const;
-	void CommitDashStep(float t);
+	// ========================================
+	// ƒ_ƒbƒVƒ…ˆ—
+	// ========================================
 	void StartDash(float dirX, float dirZ);
-	void ReflectDash(const DirectX::XMFLOAT3& normal);
-	// ç¾åœ¨ä½ç½®ã‹ã‚‰ãƒ€ãƒƒã‚·ãƒ¥ç§»å‹•ç·šåˆ†ã‚’ä½œã‚Šç›´ã™
+	void EndDash();
+
+	void StopDashAt(const DirectX::XMFLOAT3& pos);
+
+	// Œ»İˆÊ’u‚©‚çƒ_ƒbƒVƒ…ˆÚ“®—\’è‚Ìü•ª‚ğì¬
 	void PrepareDashSegment(float distance);
 
-	// åå°„å¾Œã«æ®‹ã‚Šç§»å‹•è·é›¢ã‚’å»¶é•·
+	void CommitDashStep(float t);
+	void FinalizeDashStep();
+
+	void ReflectDash(const DirectX::XMFLOAT3& normal);
+
+	// ”½ËŒã‚Éc‚èˆÚ“®‹——£‚ğ‰„’·
 	void AddDashDistance(float distance);
 
-	// æ®‹ã‚Šãƒ€ãƒƒã‚·ãƒ¥è·é›¢ã‚’å–å¾—
+	// c‚èƒ_ƒbƒVƒ…‹——£‚ğæ“¾
 	float GetDashRemaining() const;
-	//ãƒ€ãƒƒã‚·ãƒ¥ã®ã‚¹ãƒ”ãƒ¼ãƒ‰ã®ç²å¾—
+
+	// Šî€ƒ_ƒbƒVƒ…‹——£‚Ì‘‰Á
 	float GetAddDishSpeed(float Addspeed);
 	
 	void EndDash();
 	void SetEffekseerManager(EffekseerManager* manager);
 
-	// ãƒ€ãƒƒã‚·ãƒ¥ã‚¨ãƒ•ã‚§ã‚¯ãƒˆã®ä½ç½®æ›´æ–°
+	// ƒ_ƒbƒVƒ…ƒGƒtƒFƒNƒg‚ÌˆÊ’uXV
 	void UpdateDashEffectPosition();
 	void TakeDamage(int damage);
 	int GetLife() const;
-	//ã‚³ãƒ³ãƒœã«å¿œã˜ãŸå¼·åˆ¶ãƒ€ãƒƒã‚·ãƒ¥çŒ¶äºˆ
+	//ƒRƒ“ƒ{‚É‰‚¶‚½‹­§ƒ_ƒbƒVƒ…—P—\
 	float GetAutoDashInterval() const;	
-	//å¼·åˆ¶ãƒ€ãƒƒã‚·ãƒ¥ã¾ã§ã®æ®‹ã‚Šæ™‚é–“
+	//‹­§ƒ_ƒbƒVƒ…‚Ü‚Å‚Ìc‚èŠÔ
+
+
+	// ========================================
+	// ƒ_ƒbƒVƒ…î•ñ‚Ìæ“¾
+	// ========================================
+	bool IsDashing() const;
+	bool HasDashStep() const;
+
+	std::uint64_t GetDashId() const;
+
+	DirectX::XMFLOAT3 GetDashPreviousPos() const;
+
+	const DirectX::XMFLOAT3& GetDashStepStart() const;
+	const DirectX::XMFLOAT3& GetDashStepEnd() const;
+
+
+	// ========================================
+	// ©“®ƒ_ƒbƒVƒ…
+	// ========================================
+
+	// ƒRƒ“ƒ{‚É‰‚¶‚½‹­§ƒ_ƒbƒVƒ…‚ÌŠÔŠu
+	float GetAutoDashInterval() const;
+
+	// ‹­§ƒ_ƒbƒVƒ…‚Ü‚Å‚Ìc‚èŠÔ
 	float GetAutoDashRemaining() const;
-	//ã‚²ãƒ¼ã‚¸ç”¨ã®å‰²åˆ(1.0->0.0f
-	float GetAutoDashRatio() const;	
+
+	// ƒQ[ƒW—p‚ÌŠ„‡i1.0f`0.0fj
+	float GetAutoDashRatio() const;
+
+
+	// ========================================
+	// “–‚½‚è”»’èEƒ_ƒ[ƒW
+	// ========================================
+
+	// ƒvƒŒƒCƒ„[‚Æ“G‚ªd‚È‚Á‚½‚Ìˆ—
+	int HitPlayer(Enemy** Enemys);
+
+	void TakeDamage(int damage);
+	int GetLife() const;
+
+
+	// ========================================
+	// ƒGƒlƒ‹ƒM[EƒRƒ“ƒ{
+	// ========================================
+	Energy* GetEnergy();
+	const Energy* GetEnergy() const;
+
+	bool IsOverHeated() const;
+
+	Combo* GetCombo();
+
+
+	// ========================================
+	// ŠO•”ƒNƒ‰ƒX‚Ìİ’èEæ“¾
+	// ========================================
+	void SetCamera(Camera* camera); // ƒJƒƒ‰‚Ìİ’è
+
+	void SetWallManager(WallManager* wallManager);
+	WallManager* GetWallManager() const;
+
+
 private:
-	// çŠ¶æ…‹åˆ¥ã®æ›´æ–°å‡¦ç†
+	// ========================================
+	// –ˆƒtƒŒ[ƒ€‚Ì‰Šú‰»
+	// ========================================
+	void ResetFrameData();
+
+
+	// ========================================
+	// “ü—Íˆ—
+	// ========================================
+	void UpdateInput();           // “ü—Íˆ—‘S‘Ì‚ÌŠÇ—
+
+	void UpdateKeyboardInput();   // ƒL[ƒ{[ƒh“ü—Í‚Ìæ“¾
+	void UpdateControllerInput(); // ƒRƒ“ƒgƒ[ƒ‰[“ü—Í‚Ìæ“¾
+
+	// “ü—Í•ûŒü‚Æ–îˆó‚Ìİ’è
+	void SetInputDirection(
+		float dirX, float dirZ
+	);
+
+	void UpdateDashInput(); // ƒ_ƒbƒVƒ…“ü—Í‚Ì”»’è
+	void UpdateAutoDash();  // ©“®ƒ_ƒbƒVƒ…‚ÌXV
+
+
+	// ========================================
+	// ó‘Ô•ÊXVˆ—
+	// ========================================
+	void UpdateState(); // Œ»İ‚Ìó‘Ô‚É‰‚¶‚½XV
+
 	void UpdateIdle();
 	void UpdateMove();
 	void UpdateDash();
 	void UpdateDamage();
 	void UpdateStun();
 	void UpdateDead();
+
+	// ƒ_ƒbƒVƒ…ŠJnğŒ‚Ì”»’è
+	bool CanStartDash() const;
+
+
+	// ========================================
+	// æs“ü—Í
+	// ========================================
+
+	// æs“ü—Í‚ğ•Û‘¶
+	void SaveDashBuffer(float dirX, float dirZ);
+
+	// æs“ü—Í‚ğÁ‹
+	void ClearDashBuffer();
+
+	// æs“ü—Í‚Ì—LŒøŠÔ‚ğXV
+	void UpdateDashBuffer();
+
+	// •Û‘¶‚³‚ê‚½æs“ü—Í‚©‚çƒ_ƒbƒVƒ…‚ğŠJn
+	bool TryStartBufferedDash();
+
+
+	// ========================================
+	// ƒAƒjƒ[ƒVƒ‡ƒ“
+	// ========================================
 	void ChangeAnimation(Model::AnimeNo anime, bool loop);
-	DirectX::XMFLOAT3 m_dashPreviousPos{};
+
+
+	// ========================================
+	// ƒ_ƒbƒVƒ…‘¬“xŠÇ—
+	// ========================================
+
+	// ‰Á‘¬EŒ¸‘¬ˆ—‚Æ¡ƒtƒŒ[ƒ€‚ÌˆÚ“®‹——£ŒvZ
+	float UpdateDashSpeed(float dt);
+
 };

@@ -400,3 +400,4 @@ x64/
 !HEW-214/DirectXTex/Win32/Debug/DirectXTex.lib
 !HEW-214/DirectXTex/Win32/Release/
 !HEW-214/DirectXTex/Win32/Release/DirectXTex.lib
+/HEW-214/Player.cpp

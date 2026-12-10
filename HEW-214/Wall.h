@@ -2,18 +2,17 @@
 #pragma once
 
 #include <DirectXMath.h>
+#include <Texture.h>
 
 class Wall
 {
 private:
     DirectX::XMFLOAT3 m_pos;
     DirectX::XMFLOAT3 m_size;
+    Texture* m_pTexture;
 
 public:
-    Wall(
-        const DirectX::XMFLOAT3& pos,
-        const DirectX::XMFLOAT3& size
-    );
+    Wall(const DirectX::XMFLOAT3& pos, const DirectX::XMFLOAT3& size);
 
     const DirectX::XMFLOAT3& GetPos() const;
     const DirectX::XMFLOAT3& GetSize() const;
