@@ -39,7 +39,7 @@ void EnemyManager::InitEnemyManager(Player* player)
 		//現在hすべての敵をBulletEnemyとして作成しているが、将来的に他の種類の敵を追加する場合は、ここで条件分岐して適切な敵クラスを生成することができる
 
     
-        if(i % 2 == 0) //5の倍数のインデックスではBigEnemyを生成
+        if(i % 2 ) 
         {
             m_pEnemy[i] = new ChargeEnemy(this);
             m_pEnemy[i]->SetScale(0.10f, 0.10f, 0.10f);
