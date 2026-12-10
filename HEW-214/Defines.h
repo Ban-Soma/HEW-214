@@ -52,7 +52,7 @@ static constexpr float DAMAGE_INVINCIBLE_TIME = 2.0f;//被弾後の無敵時間
 static constexpr float ARROW_SCALE_Z = 1.0f;
 
 //敵
-#define MAX_ENEMY (20) //最大敵数
+#define MAX_ENEMY (50) //最大敵数
 static constexpr float MAX_DISTANCE = 20.0f;//生成範囲の最大距離
 static constexpr float MIN_DISTANCE = 0.5f;//生成範囲の最小距離
 static constexpr float ENEMY_COLLISON = 0.5f;//当たり判定
@@ -68,7 +68,7 @@ static constexpr float KILL_RECOVERY = 100.0f;
 static constexpr float OVERHEAT_TIME = 1.0f;
 
 //グラウンド
-static constexpr float GROUND_SCALE = 100.0f;//フィールド大きさ
+static constexpr float GROUND_SCALE = 80.0f;//フィールド大きさ
 
 //壁
 constexpr float WALL_REFLECT_BONUS = 2.5f; //反射

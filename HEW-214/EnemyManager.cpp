@@ -12,6 +12,7 @@
 #include "Defines.h"
 #include "Xinput.h"
 
+//コンストラクタ
 EnemyManager::EnemyManager()
     : m_pEnemy{ nullptr }
     , m_pCamera(nullptr)
@@ -20,8 +21,7 @@ EnemyManager::EnemyManager()
     , m_spawnTimer(0.0f)
 {
 }
-
-//終了
+//デストラクタ
 EnemyManager::~EnemyManager()
 {
     for (int i = 0; i < MAX_ENEMY; i++) {
@@ -36,10 +36,7 @@ void EnemyManager::InitEnemyManager(Player* player)
     //初期状態を設定
     for (int i = 0;i < MAX_ENEMY;i++)
     {
-		//敵を作成 ここで各種敵の初期化とモデル読み込みを行う
-		//現在hすべての敵をBulletEnemyとして作成しているが、将来的に他の種類の敵を追加する場合は、ここで条件分岐して適切な敵クラスを生成することができる
-
-    
+		//敵を作成 ここで各種敵の初期化とモデル読み込みを行う    
         if(i % 2 ) 
         {
             m_pEnemy[i] = new ChargeEnemy(this);
@@ -87,7 +84,6 @@ void EnemyManager::InitEnemyManager(Player* player)
     m_spawnTimer = SPAWN_INTERVAL;
 	SpawnInitialEnemies();  
 }
-
 //更新
 void EnemyManager::UpdateEnemyManager()
 {
@@ -112,7 +108,6 @@ void EnemyManager::UpdateEnemyManager()
         if (!bullet.IsActive())continue;
     }
 }
-
 //描画
 void EnemyManager::DrawEnemyManager()
 {
@@ -133,24 +128,6 @@ void EnemyManager::DrawEnemyManager()
     }
     m_BulletPool.Draw();
 }
-
-//影の生成
-void EnemyManager::DrawShadow(
-    const DirectX::XMFLOAT4X4& lightView,
-    const DirectX::XMFLOAT4X4& lightProjection)
-{
-    for (int i = 0; i < MAX_ENEMY; ++i)
-    {
-        Enemy* enemy = m_pEnemy[i];
-
-        if (enemy == nullptr || !enemy->IsActive())
-        {
-            continue;
-        }
-
-        enemy->DrawShadow(lightView, lightProjection);
-    }
-}
 //終了
 void EnemyManager::UnInitEnemyManager()
 {
@@ -162,131 +139,60 @@ void EnemyManager::UnInitEnemyManager()
     m_pPlayer = nullptr;
 }
 
-
-bool EnemyManager::IsValidSpawnPosition(float x, float z,bool isInitial)
-{
-    if (m_pPlayer == nullptr)
-        return false;
-
-    const DirectX::XMFLOAT3 playerPos =
-        m_pPlayer->GetPos();
-
-    const float dx = x - playerPos.x;
-    const float dz = z - playerPos.z;
-
-    const float distanceSq = dx * dx + dz * dz;
-
-    // 初期スポーンと通常スポーンで距離を切り替える
-    const float minDistance = isInitial
-        ? INITIAL_SPAWN_MIN_RADIUS
-        : SPAWN_MIN_DISTANCE;
-
-    const float maxDistance = isInitial
-        ? INITIAL_SPAWN_MAX_RADIUS
-        : GROUND_SCALE;
-
-    if (distanceSq < minDistance * minDistance)
-        return false;
-
-    if (distanceSq > maxDistance * maxDistance)
-        return false;
-
-    // 通常スポーンだけ画面外判定を行う
-    // 初期配置はゲーム画面が表示される前に行う
-    if (!isInitial && IsVisibleFromCamera(x, z))
-        return false;
-
-    // 直近のスポーン位置との距離
-    for (const auto& history : m_spawnHistory)
-    {
-        const float hx = x - history.x;
-        const float hz = z - history.z;
-
-        if (hx * hx + hz * hz <
-            SPAWN_HISTORY_DISTANCE *
-            SPAWN_HISTORY_DISTANCE)
-        {
-            return false;
-        }
-    }
-
-    // 既存敵との距離
-    for (int i = 0; i < MAX_ENEMY; ++i)
-    {
-        Enemy* enemy = m_pEnemy[i];
-
-        if (enemy == nullptr || !enemy->IsActive())
-            continue;
-
-        const DirectX::XMFLOAT3 pos = enemy->GetPos();
-
-        const float ex = x - pos.x;
-        const float ez = z - pos.z;
-
-        if (ex * ex + ez * ez <
-            MIN_ENEMY_DISTANCE *
-            MIN_ENEMY_DISTANCE)
-        {
-            return false;
-        }
-    }
-
-    return true;
-}
-
-
-//敵の生成
-void EnemyManager::CreateEnemy(int slot, float x,float z)
+/*----------------------*/
+  /*敵、影の生成
+    倒された敵*/
+/*----------------------*/
+//敵の生成(敵全体)
+void EnemyManager::CreateEnemy(int slot, float x, float z)
 {
     if (slot < 0 || slot >= MAX_ENEMY) return;
-    
+
     Enemy* enemy = m_pEnemy[slot];
-    if (enemy == nullptr||enemy->IsActive())return;
-    
+    if (enemy == nullptr || enemy->IsActive())return;
+
     enemy->Reset();
     enemy->SetPos(x, 0.2f, z);
-    
+
     enemy->SetActive(true);
 
     SpawnHistory history;
     history.x = x;
     history.z = z;
     history.remainingTime = SPAWN_HISTORY_TIME;
-	m_spawnHistory.push_back(history);
+    m_spawnHistory.push_back(history);
 }
-
-//最初に生成する敵
+//最初に生成する敵(初動)
 void EnemyManager::SpawnInitialEnemies()
 {
     if (m_pPlayer == nullptr)return;
 
-	const int targetCount = (std::min)(INITIAL_ENEMY_COUNT, MAX_ENEMY);
-	int spawnedCount = 0;
+    const int targetCount = (std::min)(INITIAL_ENEMY_COUNT, MAX_ENEMY);
+    int spawnedCount = 0;
 
-    for (int i = 0;i < MAX_ENEMY;++i)
+    for (int i = 0; i < MAX_ENEMY; ++i)
     {
         if (spawnedCount >= targetCount)break;
 
-		Enemy* enemy = m_pEnemy[i];
+        Enemy* enemy = m_pEnemy[i];
 
-		if (enemy == nullptr || enemy->IsActive())continue;
+        if (enemy == nullptr || enemy->IsActive())continue;
 
         float x = 0.0f;
         float z = 0.0f;
 
-        if(!FindSpawnPosition(x, z, true))
+        if (!FindSpawnPosition(x, z, true))
         {
             // 初期スポーン位置が見つからなかった場合はスキップ
             continue;
-		}
+        }
         CreateEnemy(i, x, z);
         if (enemy->IsActive())
         {
-			++spawnedCount;
+            ++spawnedCount;
         }
     }
 }
-
 //敵の数、配置の管理
 void EnemyManager::UpdateEnemyPopulation()
 {
@@ -415,23 +321,35 @@ Enemy* const* EnemyManager::GetEnemies() const
 {
     return m_pEnemy;
 }
-
-//エネミーのカメラ
-void EnemyManager::SetEnemyCamera(Camera* camera)
+//影の生成
+void EnemyManager::DrawShadow(
+    const DirectX::XMFLOAT4X4& lightView,
+    const DirectX::XMFLOAT4X4& lightProjection)
 {
-    m_pCamera = camera;
+    for (int i = 0; i < MAX_ENEMY; ++i)
+    {
+        Enemy* enemy = m_pEnemy[i];
+
+        if (enemy == nullptr || !enemy->IsActive())
+        {
+            continue;
+        }
+
+        enemy->DrawShadow(lightView, lightProjection);
+    }
 }
+
 //敵が死んだら
 void EnemyManager::DeadEnemy()
 {
     //コントローラーのバイブレーション
     XINPUT_VIBRATION vibration;
     ZeroMemory(&vibration, sizeof(XINPUT_VIBRATION));
-    for(int i=0; i<MAX_ENEMY; i++)
+    for (int i = 0; i < MAX_ENEMY; i++)
     {
-		Enemy* enemy = m_pEnemy[i];
-		if (enemy == nullptr||!enemy->IsActive()) continue;
-		if (enemy->IsAlive()) continue;
+        Enemy* enemy = m_pEnemy[i];
+        if (enemy == nullptr || !enemy->IsActive()) continue;
+        if (enemy->IsAlive()) continue;
         if (enemy->GetState() == Enemy::DEADEND)
         {
             enemy->SetActive(false);
@@ -441,31 +359,26 @@ void EnemyManager::DeadEnemy()
             delete m_pEnemy[i];
             m_pEnemy[i] = nullptr;
         }
-        if(enemy->GetState()==Enemy::DEAD)continue;
-        
-        enemy->SetState(Enemy::DEAD);
-	}
-}
+        if (enemy->GetState() == Enemy::DEAD)continue;
 
+        enemy->SetState(Enemy::DEAD);
+    }
+}
+//死んだ敵のカウント
 int EnemyManager::GetDeadEnemyCount() const
 {
     return m_DeadEnemyCount;
 }
 
-void EnemyManager::SetWaveManager(WaveManager* waveManager)
+/*----------------------*/
+    /*カメラ処理*/
+/*----------------------*/
+//エネミーのカメラの設定
+void EnemyManager::SetEnemyCamera(Camera* camera)
 {
-	m_pWaveManager = waveManager;
+    m_pCamera = camera;
 }
-
-BulletPool* EnemyManager::GetBulletPool(){
-    return &m_BulletPool;
-}
-
-std::array<Bullet, BulletPool::MAX_BULLETS>* EnemyManager::Getbullets()
-{
-    return m_bullet;
-}
-
+//カメラから見える敵の設定
 bool EnemyManager::IsVisibleFromCamera(float x, float z)
 {
     // カメラが未設定なら安全のため生成させない
@@ -536,6 +449,158 @@ bool EnemyManager::IsVisibleFromCamera(float x, float z)
         std::fabs(vx) <= limitX &&
         std::fabs(vy) <= limitY;
 }
+
+/*----------------------*/
+/*スポーンに関する処理*/
+/*----------------------*/
+//スポーン位置を探す
+bool EnemyManager::FindSpawnPosition(float& x, float& z, bool isInitial)
+{
+    if (m_pPlayer == nullptr)
+        return false;
+
+    const DirectX::XMFLOAT3 playerPos =
+        m_pPlayer->GetPos();
+
+    // GROUND_SCALE がフィールドの一辺の長さで、中心が原点の場合
+    constexpr float FIELD_HALF_SIZE = GROUND_SCALE * 0.9f;
+
+    for (int retry = 0; retry < SPAWN_RETRY; ++retry)
+    {
+        float candidateX = 0.0f;
+        float candidateZ = 0.0f;
+
+        if (isInitial)
+        {
+            // 初期配置はプレイヤーの周囲から候補を選ぶ
+            const float randomAngle =
+                static_cast<float>(rand()) / RAND_MAX *
+                DirectX::XM_2PI;
+
+            const float randomRadius =
+                static_cast<float>(rand()) / RAND_MAX;
+
+            const float minR2 =
+                INITIAL_SPAWN_MIN_RADIUS * INITIAL_SPAWN_MIN_RADIUS;
+
+            const float maxR2 =
+                INITIAL_SPAWN_MAX_RADIUS * INITIAL_SPAWN_MAX_RADIUS;
+
+            const float radius = std::sqrt(
+                minR2 + (maxR2 - minR2) * randomRadius
+            );
+
+            candidateX =
+                playerPos.x + std::cos(randomAngle) * radius;
+
+            candidateZ =
+                playerPos.z + std::sin(randomAngle) * radius;
+        }
+        else
+        {
+            // 通常生成はフィールド内から候補を選ぶ
+            const float randomX =
+                static_cast<float>(rand()) / RAND_MAX;
+
+            const float randomZ =
+                static_cast<float>(rand()) / RAND_MAX;
+
+            candidateX =
+                -FIELD_HALF_SIZE + randomX * GROUND_SCALE;
+
+            candidateZ =
+                -FIELD_HALF_SIZE + randomZ * GROUND_SCALE;
+        }
+
+        if (!IsValidSpawnPosition(candidateX, candidateZ, isInitial))
+            continue;
+
+        x = candidateX;
+        z = candidateZ;
+        return true;
+    }
+
+    return false;
+}
+//有効なスポーン位置か(使用済みなら位置を変える)
+bool EnemyManager::IsValidSpawnPosition(float x, float z, bool isInitial)
+{
+    if (m_pPlayer == nullptr)
+        return false;
+
+    const DirectX::XMFLOAT3 playerPos =
+        m_pPlayer->GetPos();
+
+    const float dx = x - playerPos.x;
+    const float dz = z - playerPos.z;
+    const float distanceSq = dx * dx + dz * dz;
+
+    // プレイヤーから近すぎる場所には生成しない
+    const float minDistance = isInitial
+        ? INITIAL_SPAWN_MIN_RADIUS
+        : SPAWN_MIN_DISTANCE;
+
+    if (distanceSq < minDistance * minDistance)
+        return false;
+
+    // 初期配置だけ、プレイヤーからの最大距離も確認する
+    if (isInitial &&
+        distanceSq >
+        INITIAL_SPAWN_MAX_RADIUS * INITIAL_SPAWN_MAX_RADIUS)
+    {
+        return false;
+    }
+
+    // GROUND_SCALE がフィールドの一辺の長さで、中心が原点の場合
+    constexpr float FIELD_HALF_SIZE = GROUND_SCALE * 0.5f;
+
+    // フィールドの外なら生成しない
+    if (x < -FIELD_HALF_SIZE || x > FIELD_HALF_SIZE ||
+        z < -FIELD_HALF_SIZE || z > FIELD_HALF_SIZE)
+    {
+        return false;
+    }
+
+    // 通常生成では、カメラに見えている位置を避ける
+    if (!isInitial && IsVisibleFromCamera(x, z))
+        return false;
+
+    // 直近のスポーン位置との距離を確認
+    for (const auto& history : m_spawnHistory)
+    {
+        const float hx = x - history.x;
+        const float hz = z - history.z;
+
+        if (hx * hx + hz * hz <
+            SPAWN_HISTORY_DISTANCE * SPAWN_HISTORY_DISTANCE)
+        {
+            return false;
+        }
+    }
+
+    // 既存敵との距離を確認
+    for (int i = 0; i < MAX_ENEMY; ++i)
+    {
+        Enemy* enemy = m_pEnemy[i];
+
+        if (enemy == nullptr || !enemy->IsActive())
+            continue;
+
+        const DirectX::XMFLOAT3 pos = enemy->GetPos();
+
+        const float ex = x - pos.x;
+        const float ez = z - pos.z;
+
+        if (ex * ex + ez * ez <
+            MIN_ENEMY_DISTANCE * MIN_ENEMY_DISTANCE)
+        {
+            return false;
+        }
+    }
+
+    return true;
+}
+//スポーンした敵の場所を保存
 void EnemyManager::UpdateSpawnHistory(float dt)
 {
     // 履歴の残り時間を減らす
@@ -558,62 +623,24 @@ void EnemyManager::UpdateSpawnHistory(float dt)
     );
 }
 
-
-
-
-bool EnemyManager::FindSpawnPosition(float& x, float& z,bool isInitial)
-{
-    if (m_pPlayer == nullptr)
-        return false;
-
-    const DirectX::XMFLOAT3 playerPos =
-        m_pPlayer->GetPos();
-
-    const float minDistance = isInitial
-        ? INITIAL_SPAWN_MIN_RADIUS
-        : SPAWN_MIN_DISTANCE;
-
-    const float maxDistance = isInitial
-        ? INITIAL_SPAWN_MAX_RADIUS
-        : GROUND_SCALE;//1
-
-    const float minR2 = minDistance * minDistance;
-    const float maxR2 = maxDistance * maxDistance;
-
-
-    //敵の補充
-    for (int retry = 0; retry < SPAWN_RETRY; ++retry)
-    {
-        const float randomAngle =
-            static_cast<float>(rand()) / RAND_MAX;
-
-        const float randomRadius =
-            static_cast<float>(rand()) / RAND_MAX;
-
-        const float angle =
-            randomAngle * DirectX::XM_2PI;
-
-        const float radius = std::sqrt(
-            minR2 + (maxR2 - minR2) * randomRadius
-        );
-
-        const float candidateX =
-            playerPos.x + std::cos(angle) * radius;
-
-        const float candidateZ =
-            playerPos.z + std::sin(angle) * radius;
-
-        if (!IsValidSpawnPosition(
-            candidateX, candidateZ, isInitial))
-        {
-            continue;
-        }
-
-        x = candidateX;
-        z = candidateZ;
-
-        return true;
-    }
-
-    return false;
+/*----------------------*/
+  /*バレットプール処理*/
+/*----------------------*/
+BulletPool* EnemyManager::GetBulletPool() {
+    return &m_BulletPool;
 }
+std::array<Bullet, BulletPool::MAX_BULLETS>* EnemyManager::Getbullets()
+{
+    return m_bullet;
+}
+
+
+/*----------------------*/
+    /*ウェーブ処理*
+/*----------------------*/
+//ウェーブの設定
+void EnemyManager::SetWaveManager(WaveManager* waveManager)
+{
+    m_pWaveManager = waveManager;
+}
+

@@ -1,6 +1,7 @@
 #include "ChargeEnemy.h"
 #include "GameTime.h"
 #include "Player.h"
+#include "Defines.h"
 #include <algorithm>
 #include <cmath>
 
@@ -82,14 +83,43 @@ void ChargeEnemy::UpdateCharge()
 {
     const float dt = GameTime::DeltaTime();
 
-    // 毎秒速度加算
-    m_moveSpeed += m_AddSpeed * dt;
-    if (m_moveSpeed > m_maxChargeSpeed)
+    m_moveSpeed += m_AddSpeed * dt;//突進のスピード加算
+    if (m_moveSpeed > m_maxChargeSpeed)//最大スピ―ドにしたらそれ以上いかない
         m_moveSpeed = m_maxChargeSpeed;
 
-    m_pos.x += m_chargeDirection.x * m_moveSpeed * dt;
-    m_pos.z += m_chargeDirection.z * m_moveSpeed * dt;
     m_rotation.y = atan2(m_chargeDirection.x, m_chargeDirection.z);
+
+    const float nextX = m_pos.x + m_chargeDirection.x * m_moveSpeed * dt;
+    const float nextZ = m_pos.z + m_chargeDirection.z * m_moveSpeed * dt;
+
+    // GROUND_SCALE をフィールドの全幅として、中心原点の範囲を使う
+    float fieldHalfSize = GROUND_SCALE * 0.5f - ENEMY_COLLISON * 2.0f;//壁から1.0fを境界にしてる
+
+    //それぞれの最大、最小値
+    const float minX = -fieldHalfSize;
+    const float maxX =  fieldHalfSize;
+    const float minZ = -fieldHalfSize;
+    const float maxZ =  fieldHalfSize;
+
+    const bool hitWall =
+        nextX < minX || nextX > maxX ||
+        nextZ < minZ || nextZ > maxZ;//それぞれの壁に当たっているか
+
+    if (hitWall)//当たったかを
+    {
+        // 壁を越えない位置で止める
+        m_pos.x = max(minX, min(nextX, maxX));
+        m_pos.z = max(minZ, min(nextZ, maxZ));
+
+        // 次の更新でプレイヤーの方向を取り直す
+        m_isCharging = false;
+        m_chargeTimer = 0.0f;
+        m_moveSpeed = 2.0f;
+        return;
+    }
+
+    m_pos.x = nextX;
+    m_pos.z = nextZ;
 
     m_chargeTimer += dt;
     if (m_chargeTimer >= m_chargeDuration)
