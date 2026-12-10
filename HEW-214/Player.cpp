@@ -284,6 +284,10 @@ void Player::UpdateKeyboardInput()
 	if (IsKeyPress('A')) keyX -= 1.0f;
 	if (IsKeyPress('D')) keyX += 1.0f;
 
+	if (IsKeyPress('H'))
+	{
+		m_Life=PLAYER_LIFE;
+	}
 	// “ü—ÍƒxƒNƒgƒ‹‚Ì’·‚³‚ğ‹‚ß‚é
 	const float length = std::sqrt(keyX * keyX + keyZ * keyZ);
 
