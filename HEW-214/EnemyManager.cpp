@@ -140,8 +140,7 @@ void EnemyManager::UnInitEnemyManager()
 }
 
 /*----------------------*/
-  /*“GA‰e‚Ì¶¬
-    “|‚³‚ê‚½“G*/
+  /*“GA‰e‚Ì¶¬‚Æ“|‚³‚ê‚½“G*/
 /*----------------------*/
 //“G‚Ì¶¬(“G‘S‘Ì)
 void EnemyManager::CreateEnemy(int slot, float x, float z)

@@ -38,6 +38,7 @@ void ChargeEnemy::Update() {
     }
 }
 
+//突進攻撃
 void ChargeEnemy::ChargeAttack()
 {
     if (m_pPlayer == nullptr) return;
@@ -62,6 +63,7 @@ void ChargeEnemy::ChargeAttack()
 
 }
 
+//為攻撃のチャージ開始
 void ChargeEnemy::StartCharge()
 {
     const DirectX::XMFLOAT3 playerPos = m_pPlayer->GetPos();
@@ -79,6 +81,7 @@ void ChargeEnemy::StartCharge()
     m_moveSpeed = 2.0f;
 }
 
+//チャージをして突進
 void ChargeEnemy::UpdateCharge()
 {
     const float dt = GameTime::DeltaTime();
