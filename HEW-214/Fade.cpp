@@ -3,7 +3,7 @@
 Fade::Fade()
 	:m_isFadeIn(false)
 	,m_time(0.0f)
-	,m_maxTime(3.0f)
+	,m_maxTime(4.0f)
 {
 }
 

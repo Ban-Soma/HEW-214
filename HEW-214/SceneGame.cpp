@@ -187,7 +187,7 @@ void SceneGame::Update()
 	m_uiManager.Update(*m_pPlayer, GameTime::UnScaleDeltaTime());
 
 	//ゲームオーバーステートならシーンを切り替え
-	if (m_pWaveManager->IsGameOver() || m_pPlayer->GetLife() == 0)
+	if (m_pWaveManager->IsGameOver() || m_pPlayer->GetLife() == 0 || m_pWaveManager->IsGameClear())
 	{
 		
 		if (NextScene() == -1)
