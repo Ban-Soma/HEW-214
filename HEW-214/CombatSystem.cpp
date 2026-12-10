@@ -289,9 +289,12 @@ void CombatSystem::OnEnemyKilled(Enemy* enemy)
     GameTime::Killslow();
     //コンボの加算
     m_pPlayer->GetCombo()->AddCombo(1);
-
+  
     if (m_pPlayer->GetCombo()->GetCombo() <= 30) {
+        //スピードの加算
         m_pPlayer->GetAddDishSpeed(0.3f);
+        //距離の加算
+        m_pPlayer->AddDashDistance(0.2f);
     }
     // カメラシェイク
     if (m_pCamera != nullptr)
