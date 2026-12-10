@@ -6,7 +6,6 @@
 #include <limits>
 #include "Defines.h"
 #include "DirectX.h"
-void WallManager::Init()
 
 WallManager::WallManager()
     :m_pContactShadow(nullptr)
@@ -64,11 +63,7 @@ void WallManager::Init(const char* shadowTexturePath)
         }
     }
 }
-WallManager::~WallManager()
-{
-    SAFE_RELEASE(m_occlusionBlend);
-    SAFE_RELEASE(m_occlusionDepth);
-}
+
 
 void WallManager::AddWall(
     const DirectX::XMFLOAT3& pos,

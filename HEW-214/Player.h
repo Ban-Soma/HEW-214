@@ -122,14 +122,13 @@ private:
 	WallManager* m_pWallManager;    // 壁管理
 
 
-	std::uint64_t m_dashId = 0;
+	
 
 	EffekseerManager* m_pEffekseer = nullptr;
 
 	
 	int m_dashEffectHandle = -1;
-	Combo* m_pCombo;
-
+	
 public:
 	// ========================================
 	// コンストラクタ・デストラクタ
@@ -195,12 +194,13 @@ public:
 	float GetAddDishSpeed(float Addspeed);
 
 	
-	void EndDash();
+	
 	void SetEffekseerManager(EffekseerManager* manager);
 
 
 	void UpdateDashEffectPosition();
 
+	void ResetDashSpeed();
 
 
 	// ========================================

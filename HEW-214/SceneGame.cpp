@@ -142,7 +142,7 @@ SceneGame::SceneGame()
 	m_debugInfo.RegisterPlayer(m_pPlayer);
 	m_debugInfo.RegisterEnemyManager(m_pEnemyManager);
 	m_debugInfo.RegisterEnergy(m_pPlayer->GetEnergy());
-	m_debugInfo.RegisterCombo(m_pPlayer->GetCombo());
+	
 	m_waveUI.Initialize(device, context, ASSETFONT);
 	m_autoDashGauge.Initialize(device);
 	m_uiManager.Initialize(GetDevice(), *m_pPlayer,m_fontsystem);
@@ -172,7 +172,7 @@ SceneGame::~SceneGame()
 void SceneGame::Update()
 {	
 	PROFILE_SCOPE("SceneGame.Update");
-	m_effekseer.Update(GameTime::UnScaleDeltaTime());
+	
 	m_pGoal->Update();
 	m_pGround->Update();
 

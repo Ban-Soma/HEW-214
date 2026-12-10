@@ -37,7 +37,7 @@ static const float	DEBUG_GRID_MARGIN	= METER(1.0f);	// グリッド配置幅
 //プレイヤー
 static constexpr float PLAYER_COLLISION = 0.3f;//プレイヤーの当たり判定半径
 static constexpr float DASH_SPEED = 20.0f;//ダッシュの速度
-static constexpr float DASH_DISTANCE = 20.0f;//ダッシュの距離
+static constexpr float DASH_DISTANCE = 5.0f;//ダッシュの距離
 static constexpr int PLAYER_LIFE = 3;//プレイヤーのライフ
 
 static constexpr float SLOW_LEAD_TIME = 0.06f;//壁に接近する時間の目安
@@ -47,7 +47,7 @@ constexpr float MIN_INTERVAL = 0.1f;//自動ダッシュ間隔の最小値
 constexpr int COMBO_STEP = 10;//コンボが何回ごとに自動ダッシュ間隔を短縮するか
 constexpr float REDUCTION_PER_STEP = 0.2f;//自動ダッシュ間隔の短縮量
 
-static constexpr float DAMAGE_INVINCIBLE_TIME = 0.8f;//被弾後の無敵時間
+static constexpr float DAMAGE_INVINCIBLE_TIME = 2.0f;//被弾後の無敵時間
 //矢印
 static constexpr float ARROW_SCALE_Z = 1.0f;
 
@@ -65,7 +65,7 @@ static constexpr float BULLET_LIFETIME = 300.0f;
 static constexpr float MAX_ENERGY = 100.0f;
 static constexpr float DASH_COST = 50.0f;
 static constexpr float KILL_RECOVERY = 100.0f;
-static constexpr float OVERHEAT_TIME = 3.0f;
+static constexpr float OVERHEAT_TIME = 1.0f;
 
 //グラウンド
 static constexpr float GROUND_SCALE = 100.0f;

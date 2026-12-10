@@ -52,7 +52,7 @@ Player::Player()
 	, m_pCamera(nullptr)
 	,m_pWallManager(nullptr)
 {
-	m_pCombo = new Combo;
+	m_pCombo = new Combo(this);
 	m_pEnergy = new Energy;
 	m_trajectory = new PlayerTrajectory;
 }
@@ -99,6 +99,7 @@ void Player::Update()
 
 	// ***** 軌跡の更新 *****
 	m_trajectory->Update();
+	m_pCombo->UpdateCombo(GameTime::DeltaTime());
 
 }
 
@@ -116,19 +117,9 @@ void Player::ResetFrameData()
 	// 前フレームの移動予定を無効化
 	m_hasDashStep = false;
 
-
-
-	// 軌跡の更新
-	m_trajectory->Update();
-
-	m_pCombo->UpdateCombo(GameTime::DeltaTime());
 }
 
-void Player::SetEffekseerManager(
-	EffekseerManager* manager)
-{
-	m_pEffekseer = manager;
-}
+
 // ==================================================
 // 描画
 // ==================================================
@@ -318,7 +309,8 @@ void Player::UpdateControllerInput()
 
 	// コントローラーが接続されていなければ終了
 	if (XInputGetState(0, &state) != ERROR_SUCCESS) return;
-
+	//r2トリガーの入力処理
+	m_nowRT = state.Gamepad.bRightTrigger > 30;
 	// ***** 左スティック入力 *****
 
 	// スティック入力を約-1.0～1.0の範囲に変換
@@ -367,25 +359,7 @@ void Player::UpdateControllerInput()
 
 }
 
-bool Player::LoadFbx(const char* file)
-{
-	//モデルが生成されてなかったら生成する
-	if (m_pModel == nullptr) {
-		m_pModel = new Model();
-		
-	}
-	if(!m_pModel->Load(file))
-	{
-		return false;
-	}
-	m_idleAnime = m_pModel->AddAnimation("Assets/Animation/hero_idle.fbx");
-	m_dashAnime = m_pModel->AddAnimation("Assets/Animation/hero_dash.fbx");
-	if(m_idleAnime!=Model::ANIME_NONE)
-	// ***** RTボタン入力 *****
-	// スティック入力の有無に関係なくRTを取得
-	m_nowRT = state.Gamepad.bRightTrigger > 30;
 
-}
 
 // ========================================
 // 入力方向の設定
@@ -409,25 +383,6 @@ void Player::SetInputDirection(float dirX, float dirZ)
 	m_showArrow = true;
 
 }
-
-void Player::ChangeAnimation(	Model::AnimeNo anime,bool loop)
-{
-	if (m_pModel == nullptr)
-		return;
-
-	if (anime == Model::ANIME_NONE)
-		return;
-
-	// 同じアニメーションなら切り替えない
-	if (m_currentAnime == anime)
-		return;
-
-	// アニメーション切り替え
-	m_pModel->Play(anime, loop);
-
-	m_currentAnime = anime;
-}
-
 
 
 // ==================================================
@@ -636,6 +591,41 @@ void Player::StartDash(float dirX, float dirZ)
 
 	// ダッシュ状態に変更
 	SetState(State::DASH);
+	// ダッシュエフェクト開始
+	if (m_pEffekseer != nullptr)
+	{
+		const Effekseer::Handle handle =
+			m_pEffekseer->Play(
+				m_pos.x,
+				m_pos.y + 0.5f,
+				m_pos.z
+			);
+
+		if (handle >= 0)
+		{
+			// エフェクトを10%に縮小
+			m_pEffekseer->SetScale(handle, 0.1f);
+
+			// ブリンク方向に合わせる
+			// エフェクトの正面が逆なので180度補正
+			const float angle = atan2f(
+				m_dashDirX,
+				m_dashDirZ
+			) + DirectX::XM_PI;
+
+			m_pEffekseer->SetRotation(
+				handle,
+				0.0f,
+				angle,
+				0.0f
+			);
+
+			// 再生速度
+			m_pEffekseer->SetSpeed(handle, 5.0f);
+		}
+	}
+	// ダッシュアニメーションを再生
+	ChangeAnimation(m_dashAnime, true);
 }
 
 // ダッシュ速度の更新と移動距離の計算
@@ -788,7 +778,7 @@ void Player::AddDashDistance(float distance)
 // 基準ダッシュ距離を増加させる(※現在のダッシュ速度を変更する関数ではない)
 float Player::GetAddDishSpeed(float Addspeed)
 {
-	return m_dashDistance += Addspeed;
+	return m_dashSpeed += Addspeed;
 }
 
 // ダッシュの終了判定
@@ -833,7 +823,14 @@ void Player::EndDash()
 
 
 	// ***** 状態変更 *****
+	// ダッシュエフェクト停止
+	if (m_pEffekseer != nullptr &&
+		m_dashEffectHandle >= 0)
+	{
+		m_pEffekseer->Stop(m_dashEffectHandle);
+	}
 
+	m_dashEffectHandle = -1;
 	// 方向入力がある場合 
 	if (m_showArrow)
 	{
@@ -850,6 +847,8 @@ void Player::EndDash()
 		// 待機状態へ移行
 		SetState(State::IDLE);
 	}
+	// 通常アニメーションへ戻す
+	ChangeAnimation(m_idleAnime, true);
 }
 
 
@@ -979,85 +978,23 @@ void Player::UpdateAutoDash()
 	if (interval <= 0.0f)
 		return;
 
-	// ダッシュ状態に変更
-	SetState(State::DASH);
-	// ダッシュアニメーションを再生
-	ChangeAnimation(m_dashAnime, true);
-	if (m_pEffekseer != nullptr)
-	{
-		const Effekseer::Handle handle =m_pEffekseer->Play(m_pos.x,m_pos.y + 0.5f,m_pos.z);
-
-		if (handle >= 0)
-		{
-			// エフェクトを10%の大きさにする
-			m_pEffekseer->SetScale(handle, 0.1f);
-
-			// +Z方向がエフェクトの正面という前提
-			const float angle = std::atan2(m_dashDirX, m_dashDirZ)+DirectX::XM_PI;
-
-			// ブリンク方向に回転
-			m_pEffekseer->SetRotation(handle, 0.0f,angle,0.0f);
-			m_pEffekseer->SetSpeed(handle, 5.0f);
-		}
-	}
-}
-void Player::UpdateDashEffectPosition()
-{
-	if (m_pEffekseer == nullptr ||
-		m_dashEffectHandle < 0)
-	{
-		return;
-	}
-
-	if (!IsDashing())
-		return;
-
-	DirectX::XMFLOAT3 effectPos = m_pos;
-	effectPos.y += 0.5f;
-
-	m_pEffekseer->SetPosition(
-		m_dashEffectHandle,
-		effectPos
-	);
-
-	// スロー演出の影響を受けない時間を加算
+	// 自動ダッシュまでの時間を進める
 	m_autoDashTimer += GameTime::UnScaleDeltaTime();
 
-	// 自動ダッシュまでの時間が経過していなければ終了
 	if (m_autoDashTimer < interval)
 		return;
 
-
-	// ========================================
-	// 現在向いている方向を取得
-	// ========================================
-
+	// 現在プレイヤーが向いている方向
 	const float angle = m_rotation.y;
 
 	const float dirX = sinf(angle);
 	const float dirZ = cosf(angle);
 
-	// ダッシュエフェクト停止
-	if (m_pEffekseer != nullptr &&
-		m_dashEffectHandle >= 0)
-	{
-		m_pEffekseer->Stop(m_dashEffectHandle);
-	}
-
-	m_dashEffectHandle = -1;
-	if (m_showArrow)
-	{
-		SetState(State::MOVE);
-	}
-	else
-	{
-		SetState(State::IDLE);
-	}
-	// 通常アニメーションへ戻す
-	ChangeAnimation(m_idleAnime, true);
-	// 現在の向きへ自動ダッシュ
+	// 状態変更やエネルギー消費なども
+	// StartDash側でまとめて処理する
 	StartDash(dirX, dirZ);
 }
+
 
 // 自動ダッシュの発生間隔の計算
 float Player::GetAutoDashInterval() const
@@ -1239,27 +1176,75 @@ bool Player::TryStartBufferedDash()
 // ==================================================
 // モデル・アニメーション
 // ==================================================
+
 bool Player::LoadFbx(const char* file)
 {
 	//モデルが生成されてなかったら生成する
 	if (m_pModel == nullptr) {
 		m_pModel = new Model();
+
 	}
 	if (!m_pModel->Load(file))
 	{
 		return false;
 	}
 	m_idleAnime = m_pModel->AddAnimation("Assets/Animation/hero_idle.fbx");
-
+	m_dashAnime = m_pModel->AddAnimation("Assets/Animation/hero_dash.fbx");
 	if (m_idleAnime != Model::ANIME_NONE)
 	{
 		m_pModel->Play(m_idleAnime, true);
 		m_currentAnime = m_idleAnime;
 	}
 	return true;
+
 }
 
+void Player::ChangeAnimation(Model::AnimeNo anime,bool loop)
+{
+	if (m_pModel == nullptr)
+		return;
 
+	if (anime == Model::ANIME_NONE)
+		return;
+
+	// 同じアニメーションなら切り替えない
+	if (m_currentAnime == anime)
+		return;
+
+	// アニメーション切り替え
+	m_pModel->Play(anime, loop);
+
+	m_currentAnime = anime;
+}
+// ==================================================
+// エフェクト
+// ==================================================
+void Player::UpdateDashEffectPosition()
+{
+	if (m_pEffekseer == nullptr ||
+		m_dashEffectHandle < 0)
+	{
+		return;
+	}
+
+	if (!IsDashing())
+		return;
+
+	DirectX::XMFLOAT3 effectPos = m_pos;
+	effectPos.y += 0.5f;
+
+	m_pEffekseer->SetPosition(
+		m_dashEffectHandle,
+		effectPos
+	);
+
+}
+
+void Player::SetEffekseerManager(
+	EffekseerManager* manager)
+{
+	m_pEffekseer = manager;
+}
 // ==================================================
 // 当たり判定・ダメージ
 // ==================================================
@@ -1296,7 +1281,17 @@ int Player::HitPlayer(Enemy** Enemys)
 
 void Player::TakeDamage(int damage)
 {
-	m_Life = (std::max)(0,m_Life - damage);
+	if (damage <= 0 || m_Life <= 0)
+		return;
+
+	m_Life = (std::max)(0, m_Life - damage);
+	ResetDashSpeed();
+
+	if (m_pCombo != nullptr)
+	{
+		m_pCombo->ResetCombo();
+	}
+	m_pEnergy->OnEnemyKilled();
 }
 
 int Player::GetLife() const
@@ -1327,7 +1322,10 @@ Combo* Player::GetCombo()
 {
 	return m_pCombo;
 }
-
+void Player::ResetDashSpeed()
+{
+	m_dashSpeed = DASH_SPEED;
+}
 
 
 // ==================================================

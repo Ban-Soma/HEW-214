@@ -40,8 +40,7 @@ public:
     DirectX::XMFLOAT3 ResolveMovement(const DirectX::XMFLOAT3& currentPos,const DirectX::XMFLOAT3& nextPos,float radius) const;
 public:
     void Init(const char* shadowTexturePath);
-    WallManager() = default;
-    ~WallManager();
+    
 
     WallManager(const WallManager&) = delete;
     WallManager& operator=(const WallManager&) = delete;
