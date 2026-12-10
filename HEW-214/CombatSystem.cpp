@@ -138,6 +138,11 @@ void CombatSystem::UpdateDashCombat()
         // 壁反射
         m_pPlayer->ReflectDash(wallHit.normal);
 
+        // 反射時のエフェクト
+        SpawnWallReflectionEffect(
+            wallHit.position,
+            wallHit.normal
+        );
         // 反射ボーナス
         m_pPlayer->AddDashDistance(WALL_REFLECT_BONUS);
 
@@ -297,9 +302,7 @@ void CombatSystem::OnEnemyKilled(Enemy* enemy)
 void CombatSystem::UpdateNormalCombat()
 {
     // HPが0以下なら被弾判定を行わない
-    if (m_pPlayer->GetLife() <= 0)
-        return;
-
+    
     // 無敵時間中は被弾しない
     if (m_damageCooldown > 0.0f)
         return;
@@ -393,6 +396,47 @@ bool CombatSystem::CheckBulletCollision()
     }
 
     return false;
+}
+void CombatSystem::SpawnWallReflectionEffect(
+    const DirectX::XMFLOAT3& hitPosition,
+    const DirectX::XMFLOAT3& hitNormal)
+{
+    DirectX::XMFLOAT3 effectPos = hitPosition;
+
+    // プレイヤー中心から壁表面へ補正
+    effectPos.x -= hitNormal.x * PLAYER_COLLISION;
+    effectPos.z -= hitNormal.z * PLAYER_COLLISION;
+    effectPos.y = 1.0f;
+
+    LightningSettings settings = {};
+
+    settings.width = 0.012f;
+    settings.jitter = 0.08f;
+    settings.segments = 12;
+    settings.lifetime = 0.15f;
+    settings.refreshInterval = 0.025f;
+    settings.branchProbability = 0.35f;
+    settings.branchLength = 0.35f;
+    settings.maxBranches = 8;
+
+    m_ElectricEffectManager.SpawnRadial(
+        effectPos,
+        12,
+        0.3f,
+        1.8f,
+        settings
+    );
+
+    // 電撃ライト
+    if (m_pElectricLights)
+    {
+        m_pElectricLights->SpawnFlash(
+            effectPos,
+            30.0f,
+            150.0f,
+            0.15f
+        );
+    }
 }
 
 void CombatSystem::Draw(Camera* camera,BloomEffect* bloom)

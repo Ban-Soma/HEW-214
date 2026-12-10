@@ -46,6 +46,7 @@ private:
 
     // “GŒ‚”j‚Ì‹¤’Êˆ—
     void OnEnemyKilled(Enemy* enemy);
+	void SpawnWallReflectionEffect(const DirectX::XMFLOAT3& hitPosition,const DirectX::XMFLOAT3& hitNormal);
 
 private:
 	Player* m_pPlayer;
