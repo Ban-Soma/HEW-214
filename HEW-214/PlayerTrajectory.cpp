@@ -3,6 +3,7 @@
 #include "PlayerTrajectory.h"
 #include "Profiler.h"
 #include "GameTime.h"
+#include "EffekseerManager.h"
 
 
 
@@ -25,6 +26,7 @@ void PlayerTrajectory::Update()
 	// 経過時間の取得
 	float dt = GameTime::DeltaTime();
 
+	m_visualTime += dt;
 	// 各座標の経過時間を更新
 	/*for (size_t i = 0; i < m_pointTimes.size(); ++i)
 	{
@@ -42,104 +44,166 @@ void PlayerTrajectory::Update()
 		m_points.erase(m_points.begin());
 	}
 
+	
+    // ========================================
+    // 軌跡上のランダムな位置に放電を発生
+    // ========================================
 
-}
-
-void PlayerTrajectory::Draw()
-{
-    PROFILE_SCOPE("Trafectory.Drow");
-    // 座標が2つ未満なら描画しない
-    if (m_points.size() < 2)
-        return;
-
-    for (int i = 0; i < (int)m_points.size() - 1; i++)
+    if (m_pEffekseer == nullptr ||
+        m_points.size() < 2)
     {
-       DirectX::XMFLOAT3 p1 = m_points[i];
-       DirectX::XMFLOAT3 p2 = m_points[i + 1];
-
-        // 2点間の方向と距離
-        float dx = p2.x - p1.x;
-        float dz = p2.z - p1.z;
-
-        float length = sqrtf(dx * dx + dz * dz);
-
-        m_scale.z = length;
-        // 中間地点
-        m_pos.x = (p1.x + p2.x) * 0.5f;
-        m_pos.y= (p1.y + p2.y) * 0.5f;
-        m_pos.z = (p1.z + p2.z) * 0.5f;
-
-        // Y軸回転
-        float angle = atan2f(dx, dz);
-
-        // 軌跡の大きさ
-		// 軌跡の経過時間
-		const float age = m_pointTimes[i];
-
-		// 残り寿命の割合（1.0 → 0.0）
-		const float lifeRatio = (std::max)(
-			0.0f,
-			1.0f - age / m_lifeTime
-			);
-
-		// 電気が脈動する表現
-		const float pulse =
-			1.0f + sinf(age * 30.0f) * 0.15f;
-
-		// 太さを時間経過で細くする
-		const float width =
-			m_scale.x * lifeRatio * pulse;
-
-		// スケール行列
-		DirectX::XMMATRIX S = DirectX::XMMatrixScaling(
-			width,
-			m_scale.y,
-			m_scale.z
-		);
-
-        // 回転
-        DirectX::XMMATRIX R = DirectX::XMMatrixRotationY(angle);
-
-        // 移動
-        DirectX::XMMATRIX T = DirectX::XMMatrixTranslation(
-            m_pos.x,
-            m_pos.y,
-            m_pos.z
-        );
-
-        DirectX::XMMATRIX mat = S * R * T;
-
-        mat = XMMatrixTranspose(mat);
-
-        DirectX::XMFLOAT4X4 fMat;
-        XMStoreFloat4x4(&fMat, mat);
-
-        Geometory::SetWorld(fMat);
-        Geometory::DrawBox();
+        m_sparkTimer = 0.0f;
+        return;
     }
 
-	// 交差した場所を小さな箱で描画
+    m_sparkTimer += dt;
 
-	/*for (auto& intersection : m_intersectionPoints)
-	{
-		DirectX::XMMATRIX S = 
-			DirectX::XMMatrixScaling(0.05f, 0.5f, 0.05f);
-		DirectX::XMMATRIX T = 
-			DirectX::XMMatrixTranslation(intersection.x, intersection.y, intersection.z);
-		
-		DirectX::XMMATRIX mat = S * T;
-		
-		mat = XMMatrixTranspose(mat);
-		
-		DirectX::XMFLOAT4X4 fMat;
-		
-		XMStoreFloat4x4(&fMat, mat);
-		
-		Geometory::SetWorld(fMat);
-		Geometory::DrawBox();
-	}*/
+    if (m_sparkTimer < m_sparkInterval)
+        return;
+
+    m_sparkTimer -= m_sparkInterval;
+
+    // ランダムな線分を選択
+    std::uniform_int_distribution<size_t> segmentDist(
+        0,
+        m_points.size() - 2
+    );
+
+    const size_t index = segmentDist(m_sparkRandom);
+
+    const DirectX::XMFLOAT3& p1 = m_points[index];
+    const DirectX::XMFLOAT3& p2 = m_points[index + 1];
+
+    // 線分上のランダムな位置を決定
+    std::uniform_real_distribution<float> ratioDist(
+        0.0f,
+        1.0f
+    );
+
+    const float t = ratioDist(m_sparkRandom);
+
+    DirectX::XMFLOAT3 sparkPos;
+
+    sparkPos.x = p1.x + (p2.x - p1.x) * t;
+    sparkPos.y = p1.y + (p2.y - p1.y) * t + 0.1f;
+    sparkPos.z = p1.z + (p2.z - p1.z) * t;
+
+    // 軌跡の方向
+    const float angle = atan2f(
+        p2.x - p1.x,
+        p2.z - p1.z
+    );
+
+    // エフェクト再生
+    m_pEffekseer->PlayTrailEffect(
+        sparkPos,
+        0.5f, // 大きさ
+        1.5f,  // 再生速度
+        angle  // 向き
+    );
+
 }
 
+//void PlayerTrajectory::Draw()
+//{
+//    PROFILE_SCOPE("Trafectory.Drow");
+//    // 座標が2つ未満なら描画しない
+//    if (m_points.size() < 2)
+//        return;
+//
+//    for (int i = 0; i < (int)m_points.size() - 1; i++)
+//    {
+//       DirectX::XMFLOAT3 p1 = m_points[i];
+//       DirectX::XMFLOAT3 p2 = m_points[i + 1];
+//
+//        // 2点間の方向と距離
+//        float dx = p2.x - p1.x;
+//        float dz = p2.z - p1.z;
+//
+//        float length = sqrtf(dx * dx + dz * dz);
+//
+//        m_scale.z = length;
+//        // 中間地点
+//        m_pos.x = (p1.x + p2.x) * 0.5f;
+//        m_pos.y= (p1.y + p2.y) * 0.5f;
+//        m_pos.z = (p1.z + p2.z) * 0.5f;
+//
+//        // Y軸回転
+//        float angle = atan2f(dx, dz);
+//
+//        // 軌跡の大きさ
+//		// 軌跡の経過時間
+//		const float age = m_pointTimes[i];
+//
+//		// 残り寿命の割合（1.0 → 0.0）
+//		const float lifeRatio = (std::max)(
+//			0.0f,
+//			1.0f - age / m_lifeTime
+//			);
+//
+//		// 電気が脈動する表現
+//		const float pulse =
+//			1.0f + sinf(age * 30.0f) * 0.15f;
+//
+//		// 太さを時間経過で細くする
+//		const float width =
+//			m_scale.x * lifeRatio * pulse;
+//
+//		// スケール行列
+//		DirectX::XMMATRIX S = DirectX::XMMatrixScaling(
+//			width,
+//			m_scale.y,
+//			m_scale.z
+//		);
+//
+//        // 回転
+//        DirectX::XMMATRIX R = DirectX::XMMatrixRotationY(angle);
+//
+//        // 移動
+//        DirectX::XMMATRIX T = DirectX::XMMatrixTranslation(
+//            m_pos.x,
+//            m_pos.y,
+//            m_pos.z
+//        );
+//
+//        DirectX::XMMATRIX mat = S * R * T;
+//
+//        mat = XMMatrixTranspose(mat);
+//
+//        DirectX::XMFLOAT4X4 fMat;
+//        XMStoreFloat4x4(&fMat, mat);
+//
+//        Geometory::SetWorld(fMat);
+//        Geometory::DrawBox();
+//    }
+//
+//	// 交差した場所を小さな箱で描画
+//
+//	/*for (auto& intersection : m_intersectionPoints)
+//	{
+//		DirectX::XMMATRIX S = 
+//			DirectX::XMMatrixScaling(0.05f, 0.5f, 0.05f);
+//		DirectX::XMMATRIX T = 
+//			DirectX::XMMatrixTranslation(intersection.x, intersection.y, intersection.z);
+//		
+//		DirectX::XMMATRIX mat = S * T;
+//		
+//		mat = XMMatrixTranspose(mat);
+//		
+//		DirectX::XMFLOAT4X4 fMat;
+//		
+//		XMStoreFloat4x4(&fMat, mat);
+//		
+//		Geometory::SetWorld(fMat);
+//		Geometory::DrawBox();
+//	}*/
+//}
+
+void PlayerTrajectory::Draw(Camera* camera)
+{
+	PROFILE_SCOPE("Trajectory.Draw");
+	m_renderer.Draw(m_points, m_pointTimes, m_lifeTime, m_visualTime, camera);
+}
 // 2次元の外積
 float PlayerTrajectory::Cross2D(float ax, float az, float bx, float bz)
 {
@@ -295,4 +359,10 @@ void PlayerTrajectory::AddPoint(DirectX::XMFLOAT3 pos)
 
 	
 
+}
+
+void PlayerTrajectory::SetEffekseerManager(
+	EffekseerManager* manager)
+{
+	m_pEffekseer = manager;
 }

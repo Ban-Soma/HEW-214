@@ -211,6 +211,7 @@ EffekseerRendererDX11d.lib;%(AdditionalDependencies)</AdditionalDependencies>
     <ClCompile Include="Main.cpp" />
     <ClCompile Include="MeshBuffer.cpp" />
     <ClCompile Include="Model.cpp" />
+    <ClCompile Include="OverheatEffect.cpp" />
     <ClCompile Include="Player.cpp" />
     <ClCompile Include="PlayerTrajectory.cpp" />
     <ClCompile Include="Profiler.cpp" />
@@ -233,6 +234,7 @@ EffekseerRendererDX11d.lib;%(AdditionalDependencies)</AdditionalDependencies>
     <ClCompile Include="Sprite.cpp" />
     <ClCompile Include="Startup.cpp" />
     <ClCompile Include="Texture.cpp" />
+    <ClCompile Include="TrajectoryRenderer.cpp" />
     <ClCompile Include="UIManager.cpp" />
     <ClCompile Include="WaveManager.cpp" />
     <ClCompile Include="Wall.cpp" />
@@ -308,6 +310,7 @@ EffekseerRendererDX11d.lib;%(AdditionalDependencies)</AdditionalDependencies>
     <ClInclude Include="Main.h" />
     <ClInclude Include="MeshBuffer.h" />
     <ClInclude Include="Model.h" />
+    <ClInclude Include="OverheatEffect.h" />
     <ClInclude Include="Player.h" />
     <ClInclude Include="PlayerTrajectory.h" />
     <ClInclude Include="Profiler.h" />
@@ -331,6 +334,7 @@ EffekseerRendererDX11d.lib;%(AdditionalDependencies)</AdditionalDependencies>
     <ClInclude Include="Texture.h" />
     <ClInclude Include="CollisionManager.h" />
     <ClInclude Include="AutoDashGauge.h" />
+    <ClInclude Include="TrajectoryRenderer.h" />
     <ClInclude Include="UIManager.h" />
     <ClInclude Include="WaveManager.h" />
     <ClInclude Include="Wall.h" />

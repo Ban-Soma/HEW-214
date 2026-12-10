@@ -101,6 +101,9 @@ bool EffekseerManager::Init()
 void EffekseerManager::Uninit()
 {
     m_effect.Reset();
+    m_trailEffect.Reset();
+    m_dashEndEffect.Reset();
+    m_enemyDeathEffect.Reset();
     m_manager.Reset();
     m_renderer.Reset();
 
@@ -121,6 +124,51 @@ bool EffekseerManager::LoadEffect(
     return m_effect.Get() != nullptr;
 }
 
+bool EffekseerManager::LoadTrailEffect(
+    const char16_t* path)
+{
+    if (m_manager.Get() == nullptr || path == nullptr)
+        return false;
+
+    m_trailEffect = Effekseer::Effect::Create(
+        m_manager,
+        path
+    );
+
+    return m_trailEffect.Get() != nullptr;
+}
+
+
+bool EffekseerManager::LoadDashEndEffect(
+    const char16_t* path)
+{
+    if (m_manager.Get() == nullptr || path == nullptr)
+        return false;
+
+    m_dashEndEffect = Effekseer::Effect::Create(
+        m_manager,
+        path
+    );
+
+    return m_dashEndEffect.Get() != nullptr;
+}
+
+bool EffekseerManager::LoadEnemyDeathEffect(
+    const char16_t* path)
+{
+    if (m_manager.Get() == nullptr || path == nullptr)
+        return false;
+
+    m_enemyDeathEffect = Effekseer::Effect::Create(
+        m_manager,
+        path
+    );
+
+    return m_enemyDeathEffect.Get() != nullptr;
+}
+
+
+
 Effekseer::Handle EffekseerManager::Play(
     float x,
     float y,
@@ -136,6 +184,95 @@ Effekseer::Handle EffekseerManager::Play(
         m_effect,
         x, y, z
     );
+}
+Effekseer::Handle EffekseerManager::PlayTrailEffect(
+    const DirectX::XMFLOAT3& position,
+    float scale,
+    float speed,
+    float rotationY)
+{
+    if (m_manager.Get() == nullptr ||
+        m_trailEffect.Get() == nullptr)
+    {
+        return -1;
+    }
+
+    const Effekseer::Handle handle =
+        m_manager->Play(
+            m_trailEffect,
+            position.x,
+            position.y,
+            position.z
+        );
+
+    if (handle < 0)
+        return -1;
+
+    SetScale(handle, scale);
+
+    SetSpeed(handle, speed);
+
+    SetRotation(
+        handle,
+        0.0f,
+        rotationY,
+        0.0f
+    );
+
+    return handle;
+}
+Effekseer::Handle EffekseerManager::PlayDashEndEffect(
+    const DirectX::XMFLOAT3& pos,
+    float scale,
+    float speed)
+{
+    if (m_manager.Get() == nullptr ||
+        m_dashEndEffect.Get() == nullptr)
+    {
+        return -1;
+    }
+
+    const Effekseer::Handle handle = m_manager->Play(
+        m_dashEndEffect,
+        pos.x,
+        pos.y,
+        pos.z
+    );
+
+    if (handle < 0)
+        return -1;
+
+    SetScale(handle, scale);
+    SetSpeed(handle, speed);
+
+    return handle;
+}
+
+Effekseer::Handle EffekseerManager::PlayEnemyDeathEffect(
+    const DirectX::XMFLOAT3& pos,
+    float scale,
+    float speed)
+{
+    if (m_manager.Get() == nullptr ||
+        m_enemyDeathEffect.Get() == nullptr)
+    {
+        return -1;
+    }
+
+    const Effekseer::Handle handle = m_manager->Play(
+        m_enemyDeathEffect,
+        pos.x,
+        pos.y,
+        pos.z
+    );
+
+    if (handle < 0)
+        return -1;
+
+    SetScale(handle, scale);
+    SetSpeed(handle, speed);
+
+    return handle;
 }
 void EffekseerManager::SetPosition(Effekseer::Handle handle,const DirectX::XMFLOAT3& position)
 {

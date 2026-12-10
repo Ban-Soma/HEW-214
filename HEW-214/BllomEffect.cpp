@@ -1,4 +1,5 @@
 #include "BloomEffect.h"
+#include "OverheatEffect.h"
 #include <d3dcompiler.h>
 #include <algorithm>
 #include <cstdio>
@@ -31,7 +32,7 @@ namespace
             float exposure;
             float toneMapEnabled;
             float desaturation;
-            float padding1;
+            float overheatAmount;
         };
         Texture2D source0 : register(t0);
         Texture2D source1 : register(t1);
@@ -111,6 +112,12 @@ float4 main(Input i) : SV_TARGET
         grayscale,
         saturate(desaturation)
     );
+
+    // Overheat: red vignette near screen edges, strongest in corners.
+    float2 edgePos = abs(i.uv - 0.5f) * 2.0f;
+    float edge = smoothstep(0.45f, 1.0f, length(edgePos));
+    float intensity = edge * saturate(overheatAmount) * 0.55f;
+    c = lerp(c, float3(0.9f, 0.015f, 0.025f), intensity);
 
     return float4(c, 1.0f);
 }
@@ -263,7 +270,7 @@ bool BloomEffect::BeginScene(ID3D11DepthStencilView* sceneDepth)
 {
     if (!m_scene.rtv || !sceneDepth) return false;
     auto* ctx = GetContext();
-    
+
     Release(m_savedBlend);
     Release(m_savedDepth);
     Release(m_savedRaster);
@@ -326,17 +333,20 @@ void BloomEffect::EndScene(ID3D11RenderTargetView* backBuffer)
     ctx->OMSetDepthStencilState(m_noDepth, 0);
     ctx->RSSetState(m_noCull);
 
-    
+
+    const float overheat = OverheatEffect::GetAmount();
+    const float desaturation = (std::max)(m_desaturation, overheat * 0.7f);
+
     const Parameters bright = { m_threshold, m_strength,
         1.0f / m_halfWidth, 1.0f / m_halfHeight,
-        m_exposure, m_toneMapping ? 1.0f : 0.0f, m_desaturation, 0.0f };
+        m_exposure, m_toneMapping ? 1.0f : 0.0f, desaturation, overheat };
     DrawPass(m_brightPS, m_ping.rtv, m_scene.srv, nullptr, m_halfWidth, m_halfHeight, bright);
     DrawPass(m_blurHPS, m_pong.rtv, m_ping.srv, nullptr, m_halfWidth, m_halfHeight, bright);
     DrawPass(m_blurVPS, m_ping.rtv, m_pong.srv, nullptr, m_halfWidth, m_halfHeight, bright);
 
     DrawPass(m_compositePS, backBuffer, m_scene.srv, m_ping.srv, m_width, m_height, bright);
 
-    
+
     ctx->OMSetBlendState(m_savedBlend, m_savedBlendFactor, m_savedSampleMask);
     ctx->OMSetDepthStencilState(m_savedDepth, m_savedStencilRef);
     ctx->RSSetState(m_savedRaster);

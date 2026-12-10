@@ -13,6 +13,7 @@
 #include "GameTime.h"
 #include "WallManager.h"
 #include "EffekseerManager.h"
+#include "OverheatEffect.h"
 #pragma comment(lib, "Xinput.lib")
 
 // Dehines.hに追加したいけどのちにコンフリクト起きそうだからここに仮置き
@@ -83,7 +84,8 @@ void Player::Update()
 	}
 
 	m_pEnergy->Update(dt);
-
+	// オーバーヒート演出更新
+	OverheatEffect::Update(m_pEnergy->IsOverheated(),GameTime::UnScaleDeltaTime());
 	// ***** 先行入力の有効時間更新 *****
 	UpdateDashBuffer();
 
@@ -169,7 +171,7 @@ void Player::Draw()
 	}
 	CollisionManager::DrawDebugSphere(m_pos, PLAYER_COLLISION+0.3);
 	// 軌跡の描画
-	m_trajectory->Draw();
+	m_trajectory->Draw(m_pCamera);
 	//矢印の描画
 	if (m_showArrow) DrawArrow();
 }
@@ -825,6 +827,19 @@ void Player::EndDash()
 	m_pEnergy->OnDashEnd();
 	m_trajectory->AddPoint(m_pos);
 
+	// ========================================
+	// ブリンク終了時の電撃衝撃波
+	// ========================================
+	if (m_pEffekseer != nullptr)
+	{
+		DirectX::XMFLOAT3 effectPos = m_pos;
+
+		// 足元の高さに調整
+		effectPos.y += 0.05f;
+
+		m_pEffekseer->PlayDashEndEffect(effectPos,0.3f,3.0f );
+	}
+
 
 	// ***** 状態変更 *****
 	// ダッシュエフェクト停止
@@ -1248,6 +1263,10 @@ void Player::SetEffekseerManager(
 	EffekseerManager* manager)
 {
 	m_pEffekseer = manager;
+	if (m_trajectory != nullptr)
+	{
+		m_trajectory->SetEffekseerManager(manager);
+	}
 }
 // ==================================================
 // 当たり判定・ダメージ

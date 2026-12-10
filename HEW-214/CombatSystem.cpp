@@ -14,24 +14,35 @@
 #include <cmath>
 #include "SoundManager.h"
 #include "Defines.h"
+#include "EffekseerManager.h"
 
 CombatSystem::CombatSystem()
+    :m_pPlayer(nullptr)
+    ,m_pEnemyManager(nullptr)
 {
 	m_ShockwaveManager.Init();
 	m_ElectricEffectManager.Init();
 	m_pWaveManager = nullptr;
+    
 }
 CombatSystem::~CombatSystem()
 {
 	m_ShockwaveManager.Uninit();
 	m_ElectricEffectManager.Uninit();
     SAFE_DELETE(m_pWaveManager);
+    SAFE_DELETE(m_pPlayer);
+    SAFE_DELETE(m_pEnemyManager);
     
 }
 void CombatSystem::Register(Player* player, EnemyManager* enemyManager)
 {
     m_pPlayer = player;
     m_pEnemyManager = enemyManager;
+}
+void CombatSystem::SetEffekseerManager(
+    EffekseerManager* manager)
+{
+    m_pEffekseer = manager;
 }
 void CombatSystem::Update()
 {
@@ -297,6 +308,14 @@ void CombatSystem::OnEnemyKilled(Enemy* enemy)
     if (m_pCamera != nullptr)
     {
         m_pCamera->StartShake(0.15f, 0.25f);
+    }
+    //エフェクト
+    if (m_pEffekseer != nullptr)
+    {
+        DirectX::XMFLOAT3 effectPos = enemyPos;
+        effectPos.y += 0.5f;
+
+        m_pEffekseer->PlayEnemyDeathEffect(effectPos,3.0f,3.0f);
     }
 }
 void CombatSystem::UpdateNormalCombat()

@@ -123,18 +123,25 @@ SceneGame::SceneGame()
 	if (!m_effekseer.Init())
 	{
 		OutputDebugStringA("Effekseer initialization failed/n");
-		DebugBreak();
 	}
-	
-
 	if (!m_effekseer.LoadEffect(u"Assets/Effekseer/SonicBoom.efk"))
 	{
-		OutputDebugStringA(
-			"Effekseer Load Failed\n"
-		);
-		DebugBreak();
+		OutputDebugStringA("Effekseer Load Failed\n");
+	}
+	if (!m_effekseer.LoadTrailEffect(u"Assets/Effekseer/trajectory.efk"))
+	{
+		OutputDebugStringA("Trail effect load failed\n");
+	}
+	if (!m_effekseer.LoadDashEndEffect(u"Assets/Effekseer/DashEnd.efk"))
+	{
+		OutputDebugStringA("DashEnd effect load failed\n");
+	}
+	if (!m_effekseer.LoadEnemyDeathEffect(u"Assets/Effekseer/foot_smoke5.efk"))
+	{
+		OutputDebugStringA("EnemyDeath effect load failed\n");
 	}
 	m_pPlayer->SetEffekseerManager(&m_effekseer);
+	m_combatSystem->SetEffekseerManager(&m_effekseer);
 	ID3D11Device* device = GetDevice();
 	ID3D11DeviceContext* context = GetContext();
 

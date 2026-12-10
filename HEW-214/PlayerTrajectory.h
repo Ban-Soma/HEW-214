@@ -1,8 +1,11 @@
 #pragma once
 #include <DirectXMath.h>
 #include <vector>
-
+#include "TrajectoryRenderer.h"
+#include <random>
 class Player;
+class Camera;
+class EffekseerManager;
 
 class PlayerTrajectory
 {
@@ -27,7 +30,22 @@ private:
 
 	// ‹OÕ‚ğ’Ç‰Á‚·‚éŠÔŠu
 	float m_addDistance;
+	// ‹OÕ‚ªc‚éŠÔ
+	float m_lifeTime;
 
+	//‹OÕ•`‰æ—p
+	TrajectoryRenderer m_renderer;
+	float m_visualTime = 0.0f;
+	EffekseerManager* m_pEffekseer = nullptr;
+
+	float m_sparkTimer = 0.0f;
+
+	// •ú“d”­¶ŠÔŠu
+	float m_sparkInterval = 0.12f;
+
+	// •ú“dˆÊ’u‚Ì—”¶¬
+	std::mt19937 m_sparkRandom{ 12345u };
+private:
 	// ‚QŸŒ³‚ÌŠOÏ
 	static float Cross2D(float ax, float az, float bx, float bz);
 
@@ -39,10 +57,7 @@ private:
 		const DirectX::XMFLOAT3& endB, 
 		DirectX::XMFLOAT3& intersection);
 
-	// ‹OÕ‚ªc‚éŠÔ
-	float m_lifeTime;
-
-
+	
 public:
 	PlayerTrajectory();
 	~PlayerTrajectory();
@@ -50,7 +65,8 @@ public:
 	//XVˆ—
 	void Update();
 	//•`‰æˆ—
-	void Draw();
+	//void Draw();
+	void Draw(Camera* camera);
 	//À•W‚Ìİ’è
 	void SetPos(float x, float y, float z);
 	//Šg‘å—¦‚Ìİ’è
@@ -62,4 +78,6 @@ public:
 
 	// ‹OÕ‚ÌÀ•W‚ğ’Ç‰Á
 	void AddPoint(DirectX::XMFLOAT3 pos);
+
+	void SetEffekseerManager(EffekseerManager* manager);
 };
