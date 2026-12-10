@@ -1,11 +1,33 @@
 #include "WallManager.h"
+#include "Texture.h"
+#include "Defines.h"
 #include <algorithm>
 #include <cmath>
 #include <limits>
-#include "Defines.h"
-void WallManager::Init()
+
+WallManager::WallManager()
+    :m_pContactShadow(nullptr)
+    ,m_pShadowTexture(nullptr)
+{
+}
+
+WallManager::~WallManager() {
+    SAFE_DELETE(m_pContactShadow);
+    SAFE_DELETE(m_pShadowTexture);
+}
+
+void WallManager::Init(const char* shadowTexturePath)
 {
     Clear();
+
+    // マネージャー内でテクスチャを読み込む
+    m_pShadowTexture = new Texture();
+    m_pShadowTexture->Create(shadowTexturePath); // Textureクラスの実際の関数名に合わせる
+
+    // 読み込んだテクスチャのSRVを影クラスに設定
+    m_pContactShadow = new ContactShadow();
+    m_pContactShadow->SetTexture(m_pShadowTexture->GetResource());
+
 
     //up
     AddWall(
@@ -46,6 +68,7 @@ const std::vector<Wall>& WallManager::GetWalls() const
 {
     return m_walls;
 }
+
 
 bool WallManager::SweepCircleXZ(
     const DirectX::XMFLOAT3& start,
@@ -281,10 +304,64 @@ DirectX::XMFLOAT3 WallManager::ResolveMovement(
     return result;
 }
 
-void WallManager::Draw() const
+void WallManager::Draw()
 {
     for (const Wall& wall : m_walls)
     {
         wall.Draw();
+    }
+
+    if (!m_pContactShadow)  return;
+
+    constexpr float FLOOR_Y = 0.0f;
+    constexpr float SHADOW_WIDTH = 5.0f;
+    constexpr float SHADOW_THICKNESS = 0.01f;
+    constexpr float OFFSET = 0.01f;
+
+    SetBlendMode(BLEND_ALPHA);
+
+
+    for (const Wall& wall : m_walls)
+    {
+        const auto& pos = wall.GetPos();
+        const auto& size = wall.GetSize();
+        const float bottomY = wall.GetMin().y;
+
+        // 長辺がX方向の壁（z = +/-40）
+        if (size.x >= size.z)
+        {
+            const float sign = pos.z > 0.0f ? 1.0f : -1.0f;
+
+            m_pContactShadow->Draw(
+                { pos.x, FLOOR_Y + OFFSET,
+                  pos.z - sign * (size.z * 0.5f + SHADOW_WIDTH * 0.5f) },
+                { size.x, SHADOW_THICKNESS, SHADOW_WIDTH }
+            );
+
+            m_pContactShadow->Draw(
+                { pos.x, bottomY + SHADOW_WIDTH * 0.5f,
+                  pos.z - sign * (size.z * 0.5f + OFFSET) },
+                { size.x, SHADOW_THICKNESS, SHADOW_WIDTH },
+                { -sign * DirectX::XM_PIDIV2, 0.0f, 0.0f }
+            );
+        }
+        // 長辺がZ方向の壁（x = +/-40）
+        else
+        {
+            const float sign = pos.x > 0.0f ? 1.0f : -1.0f;
+
+            m_pContactShadow->Draw(
+                { pos.x - sign * (size.x * 0.5f + SHADOW_WIDTH * 0.5f),
+                  FLOOR_Y + OFFSET, pos.z },
+                { SHADOW_WIDTH, SHADOW_THICKNESS, size.z }
+            );
+
+            m_pContactShadow->Draw(
+                { pos.x - sign * (size.x * 0.5f + OFFSET),
+                  bottomY + SHADOW_WIDTH * 0.5f, pos.z },
+                { SHADOW_WIDTH, SHADOW_THICKNESS, size.z },
+                { 0.0f, 0.0f, sign * DirectX::XM_PIDIV2 }
+            );
+        }
     }
 }

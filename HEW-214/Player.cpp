@@ -15,28 +15,41 @@
 
 #pragma comment(lib, "Xinput.lib")
 
+// Dehines.hに追加したいけどのちにコンフリクト起きそうだからここに仮置き
+constexpr float DASH_START_SPEED = 8.0f;   // ダッシュ開始時の速度
+constexpr float DASH_MAX_SPEED = 35.0f;     // ダッシュの最高速度
+constexpr float DASH_ACCELERATION = 100.0f; // ダッシュの加速度
+constexpr float DASH_DECELERATION = 180.0f; // ダッシュの減速度
+
+constexpr float DASH_BUFFER_TIME = 0.15f; // 先行入力の受付時間
+
 
 Player::Player()
-//モデル描画
-	:m_pModel(nullptr)
-	, m_state(State::IDLE)
+    // プレイヤーの基本情報
+	:m_state(State::IDLE)
+	, m_Life(PLAYER_LIFE)
+	//モデル描画
+	,m_pModel(nullptr)
+	// 入力情報
+	, m_prevRT(false)      // 前フレームRT入力状態
+	, m_nowRT(false)        // RTを押しているか
+	, m_stickDirX(0.0f)
+	, m_stickDirZ(0.0f)
+	//矢印
+	, m_arrowAngle(0.0f)
+	, m_showArrow(false)
 	// ダッシュ用
 	, m_dashDirX(0.0f)     // 移動方向X
 	, m_dashDirZ(0.0f)      // 移動方向Z
 	, m_dashDistance(DASH_DISTANCE)  // ダッシュ距離
-	, m_dashSpeed(DASH_SPEED)    // 1フレームの移動量
+	, m_dashSpeed(DASH_START_SPEED)    // 1秒間の移動距離(ダッシュ速度)
 	, m_dashRemaining(0.0f) // 残りの移動距離
-	, m_prevRT(false)      // 前フレームRT入力状態
-	, m_nowRT(false)        // RTを押しているか 
-	//矢印表示
-	, m_arrowAngle(0.0f)
-	, m_stickDirX(0.0f)
-	, m_stickDirZ(0.0f)
-	, m_showArrow(false)
-	//カメラ
-	, m_pCamera(nullptr)
+	// プレイヤーの関連クラス
 	, m_trajectory(nullptr)
-	,m_Life(PLAYER_LIFE)
+	,m_pEnergy(nullptr)
+	,m_pCombo(nullptr)
+	// 外部クラス 
+	, m_pCamera(nullptr)
 	,m_pWallManager(nullptr)
 {
 	m_pCombo = new Combo;
@@ -52,156 +65,62 @@ Player::~Player()
 	SAFE_DELETE(m_pModel);
 }
 
+// ==================================================
+// 基本更新
+// ==================================================
 void Player::Update()
 {
-	m_pModel->Step(GameTime::DeltaTime());
-	m_nowRT = false;
-	m_showArrow = false;
-	
+	// ゲーム内の経過時間を取得
 	const float dt = GameTime::DeltaTime();
+
+	// ***** 毎フレームの初期化 *****
+	ResetFrameData();
+
+	// ***** アニメーション・エネルギー更新 *****
+	if(m_pModel)
+	{
+		m_pModel->Step(dt);
+	}
+
 	m_pEnergy->Update(dt);
-	// ===== キーボード方向入力 =====
-	float keyX = 0.0f;
-	float keyZ = 0.0f;
 
-	if (IsKeyPress('W')) keyZ += 1.0f;
-	if (IsKeyPress('S')) keyZ -= 1.0f;
-	if (IsKeyPress('A')) keyX -= 1.0f;
-	if (IsKeyPress('D')) keyX += 1.0f;
+	// ***** 先行入力の有効時間更新 *****
+	UpdateDashBuffer();
 
-	const float keyLength = std::sqrt(
-		keyX * keyX + keyZ * keyZ
-	);
+	// ***** 入力処理 *****
+	UpdateInput();
+	UpdateDashInput();
 
-	if (keyLength > 0.0f)
-	{
-		// 斜め入力でも速度が変わらないよう正規化
-		keyX /= keyLength;
-		keyZ /= keyLength;
+	// ***** 状態別の更新処理 *****
+	UpdateState();
 
-		// ダッシュ方向候補
-		m_stickDirX = keyX;
-		m_stickDirZ = keyZ;
-
-		// 矢印とプレイヤーの向き
-		m_arrowAngle = std::atan2(keyX, keyZ);
-
-		// ダッシュ中は反射方向を優先
-		if (m_state != State::DASH)
-		{
-			m_rotation.y = m_arrowAngle;
-		}
-
-		m_showArrow = true;
-	}
-
-
-	// Xboxコントローラー
-	// コントローラーの入力情報を格納する構造体
-	XINPUT_STATE state{};
-
-	// 入力状態を初期化
-	m_hasDashStep = false;
-	if (XInputGetState(0, &state) == ERROR_SUCCESS)
-	{
-		// 左スティック
-		float x = state.Gamepad.sThumbLX / 32768.0f;
-		float z = state.Gamepad.sThumbLY / 32768.0f;
-
-		// デッドゾーン
-		float length = sqrtf(x * x + z * z);
-
-		float moveX = 0.0f;
-		float moveZ = 0.0f;
-
-		if (length >= 0.2f && m_pCamera)
-		{
-			// 入力方向を単位化
-			x /= length; z /= length;
-
-			// カメラからプレイヤーに向かう水平前方向を求める
-			DirectX::XMFLOAT3 camPos = m_pCamera->GetPos();
-			DirectX::XMVECTOR vForward = DirectX::XMVectorSet(m_pos.x - camPos.x, 0.0f, m_pos.z - camPos.z, 0.0f);
-			vForward = DirectX::XMVector3Normalize(vForward);
-			DirectX::XMFLOAT3 forward;
-			DirectX::XMStoreFloat3(&forward, vForward);
-
-			// 水平右方向
-			DirectX::XMFLOAT3 right{ forward.z,0.0f,-forward.x };
-
-			// スティック入力をワールド座標の移動方向に変換
-			moveX = right.x * x + forward.x * z;
-			moveZ = right.z * x + forward.z * z;
-
-			m_stickDirX = moveX;
-			m_stickDirZ = moveZ;
-			//矢印の回転
-			m_arrowAngle = atan2f(moveX, moveZ);
-			//プレイヤの回転
-			m_rotation.y = atan2f(moveX, moveZ);
-			m_showArrow = true;
-		}
-
-		// スティックがデッドゾーン内でもRT状態を記録する
-		m_nowRT = state.Gamepad.bRightTrigger > 30;
-
-
-	}
-
-
-	const bool dashPressed =IsKeyTrigger(VK_SPACE) ||(m_nowRT && !m_prevRT);
-
-	// 待機・通常移動中だけカウント
-	if (m_state == State::IDLE ||
-		m_state == State::MOVE)
-	{
-		// 通常ダッシュ入力があった場合
-		if (dashPressed && m_showArrow &&
-			!m_pEnergy->IsOverheated())
-		{
-			StartDash(
-				m_stickDirX,
-				m_stickDirZ
-			);
-		}
-		else
-		{
-			const float interval = GetAutoDashInterval();
-			if (!m_pEnergy->IsOverheated() && interval > 0.0f)
-			{
-				m_autoDashTimer += GameTime::UnScaleDeltaTime();
-				if (m_autoDashTimer >= interval)
-				{
-					const float angle = m_rotation.y;
-					const float dirX = sinf(angle);
-					const float dirZ = cosf(angle);
-
-					StartDash(dirX, dirZ);
-				}
-			}
-		}
-	}
-		
-	// ステート別の更新処理
-	switch (m_state)
-	{
-	case State::IDLE: UpdateIdle(); break;
-	case State::MOVE: UpdateMove(); break;
-	case State::DASH: UpdateDash(); break;
-	case State::DAMAGE: UpdateDamage(); break;
-	case State::STUN: UpdateStun(); break;
-	case State::DEAD: UpdateDead(); break;
-	}
-
-	// 前フレームのRT入力状態を取得
+	// ***** 入力履歴の保存 *****
 	m_prevRT = m_nowRT;
 
-	// 軌跡の更新
+	// ***** 軌跡の更新 *****
 	m_trajectory->Update();
 
-	m_pCombo->UpdateCombo(GameTime::DeltaTime());
 }
 
+// ========================================
+// 毎フレームの初期化
+// ========================================
+void Player::ResetFrameData()
+{
+	// 現在のRT入力状態を初期化
+	m_nowRT = false;
+
+	// 方向入力がなければ矢印を表示しない
+	m_showArrow = false;
+
+	// 前フレームの移動予定を無効化
+	m_hasDashStep = false;
+}
+
+
+// ==================================================
+// 描画
+// ==================================================
 void Player::Draw()
 {
 	if (m_pModel) {
@@ -226,7 +145,7 @@ void Player::Draw()
 		//モデルに使用する各種シェーダーの設定
 		m_pModel->SetVertexShader(ShaderList::GetVS(ShaderList::VS_ANIME));
 		m_pModel->SetPixelShader(ShaderList::GetPS(ShaderList::PS_PBR));
-		ShaderList::SetPBRMaterial(0.3f, 0.5f);
+		ShaderList::SetPBRMaterial(0.5f, 0.2f);
 		ShaderList::SetCameraPos(m_pCamera->GetPos());
 		SetDepthTest(DEPTH_ENABLE);
 		if (m_pModel->UsesGlobalBones())
@@ -244,7 +163,6 @@ void Player::Draw()
 			ShaderList::SetMaterial(material);
 			//モデルの描画(内部的に一括で行っていた描画処理を、メッシュごとの描画処理に変更)
 			m_pModel->Draw(i);
-			//深度テストの有効化
 		}
 	}
 	CollisionManager::DrawDebugSphere(m_pos, PLAYER_COLLISION+0.3);
@@ -334,60 +252,141 @@ void Player::DrawArrow()
 	DrawArrowPart(0.0f, 0.20f, 0.04f, ARROW_SCALE_Z, 0.0f);
 }
 
-int Player::HitPlayer(Enemy** Enemys)
+// ==================================================
+// 入力
+// ==================================================
+
+// ========================================
+// 入力処理全体
+// ========================================
+void Player::UpdateInput()
 {
-	DirectX::XMFLOAT3 PlayerPos = GetPos();
-	DirectX::XMFLOAT3 PlayerScale = GetScale();
-
-	for (int i = 0; i < MAX_ENEMY; i++) {
-		// 関数宣言もスペル修正
-		if (&Enemys[i] == nullptr) { continue; }
-
-		DirectX::XMFLOAT3 EnemyPos = Enemys[i]->GetPos();
-		DirectX::XMFLOAT3 EnemyScale = Enemys[i]->GetScale();
-
-		//敵とプレイヤーとの距離計算
-		float DistanceX = PlayerPos.x - EnemyPos.x;
-		float DistanceZ = PlayerPos.z - EnemyPos.z;
-
-		//幅を半分ずつ足した距離を接触の境界にする処理
-		float limitX = (PlayerScale.x + EnemyScale.x) * 0.5;
-		float limitZ = (PlayerScale.z + EnemyScale.z) * 0.5;
-
-		if (DistanceX * DistanceX + DistanceZ * DistanceZ < limitX * limitX + limitZ * limitZ) {
-			return i;
-		}
-	}
-
-	//最後まで見つからなかったら-1
-	return -1;
+	// キーボード入力
+	UpdateKeyboardInput();
+	// コントローラー入力
+	UpdateControllerInput();
 }
 
-void Player::SetCamera(Camera* camera)
+// ========================================
+// キーボード入力
+// ========================================
+void Player::UpdateKeyboardInput()
 {
-	m_pCamera = camera;
+	// 入力方向の初期化
+	float keyX = 0.0f;
+	float keyZ = 0.0f;
+
+	// WASDによる方向入力
+	if (IsKeyPress('W')) keyZ += 1.0f;
+	if (IsKeyPress('S')) keyZ -= 1.0f;
+	if (IsKeyPress('A')) keyX -= 1.0f;
+	if (IsKeyPress('D')) keyX += 1.0f;
+
+	// 入力ベクトルの長さを求める
+	const float length = std::sqrt(keyX * keyX + keyZ * keyZ);
+
+	// 方向入力がなければ処理終了
+	if (length <= 0.0f) return;
+
+	// 斜め入力でも移動速度が変わらないように正規化
+	keyX /= length;
+	keyZ /= length;
+
+	// 入力方向を設定する
+	// ダッシュ中はモデルの向きを変更しない
+	SetInputDirection(keyX, keyZ);
 }
 
-bool Player::LoadFbx(const char* file)
+// ========================================
+// コントローラー入力
+// ========================================
+void Player::UpdateControllerInput()
 {
-	//モデルが生成されてなかったら生成する
-	if (m_pModel == nullptr) {
-		m_pModel = new Model();
-	}
-	if(!m_pModel->Load(file))
+	// コントローラーの入力情報
+	XINPUT_STATE state{};
+
+	// コントローラーが接続されていなければ終了
+	if (XInputGetState(0, &state) != ERROR_SUCCESS) return;
+
+	// ***** 左スティック入力 *****
+
+	// スティック入力を約-1.0～1.0の範囲に変換
+	float x = state.Gamepad.sThumbLX / 32768.0f;
+	float z = state.Gamepad.sThumbLY / 32768.0f;
+	// スティック入力の大きさ
+	const float length = sqrtf(x * x + z * z);
+
+	// ***** デッドゾーン判定 *****
+	if (length >= 0.2f && m_pCamera)
 	{
-		return false;
-	}
-	m_idleAnime = m_pModel->AddAnimation("Assets/Animation/hero_idle.fbx");
+		// 入力方向を正規化
+		x /= length;
+		z /= length;
 
-	if(m_idleAnime!=Model::ANIME_NONE)
-	{
-		m_pModel->Play(m_idleAnime, true);
-		m_currentAnime = m_idleAnime;
+		// ***** カメラ基準の前方向を求める *****
+		DirectX::XMFLOAT3 camPos = m_pCamera->GetPos();
+		DirectX::XMVECTOR vForward = DirectX::XMVectorSet(
+			m_pos.x - camPos.x, 0.0f,
+			m_pos.z - camPos.z, 0.0f
+		);
+
+		// 前方向を正規化
+		vForward = DirectX::XMVector3Normalize(vForward);
+		DirectX::XMFLOAT3 forward;
+		DirectX::XMStoreFloat3(&forward, vForward);
+
+
+		// ***** カメラ基準の右方向を求める *****
+		DirectX::XMFLOAT3 right
+		{
+			forward.z,
+			0.0f,
+			-forward.x
+		};
+
+
+		// ***** ワールド座標の入力方向へ変換 *****
+		const float moveX = right.x * x + forward.x * z;
+		const float moveZ = right.z * x + forward.z * z;
+
+		// 入力方向を設定
+		SetInputDirection(moveX, moveZ);
+
 	}
-	return true;
+
+	// ***** RTボタン入力 *****
+	// スティック入力の有無に関係なくRTを取得
+	m_nowRT = state.Gamepad.bRightTrigger > 30;
+
 }
 
+// ========================================
+// 入力方向の設定
+// ========================================
+void Player::SetInputDirection(float dirX, float dirZ)
+{
+	// 入力された方向を保存
+	m_stickDirX = dirX;
+	m_stickDirZ = dirZ;
+
+	// 入力方向から矢印の回転角度を求める
+	m_arrowAngle = atan2f(dirX, dirZ);
+
+	// プレイヤーの向きも変更する場合
+	if (!IsDashing())
+	{
+		m_rotation.y = m_arrowAngle;
+	}
+
+	// 方向入力があるため矢印を表示する
+	m_showArrow = true;
+
+}
+
+
+// ==================================================
+// 状態管理
+// ==================================================
 void Player::SetState(State state)
 {
 	m_state = state;
@@ -398,16 +397,31 @@ Player::State Player::GetState()
 	return m_state;
 }
 
+// ========================================
+// 状態別の更新処理
+// ========================================
+void Player::UpdateState()
+{
+	switch (m_state)
+	{
+	case State::IDLE:   UpdateIdle();   break;
+	case State::MOVE:   UpdateMove();   break;
+	case State::DASH:   UpdateDash();   break;
+	case State::DAMAGE: UpdateDamage(); break;
+	case State::STUN:   UpdateStun();   break;
+	case State::DEAD:   UpdateDead();   break;
+	}
+}
+
 // 待機状態
 void Player::UpdateIdle()
 {
-	// 方向が指定されている場合
+	// 方向入力がある場合は方向指定状態へ
 	if (m_showArrow)
 	{
-			SetState(State::DASH);
+		SetState(State::MOVE);
 	}
 }
-	
 
 
 // 通常移動
@@ -421,36 +435,45 @@ void Player::UpdateMove()
 	}
 }
 
-
+// ダッシュ中の移動予定の計算
 void Player::UpdateDash()
 {
+	// ゲーム内の経過時間を取得
 	const float dt = GameTime::DeltaTime();
 
-	if (m_dashRemaining <= 0.0001f)
+	if (m_dashRemaining <= EPSILON)
 	{
 		m_dashRemaining = 0.0f;
 		return;
 	}
 
-	const float length = sqrtf(m_dashDirX * m_dashDirX +m_dashDirZ * m_dashDirZ);
+	// ダッシュ方向ベクトルの長さを計算
+	const float length = sqrtf(m_dashDirX * m_dashDirX + m_dashDirZ * m_dashDirZ);
 
+	// 方向ベクトルがほぼ0ならダッシュを終了する準備
 	if (length <= 0.000001f)
 	{
 		m_dashRemaining = 0.0f;
 		return;
 	}
 
+	// ダッシュ方向を正規化
 	m_dashDirX /= length;
 	m_dashDirZ /= length;
+
+	// ***** ダッシュ速度の更新 *****
+
+	// 加速処理を行い、今フレームの移動距離を取得
+	const float distance = UpdateDashSpeed(dt);
+
 
 	// ====================================
 	// 壁への接近を予測
 	// ====================================
-	
 
 	if (m_pWallManager != nullptr)
 	{
-		const float lookAheadDistance = (std::min)(m_dashRemaining,m_dashSpeed * SLOW_LEAD_TIME);
+		const float lookAheadDistance = (std::min)(m_dashRemaining, m_dashSpeed * SLOW_LEAD_TIME);
 
 		DirectX::XMFLOAT3 start = m_pos;
 		DirectX::XMFLOAT3 end = start;
@@ -460,7 +483,7 @@ void Player::UpdateDash()
 
 		WallManager::WallHit hit;
 
-		if (m_pWallManager->SweepCircleXZ(start,end,PLAYER_COLLISION,hit))
+		if (m_pWallManager->SweepCircleXZ(start, end, PLAYER_COLLISION, hit))
 		{
 			GameTime::StartReflectionSlow();
 		}
@@ -469,100 +492,8 @@ void Player::UpdateDash()
 	// ====================================
 	// 今フレームの移動予定を作成
 	// ====================================
-	const float distance = m_dashSpeed * dt;
 	PrepareDashSegment(distance);
 }
-void Player::CommitDashStep(float t)
-{
-	if (!m_hasDashStep)
-		return;
-
-	t = (std::max)(0.0f, (std::min)(t, 1.0f));
-
-	const float dx = m_dashStepEnd.x - m_dashStepStart.x;
-	const float dz = m_dashStepEnd.z - m_dashStepStart.z;
-
-	// 実際に移動できた地点
-	m_pos.x = m_dashStepStart.x + dx * t;
-	m_pos.y = m_dashStepStart.y +
-		(m_dashStepEnd.y - m_dashStepStart.y) * t;
-	m_pos.z = m_dashStepStart.z + dz * t;
-
-	// 実際に進んだ距離だけ消費
-	const float actualDistance =
-		sqrtf(dx * dx + dz * dz) * t;
-
-	m_dashRemaining = (std::max)(
-		0.0f,
-		m_dashRemaining - actualDistance
-		);
-
-	m_hasDashStep = false;
-}
-
-void Player::ReflectDash(
-	const DirectX::XMFLOAT3& normal)
-{
-	if (!IsDashing())
-		return;
-
-	const float dot =
-		m_dashDirX * normal.x +
-		m_dashDirZ * normal.z;
-
-	m_dashDirX -= 2.0f * dot * normal.x;
-	m_dashDirZ -= 2.0f * dot * normal.z;
-
-	// 向きを反射方向に更新
-	m_rotation.y = atan2f(
-		m_dashDirX,
-		m_dashDirZ
-	);
-
-	m_arrowAngle = m_rotation.y;
-
-	// 反射地点を軌跡へ追加
-	m_trajectory->AddPoint(m_pos);
-}
-
-
-void Player::PrepareDashSegment(float distance)
-{
-	m_hasDashStep = false;
-
-	if (!IsDashing() || m_dashRemaining <= 0.0001f)
-		return;
-
-	distance = (std::max)(0.0f,
-		(std::min)(distance, m_dashRemaining));
-
-	if (distance <= 0.0001f)
-		return;
-
-	// 反射後の現在座標が新しい開始座標
-	m_dashStepStart = m_pos;
-	m_dashPreviousPos = m_pos;
-	m_dashStepEnd = m_pos;
-
-	m_dashStepEnd.x += m_dashDirX * distance;
-	m_dashStepEnd.z += m_dashDirZ * distance;
-
-	m_hasDashStep = true;
-}
-
-void Player::AddDashDistance(float distance)
-{
-	if (!IsDashing() || distance <= 0.0f)
-		return;
-
-	m_dashRemaining += distance;
-}
-
-float Player::GetDashRemaining() const
-{
-	return m_dashRemaining;
-}
-
 
 // 被弾
 void Player::UpdateDamage()
@@ -579,64 +510,51 @@ void Player::UpdateDead()
 {
 }
 
-Energy* Player::GetEnergy()
+// ダッシュを開始できるか判定
+bool Player::CanStartDash() const
 {
-	return m_pEnergy;
-}
-const Energy* Player::GetEnergy() const
-{
-	return m_pEnergy;
-}
-bool Player::IsOverHeated() const
-{
-	return m_pEnergy->IsOverheated();
-}
-
-std::uint64_t Player::GetDashId() const
-{
-	return m_dashId;
-}
-
-void Player::SetWallManager(WallManager* wallManager)
-{
-	m_pWallManager = wallManager;
-}
-
-Combo* Player::GetCombo()
-{
-	return m_pCombo;
-}
-
-DirectX::XMFLOAT3 Player::GetDashPreviousPos() const
-{
-	return m_dashPreviousPos;
-}
-
-void Player::FinalizeDashStep()
-{
-	if (!IsDashing())
-		return;
-
-	if (m_dashRemaining <= EPSILON)
+	// IDLEまたはMOVE状態でなければ開始できない
+	if (m_state != State::IDLE && m_state != State::MOVE)
 	{
-		m_dashRemaining = 0.0f;
-		EndDash();
+		return false;
 	}
+
+	// オーバーヒート中は開始できない
+	if (m_pEnergy->IsOverheated())
+	{
+		return false;
+	}
+
+	// すべての条件を満たしている
+	return true;
 }
 
 
+
+
+
+
+// ==================================================
+// ダッシュ処理
+// ==================================================
+
+// ダッシュ開始時の処理 (※実際の座標移動はここでは行わない)
 void Player::StartDash(float dirX, float dirZ)
 {
-	if (IsDashing())
+	// ダッシュ開始条件を満たしていなければ終了
+	if (!CanStartDash())
+	{
 		return;
+	}
 
-	if (m_pEnergy->IsOverheated())
-		return;
+	// ***** ダッシュ方向の設定 *****
 
+	// 入力された方向ベクトルの長さを計算
 	const float length = sqrtf(
 		dirX * dirX + dirZ * dirZ
 	);
 
+	// 方向が指定されていない場合は処理を終了
 	if (length < 0.0001f)
 		return;
 
@@ -644,10 +562,15 @@ void Player::StartDash(float dirX, float dirZ)
 	m_dashDirX = dirX / length;
 	m_dashDirZ = dirZ / length;
 
+	// ***** ダッシュ情報の初期化 *****
+
 	// ダッシュ距離
 	m_dashRemaining = m_dashDistance;
 
-	// 新しいダッシュID
+	// ダッシュ開始速度リセット
+	m_dashSpeed = DASH_START_SPEED;
+
+	// 新しいダッシュID (ダッシュごとに識別番号を更新)
 	++m_dashId;
 
 	// 未入力時間をリセット
@@ -669,6 +592,173 @@ void Player::StartDash(float dirX, float dirZ)
 	SetState(State::DASH);
 }
 
+// ダッシュ速度の更新と移動距離の計算
+float Player::UpdateDashSpeed(float dt)
+{
+	// 経過時間がなければ移動しない
+	if (dt <= 0.0f)
+		return 0.0f;
+
+	// ***** 速度更新前の情報 *****
+
+	// 加速・減速前の速度を保存
+	const float previousSpeed = m_dashSpeed;
+
+
+	// ***** 加速後の速度を計算 *****
+
+	// 時間経過に応じて加速
+	const float acceleratedSpeed =
+		m_dashSpeed + DASH_ACCELERATION * dt;
+
+
+	// ***** 残り距離から許容速度を計算 *****
+
+	// ダッシュ終了地点で開始速度まで減速するための速度上限
+	const float brakingSpeed = sqrtf(
+		DASH_START_SPEED * DASH_START_SPEED +
+		2.0f * DASH_DECELERATION * m_dashRemaining
+	);
+
+	// ***** 現在のダッシュ速度を決定 *****
+
+	// 加速後の速度と最高速度を比較
+	m_dashSpeed = (std::min)(acceleratedSpeed,DASH_MAX_SPEED);
+
+	// 残り距離に応じて速度を制限
+	m_dashSpeed = (std::min)(m_dashSpeed,brakingSpeed);
+
+	// 開始速度を下回らないようにする
+	m_dashSpeed = (std::max)(m_dashSpeed,DASH_START_SPEED);
+
+	// ***** 今フレームの移動距離を計算 *****
+
+	// 速度更新前と更新後の平均速度
+	const float averageSpeed = (previousSpeed + m_dashSpeed) * 0.5f;
+
+	// 今フレームの移動距離を返す
+	return averageSpeed * dt;
+}
+
+// 移動予定の始点と終点の作成
+void Player::PrepareDashSegment(float distance)
+{
+	// 以前の移動予定を無効にする
+	m_hasDashStep = false;
+
+	// ダッシュ中でない、または残り距離がない場合は終了
+	if (!IsDashing() || m_dashRemaining <= 0.0001f)
+		return;
+
+	// 移動距離を0‐残り移動距離の範囲に制限
+	distance = (std::max)(0.0f,
+		(std::min)(distance, m_dashRemaining));
+
+	// 移動距離がほぼ0なら処理しない
+	if (distance <= 0.0001f)
+		return;
+
+	// 反射後の現在座標が新しい開始座標
+	m_dashStepStart = m_pos;  // 現在の座標を移動開始地点として保存
+	m_dashPreviousPos = m_pos;  // 移動前の座標を保存
+	m_dashStepEnd = m_pos;  // 移動終了予定座標の初期値を現在座標にする
+
+	// ダッシュ方向に移動距離加算
+	m_dashStepEnd.x += m_dashDirX * distance;
+	m_dashStepEnd.z += m_dashDirZ * distance;
+
+	// 有効な移動予定が作成されたことを示す
+	m_hasDashStep = true;
+}
+
+// 実際の移動座標の確定
+void Player::CommitDashStep(float t)
+{
+	if (!m_hasDashStep)
+		return;
+
+	// tを0～1の範囲に制限する
+	t = (std::max)(0.0f, (std::min)(t, 1.0f));
+
+	// 移動予定の座標差を求める
+	const float dx = m_dashStepEnd.x - m_dashStepStart.x;
+	const float dz = m_dashStepEnd.z - m_dashStepStart.z;
+
+	// 実際に移動できた地点
+	m_pos.x = m_dashStepStart.x + dx * t;
+	m_pos.y = m_dashStepStart.y +
+		(m_dashStepEnd.y - m_dashStepStart.y) * t;
+	m_pos.z = m_dashStepStart.z + dz * t;
+
+	// 実際に進んだ距離だけ消費
+	const float actualDistance =
+		sqrtf(dx * dx + dz * dz) * t;
+
+	m_dashRemaining = (std::max)(
+		0.0f,
+		m_dashRemaining - actualDistance
+		);
+
+	m_hasDashStep = false;
+}
+
+// 壁に衝突した際の反射
+void Player::ReflectDash(
+	const DirectX::XMFLOAT3& normal)
+{
+	if (!IsDashing())
+		return;
+
+	// ダッシュ方向と壁の法線の内積を計算
+	const float dot =
+		m_dashDirX * normal.x +
+		m_dashDirZ * normal.z;
+
+	// 反射後の広報を計算
+	m_dashDirX -= 2.0f * dot * normal.x;
+	m_dashDirZ -= 2.0f * dot * normal.z;
+
+	// 向きを反射方向に更新
+	m_rotation.y = atan2f(
+		m_dashDirX,
+		m_dashDirZ
+	);
+
+	m_arrowAngle = m_rotation.y;
+
+	// 反射地点を軌跡へ追加
+	m_trajectory->AddPoint(m_pos);
+}
+
+// ダッシュ中の残り移動距離の追加
+void Player::AddDashDistance(float distance)
+{
+	if (!IsDashing() || distance <= 0.0f)
+		return;
+
+	m_dashRemaining += distance;
+}
+
+// 基準ダッシュ距離を増加させる(※現在のダッシュ速度を変更する関数ではない)
+float Player::GetAddDishSpeed(float Addspeed)
+{
+	return m_dashDistance += Addspeed;
+}
+
+// ダッシュの終了判定
+void Player::FinalizeDashStep()
+{
+	if (!IsDashing())
+		return;
+
+	if (m_dashRemaining <= EPSILON)
+	{
+		m_dashRemaining = 0.0f;
+		EndDash();
+	}
+}
+
+// 指定座標でダッシュ終了
 void Player::StopDashAt(const DirectX::XMFLOAT3& pos)
 {
 	if (!IsDashing())return;
@@ -676,43 +766,213 @@ void Player::StopDashAt(const DirectX::XMFLOAT3& pos)
 	EndDash();
 }
 
+// ダッシュ終了時の処理
 void Player::EndDash()
 {
 	if (m_state != State::DASH)
 		return;
 
+	// 残り移動距離を0にする
 	m_dashRemaining = 0.0f;
 
+	// ダッシュ速度を初期値に戻す
+	m_dashSpeed = DASH_START_SPEED;
+
+	// 残っている移動予定を無効化
+	m_hasDashStep = false;
+
+	// エネルギークラスにダッシュ終了通知・軌跡の終了地点記録
 	m_pEnergy->OnDashEnd();
 	m_trajectory->AddPoint(m_pos);
 
+
+	// ***** 状態変更 *****
+
+	// 方向入力がある場合 
 	if (m_showArrow)
 	{
+		// 入力方向へモデルを向ける
+		m_rotation.y = atan2f(m_stickDirX, m_stickDirZ);
+		// 矢印も入力方向に戻す
+		m_arrowAngle = m_rotation.y;
+
+		// 方向指定状態へ移行
 		SetState(State::MOVE);
 	}
 	else
 	{
+		// 待機状態へ移行
 		SetState(State::IDLE);
 	}
 }
 
 
+
+// ==================================================
+// ダッシュ情報
+// ==================================================
+
+// ダッシュ中か
+bool Player::IsDashing() const
+{
+	return m_state == State::DASH;
+}
+
+// 有効な移動予定があるか
+bool Player::HasDashStep() const
+{
+	return m_hasDashStep;
+}
+
+// ダッシュの残り移動距離
+float Player::GetDashRemaining() const
+{
+	return m_dashRemaining;
+}
+
+// ダッシュの識別番号
+std::uint64_t Player::GetDashId() const
+{
+	return m_dashId;
+}
+
+// ダッシュ移動前の座標
+DirectX::XMFLOAT3 Player::GetDashPreviousPos() const
+{
+	return m_dashPreviousPos;
+}
+
+// 移動開始予定座標
+const DirectX::XMFLOAT3& Player::GetDashStepStart() const
+{
+	return m_dashStepStart;
+}
+
+// 移動終了予定座標
+const DirectX::XMFLOAT3& Player::GetDashStepEnd() const
+{
+	return m_dashStepEnd;
+}
+
+
+// ==================================================
+// ダッシュ入力・自動ダッシュ
+// ==================================================
+
+// ========================================
+// ダッシュ入力の更新
+// ========================================
+void Player::UpdateDashInput()
+{
+	// SpaceキーまたはRTが押された瞬間を判定
+	const bool dashPressed =
+		IsKeyTrigger(VK_SPACE) ||
+		(m_nowRT && !m_prevRT);
+
+	// ダッシュ中の先行入力
+	if (IsDashing())
+	{
+		// ダッシュ中にボタンが押され、方向が指定されている場合
+		if (dashPressed && m_showArrow && !m_pEnergy->IsOverheated())
+		{
+			// 次のダッシュ入力として保存
+			SaveDashBuffer(m_stickDirX,m_stickDirZ);
+		}
+
+		// ダッシュ中は新しいダッシュを開始しない
+		return;
+	}
+
+	// ダッシュを開始できない状態なら終了
+	if (!CanStartDash())
+	{
+		return;
+	}
+
+	// 手動ダッシュの開始条件
+	if (dashPressed && m_showArrow && !m_pEnergy->IsOverheated())
+	{
+		// 古い先行入力を消去
+		ClearDashBuffer();
+
+		// 入力方向へダッシュ
+		StartDash(m_stickDirX, m_stickDirZ);
+
+		return;
+	}
+
+	// 保存された先行入力の実行
+	// 先行入力からダッシュが開始された場合
+	if (TryStartBufferedDash())
+	{
+		return;
+	}
+
+
+	// 手動ダッシュを開始しなかった場合
+	// 自動ダッシュを更新する
+	UpdateAutoDash();
+}
+
+
+// ========================================
+// 自動ダッシュの更新
+// ========================================
+void Player::UpdateAutoDash()
+{
+	// ダッシュを開始できない状態なら終了
+	if (!CanStartDash())
+	{
+		return;
+	}
+
+	// コンボ数に応じた自動ダッシュ間隔を取得
+	const float interval = GetAutoDashInterval();
+
+	// 自動ダッシュ間隔が無効なら処理しない
+	if (interval <= 0.0f)
+		return;
+
+	// スロー演出の影響を受けない時間を加算
+	m_autoDashTimer += GameTime::UnScaleDeltaTime();
+
+	// 自動ダッシュまでの時間が経過していなければ終了
+	if (m_autoDashTimer < interval)
+		return;
+
+
+	// ========================================
+	// 現在向いている方向を取得
+	// ========================================
+
+	const float angle = m_rotation.y;
+
+	const float dirX = sinf(angle);
+	const float dirZ = cosf(angle);
+
+	// 現在の向きへ自動ダッシュ
+	StartDash(dirX, dirZ);
+}
+
+// 自動ダッシュの発生間隔の計算
 float Player::GetAutoDashInterval() const
 {
-
-
+	// 現在のコンボ数を取得
 	const int combo = m_pCombo->GetCombo();
 
 	// 10コンボごとに0.2秒短縮
 	const int stepCount = combo / COMBO_STEP;
 
+	// 基本間隔から短縮時間を引く
 	const float interval =
 		BASE_INTERVAL -
 		stepCount * REDUCTION_PER_STEP;
 
+	// 最小間隔を下回らないようにする
 	return (std::max)(MIN_INTERVAL, interval);
 }
 
+// 自動ダッシュまでの残り時間
 float Player::GetAutoDashRemaining() const
 {
 	return (std::max)(
@@ -721,6 +981,7 @@ float Player::GetAutoDashRemaining() const
 		);
 }
 
+// 自動ダッシュまでの残り時間の割合
 float Player::GetAutoDashRatio() const
 {
 	const float interval = GetAutoDashInterval();
@@ -738,49 +999,246 @@ float Player::GetAutoDashRatio() const
 }
 
 
-bool Player::IsDashing() const
+// ==================================================
+// 先行入力
+// ==================================================
+
+// 先行入力を保存
+void Player::SaveDashBuffer(float dirX, float dirZ)
 {
-	return m_state == State::DASH;
-}
-bool Player::HasDashStep() const
-{
-	return m_hasDashStep;
+	// ダッシュ中でなければ保存しない
+	if (!IsDashing())
+		return;
+
+	// オーバーヒート中は保存しない
+	if (m_pEnergy->IsOverheated())
+		return;
+
+
+	// ***** 入力方向の確認 *****
+
+	// 入力方向ベクトルの長さを計算
+	const float length = sqrtf(dirX * dirX + dirZ * dirZ);
+
+	// 有効な方向入力がなければ保存しない
+	if (length <= EPSILON)
+		return;
+
+
+	// ***** 先行入力の保存 *****
+
+	// 入力方向を正規化して保存
+	m_bufferDirX = dirX / length;
+	m_bufferDirZ = dirZ / length;
+
+	// 先行入力が保存されている状態にする
+	m_hasDashBuffer = true;
+
+	// 先行入力の有効時間を設定
+	m_dashBufferTimer = DASH_BUFFER_TIME;
 }
 
-const DirectX::XMFLOAT3& Player::GetDashStepStart() const
+// 保存されている先行入力を消去
+void Player::ClearDashBuffer()
 {
-	return m_dashStepStart;
+	// 先行入力を無効化
+	m_hasDashBuffer = false;
+
+	// 有効時間を初期化
+	m_dashBufferTimer = 0.0f;
+
+	// 保存されている方向を初期化
+	m_bufferDirX = 0.0f;
+	m_bufferDirZ = 0.0f;
 }
 
-const DirectX::XMFLOAT3& Player::GetDashStepEnd() const
+// 先行入力の有効時間を更新
+void Player::UpdateDashBuffer()
 {
-	return m_dashStepEnd;
+	// 先行入力が保存されていなければ終了
+	if (!m_hasDashBuffer)
+		return;
+
+
+	// ***** 入力を無効化する条件 *****
+
+	// オーバーヒート中は先行入力を消去
+	if (m_pEnergy->IsOverheated())
+	{
+		ClearDashBuffer();
+		return;
+	}
+
+	// 操作不能状態なら先行入力を消去
+	if (m_state == State::DAMAGE ||
+		m_state == State::STUN ||
+		m_state == State::DEAD)
+	{
+		ClearDashBuffer();
+		return;
+	}
+
+
+	// ***** 有効時間の更新 *****
+
+	// スロー演出の影響を受けない経過時間を取得
+	const float dt = GameTime::UnScaleDeltaTime();
+
+	// 先行入力の残り有効時間を減らす
+	m_dashBufferTimer -= dt;
+
+	// 有効時間が終了した場合
+	if (m_dashBufferTimer <= 0.0f)
+	{
+		ClearDashBuffer();
+	}
+}
+
+// 保存された先行入力からダッシュを開始
+bool Player::TryStartBufferedDash()
+{
+	// 先行入力が保存されていなければ終了
+	if (!m_hasDashBuffer)
+		return false;
+
+	// ダッシュを開始できない状態なら終了
+	if (!CanStartDash())
+		return false;
+
+
+	// ***** 保存された入力方向を取得 *****
+
+	const float dirX = m_bufferDirX;
+	const float dirZ = m_bufferDirZ;
+
+
+	// ***** ダッシュ開始 *****
+
+	// 保存された方向へダッシュ
+	StartDash(dirX, dirZ);
+
+	// 実際にダッシュが開始されたか確認
+	if (!IsDashing())
+	{
+		ClearDashBuffer();
+		return false;
+	}
+
+	// 使用した先行入力を消去
+	ClearDashBuffer();
+
+	// ダッシュ開始成功
+	return true;
+}
+
+// ==================================================
+// モデル・アニメーション
+// ==================================================
+bool Player::LoadFbx(const char* file)
+{
+	//モデルが生成されてなかったら生成する
+	if (m_pModel == nullptr) {
+		m_pModel = new Model();
+	}
+	if (!m_pModel->Load(file))
+	{
+		return false;
+	}
+	m_idleAnime = m_pModel->AddAnimation("Assets/Animation/hero_idle.fbx");
+
+	if (m_idleAnime != Model::ANIME_NONE)
+	{
+		m_pModel->Play(m_idleAnime, true);
+		m_currentAnime = m_idleAnime;
+	}
+	return true;
+}
+
+
+// ==================================================
+// 当たり判定・ダメージ
+// ==================================================
+
+// 敵との接触判定
+int Player::HitPlayer(Enemy** Enemys)
+{
+	DirectX::XMFLOAT3 PlayerPos = GetPos();
+	DirectX::XMFLOAT3 PlayerScale = GetScale();
+
+	for (int i = 0; i < MAX_ENEMY; i++) {
+		// 関数宣言もスペル修正
+		if (Enemys[i] == nullptr) { continue; }
+
+		DirectX::XMFLOAT3 EnemyPos = Enemys[i]->GetPos();
+		DirectX::XMFLOAT3 EnemyScale = Enemys[i]->GetScale();
+
+		//敵とプレイヤーとの距離計算
+		float DistanceX = PlayerPos.x - EnemyPos.x;
+		float DistanceZ = PlayerPos.z - EnemyPos.z;
+
+		//幅を半分ずつ足した距離を接触の境界にする処理
+		float limitX = (PlayerScale.x + EnemyScale.x) * 0.5;
+		float limitZ = (PlayerScale.z + EnemyScale.z) * 0.5;
+
+		if (DistanceX * DistanceX + DistanceZ * DistanceZ < limitX * limitX + limitZ * limitZ) {
+			return i;
+		}
+	}
+
+	//最後まで見つからなかったら-1
+	return -1;
+}
+
+void Player::TakeDamage(int damage)
+{
+	m_Life = (std::max)(0,m_Life - damage);
+}
+
+int Player::GetLife() const
+{
+	return m_Life;
+}
+
+
+// ==================================================
+// エネルギー・コンボ
+// ==================================================
+Energy* Player::GetEnergy()
+{
+	return m_pEnergy;
+}
+
+const Energy* Player::GetEnergy() const
+{
+	return m_pEnergy;
+}
+
+bool Player::IsOverHeated() const
+{
+	return m_pEnergy->IsOverheated();
+}
+
+Combo* Player::GetCombo()
+{
+	return m_pCombo;
+}
+
+
+
+// ==================================================
+// 外部クラス
+// ==================================================
+void Player::SetCamera(Camera* camera)
+{
+	m_pCamera = camera;
+}
+
+void Player::SetWallManager(WallManager* wallManager)
+{
+	m_pWallManager = wallManager;
 }
 
 WallManager* Player::GetWallManager() const
 {
 	return m_pWallManager;
 }
-
-
-void Player::TakeDamage(int damage)
-{
-	m_pCombo->ResetCombo();
-	m_pEnergy->OnEnemyKilled();
-	if (damage <= 0 || m_Life <= 0)
-		return;
-
-	m_Life = (std::max)(0, m_Life - damage);
-	
-}
-
-float Player::GetAddDishSpeed(float Addspeed)
-{
-	return m_dashSpeed += Addspeed;
-}
-
-int Player::GetLife() const 
-{
-	return m_Life;
-}
-
