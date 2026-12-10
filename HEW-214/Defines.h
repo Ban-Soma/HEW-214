@@ -36,7 +36,7 @@ static const float	DEBUG_GRID_MARGIN	= METER(1.0f);	// グリッド配置幅
 //プレイヤー
 static constexpr float PLAYER_COLLISION = 0.3f;//プレイヤーの当たり判定半径
 static constexpr float DASH_SPEED = 20.0f;//ダッシュの速度
-static constexpr float DASH_DISTANCE = 5.0f;//ダッシュの距離
+static constexpr float DASH_DISTANCE = 20.0f;//ダッシュの距離
 static constexpr int PLAYER_LIFE = 3;//プレイヤーのライフ
 
 static constexpr float SLOW_LEAD_TIME = 0.06f;//壁に接近する時間の目安

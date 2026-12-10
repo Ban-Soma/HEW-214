@@ -137,7 +137,13 @@ Effekseer::Handle EffekseerManager::Play(
         x, y, z
     );
 }
+void EffekseerManager::SetPosition(Effekseer::Handle handle,const DirectX::XMFLOAT3& position)
+{
+    if (m_manager.Get() == nullptr || handle < 0)
+        return;
 
+    m_manager->SetLocation(handle,position.x,position.y,position.z);
+}
 
 void EffekseerManager::Update(float deltaTime)
 {
@@ -214,4 +220,38 @@ void EffekseerManager::Draw(Camera* camera)
 
     // •`‰æI—¹
     m_renderer->EndRendering();
+}
+void EffekseerManager::Stop(
+    Effekseer::Handle handle)
+{
+    if (m_manager.Get() == nullptr ||
+        handle < 0)
+    {
+        return;
+    }
+
+    m_manager->StopEffect(handle);
+}
+
+void EffekseerManager::SetScale(Effekseer::Handle handle, float scale)
+{
+    if (m_manager.Get() == nullptr || handle < 0)
+        return;
+
+    m_manager->SetScale(handle,scale,scale,scale);
+}
+
+void EffekseerManager::SetRotation(Effekseer::Handle handle,float x,float y,float z)
+{
+    if (m_manager.Get() == nullptr || handle < 0)
+        return;
+
+    m_manager->SetRotation(handle, x, y, z);
+}
+void EffekseerManager::SetSpeed(   Effekseer::Handle handle,float speed)
+{
+    if (m_manager.Get() == nullptr || handle < 0)
+        return;
+
+    m_manager->SetSpeed(handle, speed);
 }

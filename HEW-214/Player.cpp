@@ -12,7 +12,7 @@
 #include "PlayerTrajectory.h"
 #include "GameTime.h"
 #include "WallManager.h"
-
+#include "EffekseerManager.h"
 #pragma comment(lib, "Xinput.lib")
 
 
@@ -202,6 +202,11 @@ void Player::Update()
 	m_pCombo->UpdateCombo(GameTime::DeltaTime());
 }
 
+void Player::SetEffekseerManager(
+	EffekseerManager* manager)
+{
+	m_pEffekseer = manager;
+}
 void Player::Draw()
 {
 	if (m_pModel) {
@@ -380,7 +385,7 @@ bool Player::LoadFbx(const char* file)
 		return false;
 	}
 	m_idleAnime = m_pModel->AddAnimation("Assets/Animation/hero_idle.fbx");
-
+	m_dashAnime = m_pModel->AddAnimation("Assets/Animation/hero_dash.fbx");
 	if(m_idleAnime!=Model::ANIME_NONE)
 	{
 		m_pModel->Play(m_idleAnime, true);
@@ -388,6 +393,25 @@ bool Player::LoadFbx(const char* file)
 	}
 	return true;
 }
+
+void Player::ChangeAnimation(	Model::AnimeNo anime,bool loop)
+{
+	if (m_pModel == nullptr)
+		return;
+
+	if (anime == Model::ANIME_NONE)
+		return;
+
+	// 同じアニメーションなら切り替えない
+	if (m_currentAnime == anime)
+		return;
+
+	// アニメーション切り替え
+	m_pModel->Play(anime, loop);
+
+	m_currentAnime = anime;
+}
+
 
 void Player::SetState(State state)
 {
@@ -668,6 +692,44 @@ void Player::StartDash(float dirX, float dirZ)
 
 	// ダッシュ状態に変更
 	SetState(State::DASH);
+	// ダッシュアニメーションを再生
+	ChangeAnimation(m_dashAnime, true);
+	if (m_pEffekseer != nullptr)
+	{
+		const Effekseer::Handle handle =m_pEffekseer->Play(m_pos.x,m_pos.y + 0.5f,m_pos.z);
+
+		if (handle >= 0)
+		{
+			// エフェクトを10%の大きさにする
+			m_pEffekseer->SetScale(handle, 0.1f);
+
+			// +Z方向がエフェクトの正面という前提
+			const float angle = std::atan2(m_dashDirX, m_dashDirZ)+DirectX::XM_PI;
+
+			// ブリンク方向に回転
+			m_pEffekseer->SetRotation(handle, 0.0f,angle,0.0f);
+			m_pEffekseer->SetSpeed(handle, 5.0f);
+		}
+	}
+}
+void Player::UpdateDashEffectPosition()
+{
+	if (m_pEffekseer == nullptr ||
+		m_dashEffectHandle < 0)
+	{
+		return;
+	}
+
+	if (!IsDashing())
+		return;
+
+	DirectX::XMFLOAT3 effectPos = m_pos;
+	effectPos.y += 0.5f;
+
+	m_pEffekseer->SetPosition(
+		m_dashEffectHandle,
+		effectPos
+	);
 }
 
 void Player::StopDashAt(const DirectX::XMFLOAT3& pos)
@@ -687,6 +749,14 @@ void Player::EndDash()
 	m_pEnergy->OnDashEnd();
 	m_trajectory->AddPoint(m_pos);
 
+	// ダッシュエフェクト停止
+	if (m_pEffekseer != nullptr &&
+		m_dashEffectHandle >= 0)
+	{
+		m_pEffekseer->Stop(m_dashEffectHandle);
+	}
+
+	m_dashEffectHandle = -1;
 	if (m_showArrow)
 	{
 		SetState(State::MOVE);
@@ -695,6 +765,8 @@ void Player::EndDash()
 	{
 		SetState(State::IDLE);
 	}
+	// 通常アニメーションへ戻す
+	ChangeAnimation(m_idleAnime, true);
 }
 
 

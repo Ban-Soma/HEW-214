@@ -27,7 +27,10 @@ public:
 
     // エフェクトの更新
     void Update(float deltaTime);
-
+    void SetPosition(Effekseer::Handle handle,const DirectX::XMFLOAT3& position);
+    void SetScale(Effekseer::Handle handle, float scale);
+    void SetSpeed(Effekseer::Handle handle,float speed);
+    void SetRotation(Effekseer::Handle handle,float x,float y,float z);
     // エフェクトの描画
     void Draw(Camera* camera);
 private:

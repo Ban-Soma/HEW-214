@@ -134,6 +134,7 @@ SceneGame::SceneGame()
 		);
 		DebugBreak();
 	}
+	m_pPlayer->SetEffekseerManager(&m_effekseer);
 	ID3D11Device* device = GetDevice();
 	ID3D11DeviceContext* context = GetContext();
 
@@ -181,6 +182,8 @@ void SceneGame::Update()
 	m_pEnemyManager->UpdateEnemyManager();
 	//当たり判定,コンボなどの更新
 	m_combatSystem->Update();
+	// 実際のプレイヤー位置にエフェクトを追従
+	m_pPlayer->UpdateDashEffectPosition();
 	m_electricLights.Update(GameTime::UnScaleDeltaTime());
 	m_pEnemyManager->DeadEnemy();
 	
@@ -197,12 +200,13 @@ void SceneGame::Update()
 	m_wallManager.UpdateOcclusion(m_pCamera->GetPos(),m_pPlayer->GetPos());
 	if (GetAsyncKeyState(VK_F3) & 1)//F3で表示切替
 	{
-		m_effekseer.Play(0.0f, 1.0f, 0.0f);
+		
 		m_debugInfo.ToggleVisible();
 	}
 	//デバッグ用数値の更新
 	m_debugInfo.Update();
 	m_uiManager.Update(*m_pPlayer, GameTime::UnScaleDeltaTime());
+	m_effekseer.Update(GameTime::UnScaleDeltaTime());
 }
 
 void SceneGame::Draw()

@@ -10,7 +10,7 @@
 #include <cstdint>
 
 class Enemy;
-
+class EffekseerManager;
 
 class Player : public GameObject {
 public:
@@ -30,6 +30,7 @@ private:
 	Model* m_pModel;
 	Model::AnimeNo m_idleAnime = Model::ANIME_NONE;
 	Model::AnimeNo m_moveAnime = Model::ANIME_NONE;
+	Model::AnimeNo m_dashAnime = Model::ANIME_NONE;
 	Model::AnimeNo m_currentAnime = Model::ANIME_NONE;
 
 	WallManager* m_pWallManager;
@@ -67,7 +68,11 @@ private:
 	Energy* m_pEnergy;
 
 	std::uint64_t m_dashId = 0;
+	// Effekseer管理クラス
+	EffekseerManager* m_pEffekseer = nullptr;
 
+	// ダッシュ中のエフェクトのハンドル
+	int m_dashEffectHandle = -1;
 	Combo* m_pCombo;
 public:
 	Player();
@@ -125,6 +130,10 @@ public:
 	float GetAddDishSpeed(float Addspeed);
 	
 	void EndDash();
+	void SetEffekseerManager(EffekseerManager* manager);
+
+	// ダッシュエフェクトの位置更新
+	void UpdateDashEffectPosition();
 	void TakeDamage(int damage);
 	int GetLife() const;
 	//コンボに応じた強制ダッシュ猶予
