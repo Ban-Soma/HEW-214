@@ -10,7 +10,7 @@
 #include <cstdint>
 
 class Enemy;
-
+class EffekseerManager;
 
 class Player : public GameObject {
 public:
@@ -39,6 +39,7 @@ private:
 
 	Model::AnimeNo m_idleAnime = Model::ANIME_NONE;
 	Model::AnimeNo m_moveAnime = Model::ANIME_NONE;
+	Model::AnimeNo m_dashAnime = Model::ANIME_NONE;
 	Model::AnimeNo m_currentAnime = Model::ANIME_NONE;
 
 
@@ -121,6 +122,13 @@ private:
 	WallManager* m_pWallManager;    // 壁管理
 
 
+	
+
+	EffekseerManager* m_pEffekseer = nullptr;
+
+	
+	int m_dashEffectHandle = -1;
+	
 public:
 	// ========================================
 	// コンストラクタ・デストラクタ
@@ -185,6 +193,15 @@ public:
 	// 基準ダッシュ距離の増加
 	float GetAddDishSpeed(float Addspeed);
 
+	
+	
+	void SetEffekseerManager(EffekseerManager* manager);
+
+
+	void UpdateDashEffectPosition();
+
+	void ResetDashSpeed();
+
 
 	// ========================================
 	// ダッシュ情報の取得
@@ -220,6 +237,7 @@ public:
 
 	// プレイヤーと敵が重なった時の処理
 	int HitPlayer(Enemy** Enemys);
+
 
 	void TakeDamage(int damage);
 	int GetLife() const;

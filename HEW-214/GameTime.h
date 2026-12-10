@@ -25,6 +25,8 @@ public:
 	static void StartReflectionSlow();
 	static void OnWallReflection();
 
+	static float GetReflectionDesaturation();
+
 private:
 	static Clock::time_point m_LastTime;
 	
