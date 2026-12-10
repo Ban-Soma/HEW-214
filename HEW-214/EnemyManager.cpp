@@ -39,17 +39,17 @@ void EnemyManager::InitEnemyManager(Player* player)
 		//現在hすべての敵をBulletEnemyとして作成しているが、将来的に他の種類の敵を追加する場合は、ここで条件分岐して適切な敵クラスを生成することができる
 
     
-        if(i % 10 == 0) //5の倍数のインデックスではBigEnemyを生成
+        if(i % 2 == 0) //5の倍数のインデックスではBigEnemyを生成
         {
-            m_pEnemy[i] = new BigEnemy(this);
-            m_pEnemy[i]->SetScale(0.20f, 0.20f, 0.20f);
-            if (!m_pEnemy[i]->LoadEnemyFbx("Assets/Model/teki kyodai idou.fbx"))
-            {
+            m_pEnemy[i] = new ChargeEnemy(this);
+            m_pEnemy[i]->SetScale(0.10f, 0.10f, 0.10f);
+            if (!m_pEnemy[i]->LoadEnemyFbx("Assets/Model/teki_tossin.fbx")) {
                 SAFE_DELETE(m_pEnemy[i]);
                 continue;
             }
+
         }
-        else if (i % 3)
+        else if (i % 5 ==0)
         {
             m_pEnemy[i] = new BulletEnemy(this);
             m_pEnemy[i]->SetScale(0.10f, 0.10f, 0.10f);
@@ -59,10 +59,11 @@ void EnemyManager::InitEnemyManager(Player* player)
                 continue;
             }
         }
-        else {
-            m_pEnemy[i] = new ChargeEnemy(this);
-           m_pEnemy[i]->SetScale(0.10f, 0.10f, 0.10f);
-            if (!m_pEnemy[i]->LoadEnemyFbx("Assets/Model/teki_tossin.fbx")) {
+        else if(i % 10==0) {
+            m_pEnemy[i] = new BigEnemy(this);
+            m_pEnemy[i]->SetScale(0.20f, 0.20f, 0.20f);
+            if (!m_pEnemy[i]->LoadEnemyFbx("Assets/Model/teki kyodai idou.fbx"))
+            {
                 SAFE_DELETE(m_pEnemy[i]);
                 continue;
             }
