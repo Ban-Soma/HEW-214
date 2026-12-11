@@ -347,7 +347,7 @@ void PlayerTrajectory::EffectUpdate(float dt)
 		it != m_trailSparks.end();)
 	{
 		it->remainingLife -= dt;
-
+	}
 }
 
 const std::vector<DirectX::XMFLOAT3>& PlayerTrajectory::GetExplosionPoints() const
@@ -358,17 +358,5 @@ const std::vector<DirectX::XMFLOAT3>& PlayerTrajectory::GetExplosionPoints() con
 void PlayerTrajectory::ClearExplosionPoints()
 {
 	m_explosionPoints.clear();
-}
-		if (it->remainingLife <= 0.0f)
-		{
-			if (m_pEffekseer != nullptr &&
-				it->handle >= 0)
-			{
-				m_pEffekseer->Stop(it->handle);
-			}
-			it = m_trailSparks.erase(it);
-		}
-		else
-			++it;
-	}
+	
 }
