@@ -16,6 +16,7 @@ static XINPUT_STATE state{};
 
 SceneTitle::SceneTitle()
 	:m_pLogo(nullptr)//タイトル画面に表示する画像
+    ,m_IsKeyPut(false)
 {
     g_sound.PlayBgm(BgmCue::Title);
 
@@ -37,22 +38,33 @@ SceneTitle::~SceneTitle()
 //更新処理
 void SceneTitle::Update()
 {
-    // 入力状態を初期化
+     // 入力状態を初期化
     if (XInputGetState(0, &state) == ERROR_SUCCESS)
     {
         // キー入力でシーンを切り替え 
-        if (state.Gamepad.wButtons & XINPUT_GAMEPAD_A) {
+        if (state.Gamepad.wButtons & XINPUT_GAMEPAD_A && m_IsKeyPut == false) {
             g_sound.PlaySe(SeCue::Button);
             SetNext(1); // １はゲームシーンを想定 
+            m_IsKeyPut = true; //押された
+        }
+        else if (m_IsKeyPut == true) {
+            //処理は何もしない 
+            return; 
         }
     }
 
     // キー入力でシーンを切り替え 
-    if (IsKeyTrigger(VK_RETURN)) {
+    if (IsKeyTrigger(VK_RETURN) && m_IsKeyPut == false) {
         g_sound.PlaySe(SeCue::Button);
         SetNext(1); // １はゲームシーンを想定 
+        m_IsKeyPut = true; //押された
     }
-	
+    else if (m_IsKeyPut == true) {
+        //処理は何もしない
+        return;
+    }
+
+    
 }
 
 void SceneTitle::Draw()

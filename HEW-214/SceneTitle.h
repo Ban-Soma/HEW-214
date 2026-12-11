@@ -14,4 +14,7 @@ public:
 	//•`‰æˆ—
 	void Draw() final;
 
+
+private:
+	bool m_IsKeyPut; //ƒL[‚ª‰Ÿ‚³‚ê‚Ä‚¢‚È‚¢
 };
