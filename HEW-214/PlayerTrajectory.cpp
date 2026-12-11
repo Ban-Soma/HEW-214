@@ -141,106 +141,24 @@ void PlayerTrajectory::Update()
 	}
 	
 
-}
-
-//void PlayerTrajectory::Draw()
-//{
-//    PROFILE_SCOPE("Trafectory.Drow");
-//    // 座標が2つ未満なら描画しない
-//    if (m_points.size() < 2)
-//        return;
-//
-//    for (int i = 0; i < (int)m_points.size() - 1; i++)
-//    {
-//       DirectX::XMFLOAT3 p1 = m_points[i];
-//       DirectX::XMFLOAT3 p2 = m_points[i + 1];
-//
-//        // 2点間の方向と距離
-//        float dx = p2.x - p1.x;
-//        float dz = p2.z - p1.z;
-//
-//        float length = sqrtf(dx * dx + dz * dz);
-//
-//        m_scale.z = length;
-//        // 中間地点
-//        m_pos.x = (p1.x + p2.x) * 0.5f;
-//        m_pos.y= (p1.y + p2.y) * 0.5f;
-//        m_pos.z = (p1.z + p2.z) * 0.5f;
-//
-//        // Y軸回転
-//        float angle = atan2f(dx, dz);
-//
-//        // 軌跡の大きさ
-//		// 軌跡の経過時間
-//		const float age = m_pointTimes[i];
-//
-//		// 残り寿命の割合（1.0 → 0.0）
-//		const float lifeRatio = (std::max)(
-//			0.0f,
-//			1.0f - age / m_lifeTime
-//			);
-//
-//		// 電気が脈動する表現
-//		const float pulse =
-//			1.0f + sinf(age * 30.0f) * 0.15f;
-//
-//		// 太さを時間経過で細くする
-//		const float width =
-//			m_scale.x * lifeRatio * pulse;
-//
-//		// スケール行列
-//		DirectX::XMMATRIX S = DirectX::XMMatrixScaling(
-//			width,
-//			m_scale.y,
-//			m_scale.z
-//		);
-//
-//        // 回転
-//        DirectX::XMMATRIX R = DirectX::XMMatrixRotationY(angle);
-//
-//        // 移動
-//        DirectX::XMMATRIX T = DirectX::XMMatrixTranslation(
-//            m_pos.x,
-//            m_pos.y,
-//            m_pos.z
-//        );
-//
-//        DirectX::XMMATRIX mat = S * R * T;
-//
-//        mat = XMMatrixTranspose(mat);
-//
-//        DirectX::XMFLOAT4X4 fMat;
-//        XMStoreFloat4x4(&fMat, mat);
-//
-//        Geometory::SetWorld(fMat);
-//        Geometory::DrawBox();
-//    }
-//
-//	// 交差した場所を小さな箱で描画
-//
-//	/*for (auto& intersection : m_intersectionPoints)
-//	{
-//		DirectX::XMMATRIX S = 
-//			DirectX::XMMatrixScaling(0.05f, 0.5f, 0.05f);
-//		DirectX::XMMATRIX T = 
-//			DirectX::XMMatrixTranslation(intersection.x, intersection.y, intersection.z);
-//		
-//		DirectX::XMMATRIX mat = S * T;
-//		
-//		mat = XMMatrixTranspose(mat);
-//		
-//		DirectX::XMFLOAT4X4 fMat;
-//		
-//		XMStoreFloat4x4(&fMat, mat);
-//		
-//		Geometory::SetWorld(fMat);
-//		Geometory::DrawBox();
-//	}*/
-//}
-
-void PlayerTrajectory::Draw(Camera* camera)
-{
-	m_renderer.Draw(m_points, m_pointTimes, m_lifeTime, m_visualTime, camera);
+	/*for (auto& intersection : m_intersectionPoints)
+	{
+		DirectX::XMMATRIX S = 
+			DirectX::XMMatrixScaling(0.05f, 0.5f, 0.05f);
+		DirectX::XMMATRIX T = 
+			DirectX::XMMatrixTranslation(intersection.x, intersection.y, intersection.z);
+		
+		DirectX::XMMATRIX mat = S * T;
+		
+		mat = XMMatrixTranspose(mat);
+		
+		DirectX::XMFLOAT4X4 fMat;
+		
+		XMStoreFloat4x4(&fMat, mat);
+		
+		Geometory::SetWorld(fMat);
+		Geometory::DrawBox();
+	}*/
 }
 // 2次元の外積
 float PlayerTrajectory::Cross2D(float ax, float az, float bx, float bz)
@@ -430,6 +348,17 @@ void PlayerTrajectory::EffectUpdate(float dt)
 	{
 		it->remainingLife -= dt;
 
+}
+
+const std::vector<DirectX::XMFLOAT3>& PlayerTrajectory::GetExplosionPoints() const
+{
+	return m_explosionPoints;
+}
+
+void PlayerTrajectory::ClearExplosionPoints()
+{
+	m_explosionPoints.clear();
+}
 		if (it->remainingLife <= 0.0f)
 		{
 			if (m_pEffekseer != nullptr &&

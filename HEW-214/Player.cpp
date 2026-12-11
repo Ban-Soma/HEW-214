@@ -1364,6 +1364,20 @@ void Player::ResetDashSpeed()
 	m_dashSpeed = DASH_SPEED;
 }
 
+// ==================================================
+// ‹OÕ”š”j
+// ==================================================
+
+const std::vector<DirectX::XMFLOAT3>& Player::GetExplosionPoints() const
+{
+	return m_trajectory->GetExplosionPoints();
+}
+
+void Player::ClearExplosionPoints()
+{
+	m_trajectory->ClearExplosionPoints();
+}
+
 
 // ==================================================
 // ŠO•”ƒNƒ‰ƒX

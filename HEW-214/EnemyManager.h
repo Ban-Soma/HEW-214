@@ -120,5 +120,8 @@ public:
 	BulletPool* GetBulletPool();
 	std::array<Bullet, BulletPool::MAX_BULLETS>* Getbullets();
 
-
+public:
+	// ‹OÕ‘S‘Ì‚ğg‚Á‚½UŒ‚”»’è
+	// void CheckTrajectoryAttack(const std::vector<DirectX::XMFLOAT3>& points, float radius);
+	void CheckTrajectoryAttack(const std::vector<DirectX::XMFLOAT3>& points);
 };

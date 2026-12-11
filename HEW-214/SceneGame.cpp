@@ -192,6 +192,10 @@ void SceneGame::Update()
 	m_pPlayer->Update();
 
 	m_pEnemyManager->UpdateEnemyManager();
+
+	// 爆発の更新
+	m_explosion.Update(m_pPlayer, m_pEnemyManager);
+
 	//当たり判定,コンボなどの更新
 	m_combatSystem->Update();
 	// 実際のプレイヤー位置にエフェクトを追従
@@ -221,7 +225,7 @@ void SceneGame::Update()
 	m_uiManager.Update(*m_pPlayer, GameTime::UnScaleDeltaTime());
 
 	//ゲームオーバーステートならシーンを切り替え
-	if (m_pWaveManager->IsGameOver() || m_pPlayer->GetLife() == 0)
+	if (m_pWaveManager->IsGameOver() || m_pPlayer->GetLife() == 0 || m_pWaveManager->IsGameClear())
 	{
 		
 		if (NextScene() == -1)
