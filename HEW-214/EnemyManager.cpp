@@ -11,6 +11,7 @@
 #include "CollisionManager.h"
 #include "Defines.h"
 #include "Xinput.h"
+#include <algorithm>
 
 //ƒRƒ“ƒXƒgƒ‰ƒNƒ^
 EnemyManager::EnemyManager()
@@ -377,7 +378,79 @@ void EnemyManager::SetEnemyCamera(Camera* camera)
 {
     m_pCamera = camera;
 }
-//ƒJƒƒ‰‚©‚çŒ©‚¦‚é“G‚Ìİ’è
+
+BulletPool* EnemyManager::GetBulletPool(){
+    return &m_BulletPool;
+}
+
+std::array<Bullet, BulletPool::MAX_BULLETS>* EnemyManager::Getbullets()
+{
+    return m_bullet;
+}
+
+void EnemyManager::CheckTrajectoryAttack(const std::vector<DirectX::XMFLOAT3>& points)
+{
+	// ‹OÕ‚ª2“_–¢–‚È‚ç”»’è‚µ‚È‚¢
+	if (points.size() < 2)
+		return;
+
+    // ‹OÕ‚©‚ç”š”j‹——£
+	const float explosionDistance = 2.0f;
+	const float explosionDistanceSq = explosionDistance * explosionDistance;
+
+	// ‘S‚Ä‚Ì“G‚É‘Î‚µ‚Ä‹OÕ‚Æ‚Ì‹——£‚ğŒvZ
+	for (int i = 0; i < MAX_ENEMY; ++i)
+	{
+		Enemy* enemy = m_pEnemy[i];
+
+		if (enemy == nullptr || !enemy->IsActive())
+			continue;
+
+		const DirectX::XMFLOAT3 enemyPos = enemy->GetPos();
+		
+		// ‘S‚Ä‚Ì‹OÕ‚Ìü•ª‚É‘Î‚µ‚Ä‹——£‚ğŒvZ
+		for (size_t j = 0; j < points.size() - 1; j++)
+		{
+			const auto& start = points[j];
+			const auto& end = points[j + 1];
+
+			float dx = end.x - start.x;
+			float dz = end.z - start.z;
+
+			float lengthSq = dx * dx + dz * dz;
+
+			float t = 0.0f;
+
+            if (lengthSq > 1e-4f)
+            {
+				t = ((enemyPos.x - start.x) * dx + 
+                    (enemyPos.z - start.z) * dz) / lengthSq;
+
+            }
+			
+			// ü•ª‚Ì”ÍˆÍ“à‚ÉéŒ¾
+			t = (std::max)(0.0f, (std::min)(1.0f, t));
+
+			// Å‹ßÚ“_‚ÌÀ•W
+			const float closestX = start.x + t * dx;
+			const float closestZ = start.z + t * dz;
+
+			float distX = enemyPos.x - closestX;
+			float distZ = enemyPos.z - closestZ;
+
+			float distanceSq = distX * distX + distZ * distZ;
+
+			// “G‚Ì”¼ŒaˆÈ“à‚È‚çUŒ‚”»’è
+			if (distanceSq <= explosionDistanceSq)
+			{
+				// “G‚Éƒ_ƒ[ƒW‚ğ—^‚¦‚é
+				enemy->TakeDamage(1);
+				break; // ‚±‚Ì“G‚Í‚à‚¤”»’è‚µ‚È‚¢
+			}
+		}
+	}
+}
+
 bool EnemyManager::IsVisibleFromCamera(float x, float z)
 {
     // ƒJƒƒ‰‚ª–¢İ’è‚È‚çˆÀ‘S‚Ì‚½‚ß¶¬‚³‚¹‚È‚¢

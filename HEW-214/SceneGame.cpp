@@ -180,6 +180,10 @@ void SceneGame::Update()
 	m_pPlayer->Update();
 
 	m_pEnemyManager->UpdateEnemyManager();
+
+	// 爆発の更新
+	m_explosion.Update(m_pPlayer, m_pEnemyManager);
+
 	//当たり判定,コンボなどの更新
 	m_combatSystem->Update();
 	// 実際のプレイヤー位置にエフェクトを追従
