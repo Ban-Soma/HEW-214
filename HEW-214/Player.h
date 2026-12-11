@@ -333,4 +333,17 @@ private:
 	// 加速・減速処理と今フレームの移動距離計算
 	float UpdateDashSpeed(float dt);
 
+	//DirectX::XMFLOAT3 m_dashPreviousPos{};	
+public:
+	// ========================================
+	// 爆破する軌跡の管理
+	// ========================================
+	
+	// 爆発用軌跡の座標を取得
+	const std::vector<DirectX::XMFLOAT3>& GetExplosionPoints() const;
+
+	// 爆発用軌跡の座標をクリア
+	void ClearExplosionPoints();
+
+
 };

@@ -62,4 +62,11 @@ public:
 
 	// 軌跡の座標を追加
 	void AddPoint(DirectX::XMFLOAT3 pos);
+
+	// 爆発する軌跡の座標を取得
+	const std::vector<DirectX::XMFLOAT3>& GetExplosionPoints() const;
+
+	// 爆発用の軌跡座標をクリア
+	void ClearExplosionPoints();
+
 };

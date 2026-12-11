@@ -296,3 +296,13 @@ void PlayerTrajectory::AddPoint(DirectX::XMFLOAT3 pos)
 	
 
 }
+
+const std::vector<DirectX::XMFLOAT3>& PlayerTrajectory::GetExplosionPoints() const
+{
+	return m_explosionPoints;
+}
+
+void PlayerTrajectory::ClearExplosionPoints()
+{
+	m_explosionPoints.clear();
+}
