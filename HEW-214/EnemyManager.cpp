@@ -379,15 +379,6 @@ void EnemyManager::SetEnemyCamera(Camera* camera)
     m_pCamera = camera;
 }
 
-BulletPool* EnemyManager::GetBulletPool(){
-    return &m_BulletPool;
-}
-
-std::array<Bullet, BulletPool::MAX_BULLETS>* EnemyManager::Getbullets()
-{
-    return m_bullet;
-}
-
 void EnemyManager::CheckTrajectoryAttack(const std::vector<DirectX::XMFLOAT3>& points)
 {
 	// ‹OÕ‚ª2“_–¢–‚È‚ç”»’è‚µ‚È‚¢
