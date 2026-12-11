@@ -100,9 +100,10 @@ SceneGame::SceneGame()
 	m_pCamera = new CameraDebug();
 
 	m_pPlayer = new Player();;
-	m_pPlayer->LoadFbx("Assets/Model/hero.fbx");
 	m_pPlayer->SetPos(0.0f, 0.2f, 0.0f);
 	m_pPlayer->SetScale(0.1f, 0.1f, 0.1f);
+	m_pPlayer->LoadFbx("Assets/Model/hero.fbx");
+	m_pPlayer->GetPlayerAfterimage()->Initialize();
 	m_pPlayer->SetCamera(m_pCamera);
 	m_pPlayer->SetWallManager(&m_wallManager);
 
@@ -136,7 +137,7 @@ SceneGame::SceneGame()
 	{
 		OutputDebugStringA("DashEnd effect load failed\n");
 	}
-	if (!m_effekseer.LoadEnemyDeathEffect(u"Assets/Effekseer/foot_smoke5.efk"))
+	if (!m_effekseer.LoadEnemyDeathEffect(u"Assets/Effekseer/Impact.efk"))
 	{
 		OutputDebugStringA("EnemyDeath effect load failed\n");
 	}
@@ -151,7 +152,11 @@ SceneGame::SceneGame()
 	m_debugInfo.RegisterEnergy(m_pPlayer->GetEnergy());
 	
 	m_waveUI.Initialize(device, context, ASSETFONT);
-	m_autoDashGauge.Initialize(device);
+	if (!m_autoDashGauge.Initialize(device))
+	{
+		OutputDebugStringA("AutoDashGauge initialization failed!\n");
+		DebugBreak();
+	}
 	m_uiManager.Initialize(GetDevice(), *m_pPlayer,m_fontsystem);
 	g_sound.PlayBgm(BgmCue::Game);
 }
@@ -205,6 +210,7 @@ void SceneGame::Update()
 	m_pCamera->Update();
 	// カメラ遮蔽判定
 	m_wallManager.UpdateOcclusion(m_pCamera->GetPos(),m_pPlayer->GetPos());
+
 	if (GetAsyncKeyState(VK_F3) & 1)//F3で表示切替
 	{
 		
@@ -287,11 +293,12 @@ void SceneGame::Draw()
 		GameTime::GetReflectionDesaturation()
 	);
 
+	m_autoDashGauge.Draw(GetContext(), *m_pPlayer, *m_pCamera);
 	m_bloom.EndScene(GetDefaultRTV()->GetView());
 
 	
 	m_waveUI.Draw();
-	m_autoDashGauge.Draw(GetContext(), *m_pPlayer, *m_pCamera);
+	
 	//デバッグ用数値の描画
 	m_debugInfo.Draw();
 

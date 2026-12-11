@@ -3,7 +3,7 @@
 #include "DirectX.h"
 #include "Camera.h"
 #include <cstring>
-
+#include "Profiler.h"
 EffekseerManager::~EffekseerManager()
 {
     Uninit();
@@ -232,12 +232,7 @@ Effekseer::Handle EffekseerManager::PlayDashEndEffect(
         return -1;
     }
 
-    const Effekseer::Handle handle = m_manager->Play(
-        m_dashEndEffect,
-        pos.x,
-        pos.y,
-        pos.z
-    );
+    const Effekseer::Handle handle = m_manager->Play(m_dashEndEffect,pos.x,pos.y,pos.z);
 
     if (handle < 0)
         return -1;
@@ -284,6 +279,7 @@ void EffekseerManager::SetPosition(Effekseer::Handle handle,const DirectX::XMFLO
 
 void EffekseerManager::Update(float deltaTime)
 {
+    
     if (m_manager.Get() == nullptr)
         return;
 
@@ -303,6 +299,7 @@ void EffekseerManager::Update(float deltaTime)
 
 void EffekseerManager::Draw(Camera* camera)
 {
+    
     if (camera == nullptr ||
         m_manager.Get() == nullptr ||
         m_renderer.Get() == nullptr)

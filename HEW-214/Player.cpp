@@ -14,6 +14,7 @@
 #include "WallManager.h"
 #include "EffekseerManager.h"
 #include "OverheatEffect.h"
+#include "Profiler.h"
 #pragma comment(lib, "Xinput.lib")
 
 // Dehines.hに追加したいけどのちにコンフリクト起きそうだからここに仮置き
@@ -63,6 +64,7 @@ Player::~Player()
 	SAFE_DELETE(m_trajectory);
 	SAFE_DELETE(m_pEnergy);
 	SAFE_DELETE(m_pCombo);
+	m_afterimage.Shutdown();
 	SAFE_DELETE(m_pModel);
 }
 
@@ -71,6 +73,7 @@ Player::~Player()
 // ==================================================
 void Player::Update()
 {
+	PROFILE_SCOPE("Player_Up");
 	// ゲーム内の経過時間を取得
 	const float dt = GameTime::DeltaTime();
 
@@ -86,6 +89,8 @@ void Player::Update()
 	m_pEnergy->Update(dt);
 	// オーバーヒート演出更新
 	OverheatEffect::Update(m_pEnergy->IsOverheated(),GameTime::UnScaleDeltaTime());
+	//残像エフェクトの更新
+	m_afterimage.Update(dt);
 	// ***** 先行入力の有効時間更新 *****
 	UpdateDashBuffer();
 
@@ -127,6 +132,9 @@ void Player::ResetFrameData()
 // ==================================================
 void Player::Draw()
 {
+	PROFILE_SCOPE("P:Draw");
+	// 残像を先に描画
+	m_afterimage.Draw(m_pModel,m_pCamera,m_scale);
 	if (m_pModel) {
 		//モデルを表示するためのワールド座標を計算
 		DirectX::XMFLOAT4X4 fWorld;
@@ -742,6 +750,10 @@ void Player::CommitDashStep(float t)
 		);
 
 	m_hasDashStep = false;
+
+	//残像エフェクトの位置を登録
+	// 実際に移動した位置が確定した後
+	m_afterimage.RecordSegment(m_dashStepStart,m_pos,m_rotation);
 }
 
 // 壁に衝突した際の反射
@@ -837,7 +849,7 @@ void Player::EndDash()
 		// 足元の高さに調整
 		effectPos.y += 0.05f;
 
-		m_pEffekseer->PlayDashEndEffect(effectPos,0.3f,3.0f );
+		
 	}
 
 
@@ -1309,6 +1321,8 @@ void Player::TakeDamage(int damage)
 
 	m_Life = (std::max)(0, m_Life - damage);
 	ResetDashSpeed();
+	//カメラシェイク
+	m_pCamera->StartShake(0.30f, 0.25f);
 
 	if (m_pCombo != nullptr)
 	{
@@ -1367,4 +1381,9 @@ void Player::SetWallManager(WallManager* wallManager)
 WallManager* Player::GetWallManager() const
 {
 	return m_pWallManager;
+}
+
+PlayerAfterimage* Player::GetPlayerAfterimage() 
+{
+	return &m_afterimage;
 }

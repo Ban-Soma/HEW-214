@@ -6,6 +6,7 @@
 #include <cstring>
 #include <string>
 #pragma comment(lib, "d3dcompiler.lib")
+#include "Profiler.h"
 
 namespace
 {
@@ -268,6 +269,7 @@ void BloomEffect::Shutdown()
 
 bool BloomEffect::BeginScene(ID3D11DepthStencilView* sceneDepth)
 {
+    
     if (!m_scene.rtv || !sceneDepth) return false;
     auto* ctx = GetContext();
 
@@ -325,6 +327,7 @@ void BloomEffect::DrawPass(ID3D11PixelShader* shader, ID3D11RenderTargetView* ds
 
 void BloomEffect::EndScene(ID3D11RenderTargetView* backBuffer)
 {
+    
     if (!m_begun || !backBuffer) return;
     m_begun = false;
     auto* ctx = GetContext();

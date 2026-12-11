@@ -3,7 +3,7 @@
 #include "PlayerTrajectory.h"
 #include "Profiler.h"
 #include "GameTime.h"
-#include "EffekseerManager.h"
+
 
 
 
@@ -37,6 +37,7 @@ void PlayerTrajectory::Update()
 		time += dt;
 	}
 
+	EffectUpdate(dt);
 	// 軌跡の寿命を超えた座標を削除
 	while (!m_pointTimes.empty() && m_pointTimes.front() > m_lifeTime)
 	{
@@ -53,6 +54,7 @@ void PlayerTrajectory::Update()
         m_points.size() < 2)
     {
         m_sparkTimer = 0.0f;
+		StopAllTrailSparks();
         return;
     }
 
@@ -74,6 +76,26 @@ void PlayerTrajectory::Update()
     const DirectX::XMFLOAT3& p1 = m_points[index];
     const DirectX::XMFLOAT3& p2 = m_points[index + 1];
 
+	// ========================================
+   // 選択した線分の残り寿命を計算
+   // ========================================
+	const float oldestAge = (std::max)(
+		m_pointTimes[index],
+		m_pointTimes[index + 1]
+		);
+
+	const float remainingLife = (std::max)(
+		0.0f,
+		m_lifeTime - oldestAge
+		);
+
+	// もうすぐ消える線分には生成しない
+	if (remainingLife <= 0.0f)
+	{
+		return;
+	}
+
+
     // 線分上のランダムな位置を決定
     std::uniform_real_distribution<float> ratioDist(
         0.0f,
@@ -94,13 +116,30 @@ void PlayerTrajectory::Update()
         p2.z - p1.z
     );
 
-    // エフェクト再生
-    m_pEffekseer->PlayTrailEffect(
-        sparkPos,
-        0.5f, // 大きさ
-        1.5f,  // 再生速度
-        angle  // 向き
-    );
+	// ========================================
+// Effekseerの放電エフェクトを再生
+// ========================================
+	const Effekseer::Handle handle =
+		m_pEffekseer->PlayTrailEffect(
+			sparkPos,
+			0.15f,
+			1.5f,
+			angle
+		);
+
+	// ========================================
+	// 発生させた放電の寿命を記録
+	// ========================================
+	if (handle >= 0)
+	{
+		TrailSpark spark;
+
+		spark.handle = handle;
+		spark.remainingLife = remainingLife;
+
+		m_trailSparks.push_back(spark);
+	}
+	
 
 }
 
@@ -201,7 +240,6 @@ void PlayerTrajectory::Update()
 
 void PlayerTrajectory::Draw(Camera* camera)
 {
-	PROFILE_SCOPE("Trajectory.Draw");
 	m_renderer.Draw(m_points, m_pointTimes, m_lifeTime, m_visualTime, camera);
 }
 // 2次元の外積
@@ -365,4 +403,43 @@ void PlayerTrajectory::SetEffekseerManager(
 	EffekseerManager* manager)
 {
 	m_pEffekseer = manager;
+}
+// ==================================================
+// 放電エフェクトをすべて停止
+// ==================================================
+void PlayerTrajectory::StopAllTrailSparks()
+{
+	if (m_pEffekseer != nullptr)
+	{
+		for (const auto& spark : m_trailSparks)
+		{
+			if (spark.handle >= 0)
+				m_pEffekseer->Stop(spark.handle);
+		}
+	}
+	m_trailSparks.clear();
+}
+
+void PlayerTrajectory::EffectUpdate(float dt)
+{
+	// ========================================
+	// 既存の放電エフェクトの寿命を更新
+	// ========================================
+	for (auto it = m_trailSparks.begin();
+		it != m_trailSparks.end();)
+	{
+		it->remainingLife -= dt;
+
+		if (it->remainingLife <= 0.0f)
+		{
+			if (m_pEffekseer != nullptr &&
+				it->handle >= 0)
+			{
+				m_pEffekseer->Stop(it->handle);
+			}
+			it = m_trailSparks.erase(it);
+		}
+		else
+			++it;
+	}
 }

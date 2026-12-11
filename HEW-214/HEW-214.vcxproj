@@ -174,7 +174,6 @@ EffekseerRendererDX11d.lib;%(AdditionalDependencies)</AdditionalDependencies>
     <ClCompile Include="Enemy.cpp" />
     <ClCompile Include="EnemyManager.cpp" />
     <ClCompile Include="EnergyUI.cpp" />
-    <ClCompile Include="Explosion.cpp" />
     <ClCompile Include="Fade.cpp" />
     <ClCompile Include="FadeBlack.cpp" />
     <ClCompile Include="FloorRenderer.cpp" />
@@ -213,6 +212,7 @@ EffekseerRendererDX11d.lib;%(AdditionalDependencies)</AdditionalDependencies>
     <ClCompile Include="Model.cpp" />
     <ClCompile Include="OverheatEffect.cpp" />
     <ClCompile Include="Player.cpp" />
+    <ClCompile Include="PlayerAfterimage.cpp" />
     <ClCompile Include="PlayerTrajectory.cpp" />
     <ClCompile Include="Profiler.cpp" />
     <ClCompile Include="Rect2DRenderer.cpp" />
@@ -266,7 +266,6 @@ EffekseerRendererDX11d.lib;%(AdditionalDependencies)</AdditionalDependencies>
     <ClInclude Include="Energy.h" />
     <ClInclude Include="Enemy.h" />
     <ClInclude Include="EnemyManager.h" />
-    <ClInclude Include="Explosion.h" />
     <ClInclude Include="EnergyUI.h" />
     <ClInclude Include="Fade.h" />
     <ClInclude Include="FadeBlack.h" />
@@ -312,6 +311,7 @@ EffekseerRendererDX11d.lib;%(AdditionalDependencies)</AdditionalDependencies>
     <ClInclude Include="Model.h" />
     <ClInclude Include="OverheatEffect.h" />
     <ClInclude Include="Player.h" />
+    <ClInclude Include="PlayerAfterimage.h" />
     <ClInclude Include="PlayerTrajectory.h" />
     <ClInclude Include="Profiler.h" />
     <ClInclude Include="Rect2DRenderer.h" />

@@ -126,6 +126,7 @@ void Enemy::ChangeAnimation(Model::AnimeNo anime, bool loop)
 
 void Enemy::Draw()
 {
+
 	if (m_pModel == nullptr || m_pCamera == nullptr) return;
 	//モデルを表示するためのワールド座標を計算
 	DirectX::XMFLOAT4X4 fWorld;

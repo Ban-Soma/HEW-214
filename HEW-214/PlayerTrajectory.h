@@ -3,12 +3,20 @@
 #include <vector>
 #include "TrajectoryRenderer.h"
 #include <random>
+#include "EffekseerManager.h"
 class Player;
 class Camera;
-class EffekseerManager;
+
 
 class PlayerTrajectory
 {
+private:
+	struct TrailSpark
+	{
+		Effekseer::Handle handle = -1;
+		float remainingLife = 0.0f;
+	};
+
 private:
 	DirectX::XMFLOAT3 m_pos;//À•W
 	DirectX::XMFLOAT3  m_scale;//Šg‘å—¦
@@ -37,7 +45,8 @@ private:
 	TrajectoryRenderer m_renderer;
 	float m_visualTime = 0.0f;
 	EffekseerManager* m_pEffekseer = nullptr;
-
+	
+	std::vector<TrailSpark> m_trailSparks;
 	float m_sparkTimer = 0.0f;
 
 	// •ú“d”­¶ŠÔŠu
@@ -57,6 +66,9 @@ private:
 		const DirectX::XMFLOAT3& endB, 
 		DirectX::XMFLOAT3& intersection);
 
+	// •ú“d‚ğ‚·‚×‚Ä’â~
+	void StopAllTrailSparks();
+	void EffectUpdate(float dt);
 	
 public:
 	PlayerTrajectory();

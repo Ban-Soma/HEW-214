@@ -35,9 +35,9 @@ bool WaveUI::Initialize(
 
     // 1920x1080‚ðŠî€‚É‚µ‚½‰¼‚ÌˆÊ’u
     // ¦’†‰›‘µ‚¦‚Å‚Í‚È‚­¶’[À•W
-    m_waveText->SetPosition(SCREEN_WIDTH / 2 - 60, 20.0f);
-    m_timeText->SetPosition(SCREEN_WIDTH / 2 - 60, 55.0f);
-    m_killText->SetPosition(SCREEN_WIDTH / 2 - 60, 120.0f);
+    m_waveText->SetPosition(SCREEN_WIDTH / 2-100 , 20.0f);
+    m_timeText->SetPosition(SCREEN_WIDTH / 2 -100, 55.0f);
+    m_killText->SetPosition(SCREEN_WIDTH / 2 -100, 120.0f);
 
     // Wave”Ô†
     m_waveText->SetScale(0.5f);
@@ -129,7 +129,7 @@ void WaveUI::Update(const WaveManager& waveManager)
 
 void WaveUI::Draw()
 {
-    PROFILE_SCOPE("WaveUI::Draw");
+    
     if (m_waveText)
         m_waveText->Draw();
 

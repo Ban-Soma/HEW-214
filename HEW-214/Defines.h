@@ -52,7 +52,7 @@ static constexpr float DAMAGE_INVINCIBLE_TIME = 2.0f;//”í’eŒã‚Ì–³“GŠÔ
 static constexpr float ARROW_SCALE_Z = 1.0f;
 
 //“G
-#define MAX_ENEMY (50) //Å‘å“G”
+#define MAX_ENEMY (20) //Å‘å“G”
 static constexpr float MAX_DISTANCE = 20.0f;
 static constexpr float MIN_DISTANCE = 0.5f;
 static constexpr float ENEMY_COLLISON = 0.5f;

@@ -2,7 +2,7 @@
 #include <DirectXTex/DirectXTex.h>
 #include <algorithm>
 #include <cmath>
-
+#include "Profiler.h"
 using namespace DirectX;
 
 namespace
@@ -550,6 +550,7 @@ void FloorRenderer::SetSpotShadowMap(const SpotShadowMap* shadow, float strength
 void FloorRenderer::Draw(const XMFLOAT4X4& view, const XMFLOAT4X4& projection,
     const XMFLOAT3& cameraWorldPos)
 {
+    
     if (!m_vs || !m_ps || !m_vb || !m_sampler || !GetContext()) return;
     ID3D11DeviceContext* ctx = GetContext();
 

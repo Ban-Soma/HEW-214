@@ -15,7 +15,7 @@
 #include "SoundManager.h"
 #include "Defines.h"
 #include "EffekseerManager.h"
-
+#include "Profiler.h"
 CombatSystem::CombatSystem()
     :m_pPlayer(nullptr)
     ,m_pEnemyManager(nullptr)
@@ -46,6 +46,7 @@ void CombatSystem::SetEffekseerManager(
 }
 void CombatSystem::Update()
 {
+    
     const float dt = GameTime::UnScaleDeltaTime();
     m_ShockwaveManager.Update();
     m_ElectricEffectManager.Update(GameTime::UnScaleDeltaTime());
@@ -315,7 +316,7 @@ void CombatSystem::OnEnemyKilled(Enemy* enemy)
         DirectX::XMFLOAT3 effectPos = enemyPos;
         effectPos.y += 0.5f;
 
-        m_pEffekseer->PlayEnemyDeathEffect(effectPos,3.0f,3.0f);
+        m_pEffekseer->PlayEnemyDeathEffect(effectPos,1.0f,1.0f);
     }
 }
 void CombatSystem::UpdateNormalCombat()
@@ -460,6 +461,7 @@ void CombatSystem::SpawnWallReflectionEffect(
 
 void CombatSystem::Draw(Camera* camera,BloomEffect* bloom)
 {
+    
 	m_ShockwaveManager.Draw(camera,bloom);
 	m_ElectricEffectManager.Draw(camera->GetPos(), camera->GetViewMatrix(), camera->GetProjectionMatrix());
 }

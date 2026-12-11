@@ -286,7 +286,7 @@ void EnemyManager::SpawnInitialEnemies()
 //“G‚Ì”A”z’u‚ÌŠÇ—
 void EnemyManager::UpdateEnemyPopulation()
 {
-    PROFILE_SCOPE("EnemyPopulation");
+    
 
     if (m_pPlayer == nullptr)
         return;

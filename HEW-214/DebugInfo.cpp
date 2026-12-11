@@ -76,21 +76,6 @@ void DebugInfo::Update()
     ss << "[ DEBUG INFO ]\n";
 
     ss << "FPS         : " << values.fps << "\n";
-    ss << "UpdateMs:" << values.UpdateMs << "\n";
-    ss << "DrawMs:" << values.DrawMs << "\n";
-    ss << "FrameMs:" << values.FrameMs << "\n";
-    ss << "MaxFrameMs:" << values.maxFrameMs << "\n";
-    ss << "MaxUpdateMs:" << values.maxUpdateMs << "\n";
-    ss << "MaxDrawMs:" << values.maxDrawMs << "\n";
-    ss << "Position    : "
-        << values.playerX << ", "
-        << values.playerY << ", "
-        << values.playerZ << "\n";
-
-    ss << "Energy      : " << values.energy << "\n";
-    ss << "Life        : " << values.life << "\n";
-    ss << "Combo       : " << values.combo << "\n";
-
     ss << "\n=== PERFORMANCE ===\n";
     ss << std::fixed << std::setprecision(2);
 

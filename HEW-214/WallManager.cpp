@@ -6,7 +6,7 @@
 #include <limits>
 #include "Defines.h"
 #include "DirectX.h"
-
+#include "Profiler.h"
 WallManager::WallManager()
     :m_pContactShadow(nullptr)
     ,m_pShadowTexture(nullptr)
@@ -394,6 +394,7 @@ void WallManager::UpdateOcclusion(
     const DirectX::XMFLOAT3& cameraPos,
     const DirectX::XMFLOAT3& playerPos)
 {
+    
     if (m_occluded.size() != m_walls.size())
     {
         m_occluded.resize(m_walls.size(), 0);
@@ -497,6 +498,7 @@ bool WallManager::CreateOcclusionStates()
 }
 void WallManager::DrawOpaque() const
 {
+    
     const bool ready =
         m_occlusionBlend != nullptr &&
         m_occlusionDepth != nullptr;
@@ -517,6 +519,7 @@ void WallManager::DrawOpaque() const
 }
 void WallManager::DrawOccluded() const
 {
+    
     if (!m_occlusionBlend || !m_occlusionDepth)
         return;
 

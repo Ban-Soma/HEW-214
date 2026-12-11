@@ -15,7 +15,7 @@ void ComboUI::Init(FontSystem& fontsystem)
     m_rankPopTimer = 0.0f;
     m_timeRatio = 0.0f;
     m_comboText->SetText("0");
-    m_comboText->SetScale(5.0f);
+    m_comboText->SetScale(2.5f);
 
     m_rankText->SetText("Normal");
     m_rankText->SetScale(1.2f);

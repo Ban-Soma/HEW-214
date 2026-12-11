@@ -118,7 +118,7 @@ void Shader::SetTexture(UINT slot, Texture* tex)
 HRESULT Shader::Make(void* pData, UINT size)
 {
 	ID3D11Device* device = GetDevice();
-
+	printf("Shader device: %p\n",static_cast<void*>(device));
 	ID3D11ShaderReflection* reflection = nullptr;
 
 	HRESULT hr = D3DReflect(pData,size,IID_PPV_ARGS(&reflection));
@@ -189,8 +189,46 @@ HRESULT Shader::Make(void* pData, UINT size)
 		desc.Usage = D3D11_USAGE_DEFAULT;
 		desc.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
 
-		hr = device->CreateBuffer(&desc,nullptr,&m_pBuffers[bindDesc.BindPoint]);
+		// デバイスとバッファサイズを確認
+		if (device == nullptr)
+		{
+			OutputDebugStringA("Shader::Make: device is null\n");
+			hr = E_POINTER;
+			break;
+		}
 
+		if (desc.ByteWidth == 0 ||
+			desc.ByteWidth % 16 != 0)
+		{
+			OutputDebugStringA(
+				"Shader::Make: invalid constant buffer size\n"
+			);
+			hr = E_INVALIDARG;
+			break;
+		}
+
+		hr = device->CreateBuffer(
+			&desc,
+			nullptr,
+			&m_pBuffers[bindDesc.BindPoint]
+		);
+
+		if (FAILED(hr))
+		{
+			char message[256];
+
+			sprintf_s(
+				message,
+				"CreateBuffer failed: HRESULT=0x%08X, "
+				"ByteWidth=%u, BindPoint=%u\n",
+				static_cast<unsigned int>(hr),
+				desc.ByteWidth,
+				bindDesc.BindPoint
+			);
+
+			OutputDebugStringA(message);
+			break;
+		}
 		if (FAILED(hr))
 			break;
 	}
