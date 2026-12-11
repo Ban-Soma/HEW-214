@@ -15,6 +15,7 @@ static XINPUT_STATE state{};
 
 SceneResult::SceneResult()
     :m_pLogo(nullptr)//リザルト画面に表示する画像
+    ,m_IsKeyPut(false)
 {
    g_sound.StopBgm();
 
@@ -37,19 +38,27 @@ SceneResult::~SceneResult()
 void SceneResult::Update()
 {
     // 入力状態を初期化
-    if (XInputGetState(0, &state) == ERROR_SUCCESS)
+    if (XInputGetState(0, &state) == ERROR_SUCCESS && m_IsKeyPut==false)
     {
         // キー入力でシーンを切り替え 
         if (state.Gamepad.wButtons & XINPUT_GAMEPAD_A) {
             g_sound.PlaySe(SeCue::Button);
             SetNext(0); // 0はタイトルシーンを想定 
+            m_IsKeyPut = true;
+        }
+        else if (m_IsKeyPut == true) {
+            return;
         }
     }
 
     // キー入力でシーンを切り替え 
-    if (IsKeyTrigger(VK_RETURN)) {
+    if (IsKeyTrigger(VK_RETURN) && m_IsKeyPut == false) {
         g_sound.PlaySe(SeCue::Button);
         SetNext(0); // １はゲームシーンを想定 
+        m_IsKeyPut = true;
+    }
+    else if (m_IsKeyPut == true) {
+        return;
     }
 
 }
