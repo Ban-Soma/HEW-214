@@ -322,6 +322,7 @@ void PlayerTrajectory::SetEffekseerManager(
 {
 	m_pEffekseer = manager;
 }
+
 // ==================================================
 // 放電エフェクトをすべて停止
 // ==================================================
@@ -347,6 +348,18 @@ void PlayerTrajectory::EffectUpdate(float dt)
 		it != m_trailSparks.end();)
 	{
 		it->remainingLife -= dt;
+
+		if (it->remainingLife <= 0.0f)
+		{
+			if (m_pEffekseer != nullptr &&
+				it->handle >= 0)
+			{
+				m_pEffekseer->Stop(it->handle);
+			}
+			it = m_trailSparks.erase(it);
+		}
+		else
+			++it;
 	}
 }
 
