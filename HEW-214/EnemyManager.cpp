@@ -58,7 +58,7 @@ void EnemyManager::InitEnemyManager(Player* player)
                 continue;
             }
         }
-        else if(i % 10==0) {
+        else if(i % 8==0) {
             m_pEnemy[i] = new BigEnemy(this);
             m_pEnemy[i]->SetScale(0.20f, 0.20f, 0.20f);
             if (!m_pEnemy[i]->LoadEnemyFbx("Assets/Model/teki kyodai idou.fbx"))
