@@ -14,8 +14,13 @@ WallManager::WallManager()
 }
 
 WallManager::~WallManager() {
+    // 先に壁を破棄し、各壁が所有するTextureを解放する。
+    Clear();
     SAFE_DELETE(m_pContactShadow);
     SAFE_DELETE(m_pShadowTexture);
+    // 遮蔽描画用に生成したD3D11ステートも所有者が解放する。
+    SAFE_RELEASE(m_occlusionBlend);
+    SAFE_RELEASE(m_occlusionDepth);
 }
 
 void WallManager::Init(const char* shadowTexturePath)

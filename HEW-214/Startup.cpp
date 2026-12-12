@@ -12,13 +12,36 @@
 
 //--- プロトタイプ宣言
 LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam);
+#ifdef _DEBUG
+static long g_FirstAllocationNumber = -1;
 
+static int __cdecl DebugAllocHook(
+	int allocType,
+	void* userData,
+	size_t size,
+	int blockType,
+	long requestNumber,
+	const unsigned char* filename,
+	int lineNumber)
+{
+	if (allocType == _HOOK_ALLOC &&
+		g_FirstAllocationNumber == -1)
+	{
+		g_FirstAllocationNumber = requestNumber;
+		__debugbreak();
+	}
+
+	return TRUE;
+}
+#endif
 
 // エントリポイント
 int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nCmdShow)
 {
-	_CrtSetDbgFlag(_CRTDBG_ALLOC_MEM_DF | _CRTDBG_LEAK_CHECK_DF);
-
+	//_CrtSetDbgFlag(_CRTDBG_ALLOC_MEM_DF | _CRTDBG_LEAK_CHECK_DF);
+#ifdef _DEBUG
+	_CrtSetDbgFlag(_CRTDBG_ALLOC_MEM_DF |_CRTDBG_LEAK_CHECK_DF);
+#endif
 	//--- 変数宣言
 	WNDCLASSEX wcex;
 	HWND hWnd;

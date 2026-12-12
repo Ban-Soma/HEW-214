@@ -6,6 +6,8 @@
 #include <cmath>　//計算標準ライブラリ
 #include <cstdlib>//乱数など
 #include <chrono>
+#include <cstdio>
+#include <Windows.h>
 #include "GameTime.h"
 #include "Profiler.h"
 #include "CollisionManager.h"
@@ -33,6 +35,57 @@ EnemyManager::~EnemyManager()
 //初期化
 void EnemyManager::InitEnemyManager(Player* player)
 {
+    using StartupClock = std::chrono::steady_clock;
+    const auto totalStart = StartupClock::now();
+
+    struct EnemyModelAsset
+    {
+        std::shared_ptr<Model> model;
+        Model::AnimeNo idle = Model::ANIME_NONE;
+        Model::AnimeNo move = Model::ANIME_NONE;
+    };
+    EnemyModelAsset chargeSource;
+    EnemyModelAsset bulletSource;
+    EnemyModelAsset bigSource;
+    int assetLoads = 0;
+    int createdInstances = 0;
+    int failedLoads = 0;
+    double assetLoadMs = 0.0;
+    double instanceCopyMs = 0.0;
+
+    // Lazily import each enemy FBX and animation once per type.
+    auto createInstance = [&](Enemy* enemy,
+        EnemyModelAsset& asset,
+        const char* path) -> bool
+        {
+            if (!asset.model)
+            {
+                const auto begin = StartupClock::now();
+                asset.model = std::make_shared<Model>();
+                if (!asset.model->Load(path))
+                {
+                    ++failedLoads;
+                    asset.model.reset();
+                    return false;
+                }
+                // Both idle and move use the same FBX in the baseline source.
+                asset.idle = asset.model->AddAnimation("Assets/Animation/teki_gun_idle.fbx");
+                asset.move = asset.idle;
+                assetLoadMs += std::chrono::duration<double, std::milli>(
+                    StartupClock::now() - begin).count();
+                ++assetLoads;
+            }
+
+            const auto begin = StartupClock::now();
+            const bool ok = enemy->LoadSharedEnemyModel(
+                asset.model, asset.idle, asset.move);
+            instanceCopyMs += std::chrono::duration<double, std::milli>(
+                StartupClock::now() - begin).count();
+            if (ok) ++createdInstances;
+            else ++failedLoads;
+            return ok;
+        };
+
     m_pPlayer = player;
     //初期状態を設定
     for (int i = 0;i < MAX_ENEMY;i++)
@@ -42,7 +95,7 @@ void EnemyManager::InitEnemyManager(Player* player)
         {
             m_pEnemy[i] = new ChargeEnemy(this);
             m_pEnemy[i]->SetScale(0.10f, 0.10f, 0.10f);
-            if (!m_pEnemy[i]->LoadEnemyFbx("Assets/Model/teki_tossin.fbx")) {
+            if (!createInstance(m_pEnemy[i], chargeSource, "Assets/Model/teki_tossin.fbx")) {
                 SAFE_DELETE(m_pEnemy[i]);
                 continue;
             }
@@ -52,7 +105,7 @@ void EnemyManager::InitEnemyManager(Player* player)
         {
             m_pEnemy[i] = new BulletEnemy(this);
             m_pEnemy[i]->SetScale(0.10f, 0.10f, 0.10f);
-            if (!m_pEnemy[i]->LoadEnemyFbx("Assets/Model/teki_gun.fbx"))
+            if (!createInstance(m_pEnemy[i], bulletSource, "Assets/Model/teki_gun.fbx"))
             {
                 SAFE_DELETE(m_pEnemy[i]);
                 continue;
@@ -61,7 +114,7 @@ void EnemyManager::InitEnemyManager(Player* player)
         else if(i % 10==0) {
             m_pEnemy[i] = new BigEnemy(this);
             m_pEnemy[i]->SetScale(0.20f, 0.20f, 0.20f);
-            if (!m_pEnemy[i]->LoadEnemyFbx("Assets/Model/teki kyodai idou.fbx"))
+            if (!createInstance(m_pEnemy[i], bigSource, "Assets/Model/teki kyodai idou.fbx"))
             {
                 SAFE_DELETE(m_pEnemy[i]);
                 continue;
@@ -83,7 +136,25 @@ void EnemyManager::InitEnemyManager(Player* player)
     
     m_spawnHistory.clear();
     m_spawnTimer = SPAWN_INTERVAL;
+    const auto spawnStart = StartupClock::now();
 	SpawnInitialEnemies();  
+    const auto totalEnd = StartupClock::now();
+
+    const double spawnMs =
+        std::chrono::duration<double, std::milli>(totalEnd - spawnStart).count();
+    const double totalMs =
+        std::chrono::duration<double, std::milli>(totalEnd - totalStart).count();
+
+    char report[768] = {};
+    sprintf_s(report, sizeof(report),
+        "\n[Startup][EnemyManager] Init total: %.2f ms\n"
+        "  Unique FBX + animations loaded: %d (%.2f ms)\n"
+        "  Enemy model instances created: %d (%.2f ms)\n"
+        "  SpawnInitialEnemies: %.2f ms\n"
+        "  Model load/instance failures: %d\n",
+        totalMs, assetLoads, assetLoadMs,
+        createdInstances, instanceCopyMs, spawnMs, failedLoads);
+    OutputDebugStringA(report);
 }
 //更新
 void EnemyManager::UpdateEnemyManager()

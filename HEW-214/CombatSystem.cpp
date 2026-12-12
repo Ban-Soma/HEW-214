@@ -29,9 +29,6 @@ CombatSystem::~CombatSystem()
 {
 	m_ShockwaveManager.Uninit();
 	m_ElectricEffectManager.Uninit();
-    SAFE_DELETE(m_pWaveManager);
-    SAFE_DELETE(m_pPlayer);
-    SAFE_DELETE(m_pEnemyManager);
     
 }
 void CombatSystem::Register(Player* player, EnemyManager* enemyManager)

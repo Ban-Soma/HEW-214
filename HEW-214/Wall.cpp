@@ -7,7 +7,7 @@ Wall::Wall(const DirectX::XMFLOAT3& pos,const DirectX::XMFLOAT3& size)
     , m_pTexture(nullptr)
 
 {
-    m_pTexture = new Texture();
+    m_pTexture = std::make_shared<Texture>();
     HRESULT hr = m_pTexture->Create("Assets/Texture/kari_WallTexture.png");
     if (FAILED(hr))
     {

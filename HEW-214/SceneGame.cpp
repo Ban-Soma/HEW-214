@@ -163,6 +163,7 @@ SceneGame::SceneGame()
 
 SceneGame::~SceneGame()
 {
+	SAFE_DELETE(m_combatSystem);
 	SAFE_DELETE(m_pWaveManager);
 	SAFE_DELETE(m_pEnemyManager);
 	SAFE_DELETE(m_pPlayer);

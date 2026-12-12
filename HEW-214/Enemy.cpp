@@ -363,6 +363,25 @@ bool Enemy::LoadEnemyFbx(const char* file)
 	return true;
 	
 }
+bool Enemy::LoadSharedEnemyModel(
+	const std::shared_ptr<Model>& source,
+	Model::AnimeNo idleAnime,
+	Model::AnimeNo moveAnime)
+{
+	if (!source) return false;
+	if (!m_pModel) m_pModel = new Model();
+	if (!m_pModel->CreateSharedInstance(source)) return false;
+
+	m_idleAnime = idleAnime;
+	m_moveAnime = moveAnime;
+	m_currentAnime = Model::ANIME_NONE;
+	if (m_moveAnime != Model::ANIME_NONE)
+	{
+		m_pModel->Play(m_moveAnime, true);
+		m_currentAnime = m_moveAnime;
+	}
+	return true;
+}
 void Enemy::SetActive(bool active)
 {
 	m_Active = active;
