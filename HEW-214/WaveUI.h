@@ -24,4 +24,6 @@ private:
     std::unique_ptr<TextObject> m_waveText;
     std::unique_ptr<TextObject> m_timeText;
     std::unique_ptr<TextObject> m_killText;
+
+
 };

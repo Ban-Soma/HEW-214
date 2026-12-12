@@ -25,6 +25,7 @@ public:
 
 	 float GetRemainingTime() const;
 	 float GetTimeLimit() const;
+	 float GetTime() const;//Œ»İ‚ÌŠÔ‚ğæ“¾
 
 	 WAVE_STATE GetWaveState()const;
 

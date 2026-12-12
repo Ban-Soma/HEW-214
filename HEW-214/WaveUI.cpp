@@ -6,6 +6,18 @@
 #include <cmath>
 #include <cstdio>
 #include "Profiler.h"
+
+//namespace ... 名前のない空間で、その中に書いた関数、変数をそのcppだけで使えるにする
+namespace {
+    constexpr float kTimeBaseX = SCREEN_WIDTH / 2.0f - 100.0f;
+    constexpr float kTimeBaseY = 55.0f;
+    constexpr float kTimeBaseScale = 1.2f;
+
+    // フォントサイズ48で表示した「00:00」の、scale=1.0時の幅と高さ
+    // 実際のフォントに合わせた値を設定してください
+    constexpr float kTimeWidthAtScale1 = 120.0f;
+    constexpr float kTimeHeightAtScale1 = 48.0f;
+}
 bool WaveUI::Initialize(
     ID3D11Device* device,
     ID3D11DeviceContext* context,
@@ -61,6 +73,8 @@ bool WaveUI::Initialize(
     m_timeText->SetText("01:00");
     m_killText->SetText("0 / 50 KILLS");
 
+   
+
     return true;
 }
 
@@ -114,6 +128,27 @@ void WaveUI::Update(const WaveManager& waveManager)
         );
     }
 
+    float scale = kTimeBaseScale;
+
+    if (remaining > 0.0f && remaining <= 5.0f)
+    {
+        const float currentTime = waveManager.GetTime();
+
+        // 0.5秒周期。初期サイズの1.0倍から1.15倍まで拡縮
+        const float pulse = 0.5f - 0.5f * std::cos(
+            currentTime * 2.0f * 3.14159f * 2.0f
+        );
+        scale = kTimeBaseScale * (1.0f + 0.15f * pulse);
+    }
+
+    // scale=1.2のときの位置を基準に、中心が動かないよう補正
+    const float offsetX =
+        kTimeWidthAtScale1 * (scale - kTimeBaseScale) * 0.5f;
+    const float offsetY =
+        kTimeHeightAtScale1 * (scale - kTimeBaseScale) * 0.5f;
+
+    m_timeText->SetPosition(kTimeBaseX - offsetX, kTimeBaseY - offsetY);
+    m_timeText->SetScale(scale);
     // ==================================
     // 3. 撃破進捗
     // ==================================

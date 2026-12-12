@@ -26,13 +26,22 @@ void WaveManager::UpdateWaveManager()
 
 		return;
 	}
+	//‚±‚±‚ÅƒQ[ƒ€“à‚Ìƒ^ƒCƒ}[‚ğ‚µ‚Ä‚¢‚é
 	const float dt = GameTime::DeltaTime();
 	m_RemainingTime = (std::max)(0.0f, m_RemainingTime - dt);
 	if (m_RemainingTime <= 0.0f) {
 		m_RemainingTime = 0.0f;
 		m_WaveState = GAME_OVER;
 	}
+
+	float scale = 1.0f;
+	//‚T•b‚ğØ‚Á‚½‚ç”š‚ğŠgk
+	if (m_RemainingTime > 0.0f && m_RemainingTime <= 5.0f) {
+		
+	}
 }
+
+//‚Â‚¬‚ÌWaveˆ—
 void WaveManager::NextWave()
 {
 	switch (m_WaveState)
@@ -59,6 +68,7 @@ void WaveManager::NextWave()
 	m_RemainingTime = WAVE_TIME_LIMIT;
 }
 
+//€‚ñ‚¾“G‚ÌƒJƒEƒ“ƒg
 void WaveManager::AddDeadEnemyCount()
 {
 	m_DeadEnemyCount++;
@@ -103,6 +113,11 @@ float WaveManager::GetRemainingTime() const
 float WaveManager::GetTimeLimit() const
 {
 	return WAVE_TIME_LIMIT;
+}
+
+float WaveManager::GetTime() const
+{
+	return m_RemainingTime;
 }
 
 WAVE_STATE WaveManager::GetWaveState() const
