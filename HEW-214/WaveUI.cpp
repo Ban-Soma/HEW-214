@@ -129,7 +129,7 @@ void WaveUI::Update(const WaveManager& waveManager)
     }
 
     float scale = kTimeBaseScale;
-
+    //‚T•b‚ðØ‚Á‚½‚çŠgk
     if (remaining > 0.0f && remaining <= 5.0f)
     {
         const float currentTime = waveManager.GetTime();
