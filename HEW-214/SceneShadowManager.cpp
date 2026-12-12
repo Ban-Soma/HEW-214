@@ -1,6 +1,7 @@
 #include "SceneShadowManager.h"
 #include <DirectXMath.h>
 #include <cmath>
+#include "Profiler.h"
 
 bool SceneShadowManager::Init(unsigned shadowResolution)
 {
@@ -51,6 +52,7 @@ bool SceneShadowManager::SyncFromLights(const SceneLightManager& lights)
 
 void SceneShadowManager::Render(const DrawCasters& drawCasters)
 {
+    
     if (!drawCasters) return;
     for (size_t i = 0; i < MaxLights; ++i)
     {

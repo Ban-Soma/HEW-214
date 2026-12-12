@@ -6,7 +6,7 @@
 #include <limits>
 #include "Defines.h"
 #include "DirectX.h"
-
+#include "Profiler.h"
 WallManager::WallManager()
     :m_pContactShadow(nullptr)
     ,m_pShadowTexture(nullptr)
@@ -14,8 +14,13 @@ WallManager::WallManager()
 }
 
 WallManager::~WallManager() {
+    // 先に壁を破棄し、各壁が所有するTextureを解放する。
+    Clear();
     SAFE_DELETE(m_pContactShadow);
     SAFE_DELETE(m_pShadowTexture);
+    // 遮蔽描画用に生成したD3D11ステートも所有者が解放する。
+    SAFE_RELEASE(m_occlusionBlend);
+    SAFE_RELEASE(m_occlusionDepth);
 }
 
 void WallManager::Init(const char* shadowTexturePath)
@@ -394,6 +399,7 @@ void WallManager::UpdateOcclusion(
     const DirectX::XMFLOAT3& cameraPos,
     const DirectX::XMFLOAT3& playerPos)
 {
+    
     if (m_occluded.size() != m_walls.size())
     {
         m_occluded.resize(m_walls.size(), 0);
@@ -497,6 +503,7 @@ bool WallManager::CreateOcclusionStates()
 }
 void WallManager::DrawOpaque() const
 {
+    
     const bool ready =
         m_occlusionBlend != nullptr &&
         m_occlusionDepth != nullptr;
@@ -517,6 +524,7 @@ void WallManager::DrawOpaque() const
 }
 void WallManager::DrawOccluded() const
 {
+    
     if (!m_occlusionBlend || !m_occlusionDepth)
         return;
 

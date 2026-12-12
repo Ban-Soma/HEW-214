@@ -11,6 +11,7 @@ class EnemyManager;
 class Enemy;
 class ElectricLightManager;
 class Camera;
+class EffekseerManager;
 
 class CombatSystem {
 public:
@@ -28,7 +29,8 @@ public:
 		m_pCamera = camera;
 	}
 	void SetWaveManager(WaveManager* manager);
-	
+	//エフェクトの登録
+	void SetEffekseerManager(EffekseerManager* manager);
 private:
 
 private:
@@ -47,7 +49,7 @@ private:
     // 敵撃破時の共通処理
     void OnEnemyKilled(Enemy* enemy);
 	void SpawnWallReflectionEffect(const DirectX::XMFLOAT3& hitPosition,const DirectX::XMFLOAT3& hitNormal);
-
+	
 private:
 	Player* m_pPlayer;
 	EnemyManager* m_pEnemyManager;
@@ -56,6 +58,8 @@ private:
 	ElectricLightManager* m_pElectricLights = nullptr;
 	Camera* m_pCamera = nullptr;
 	WaveManager* m_pWaveManager;
+	//エフェクト
+	EffekseerManager* m_pEffekseer = nullptr;
 	// 現在のダッシュで命中した敵
 	std::unordered_set<Enemy*> m_dashHitEnemies;
 	// 最後に処理したダッシュの識別番号

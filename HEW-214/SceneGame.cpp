@@ -100,9 +100,10 @@ SceneGame::SceneGame()
 	m_pCamera = new CameraDebug();
 
 	m_pPlayer = new Player();;
-	m_pPlayer->LoadFbx("Assets/Model/hero.fbx");
 	m_pPlayer->SetPos(0.0f, 0.2f, 0.0f);
 	m_pPlayer->SetScale(0.1f, 0.1f, 0.1f);
+	m_pPlayer->LoadFbx("Assets/Model/hero.fbx");
+	m_pPlayer->GetPlayerAfterimage()->Initialize();
 	m_pPlayer->SetCamera(m_pCamera);
 	m_pPlayer->SetWallManager(&m_wallManager);
 
@@ -123,18 +124,25 @@ SceneGame::SceneGame()
 	if (!m_effekseer.Init())
 	{
 		OutputDebugStringA("Effekseer initialization failed/n");
-		DebugBreak();
 	}
-	
-
 	if (!m_effekseer.LoadEffect(u"Assets/Effekseer/SonicBoom.efk"))
 	{
-		OutputDebugStringA(
-			"Effekseer Load Failed\n"
-		);
-		DebugBreak();
+		OutputDebugStringA("Effekseer Load Failed\n");
+	}
+	if (!m_effekseer.LoadTrailEffect(u"Assets/Effekseer/trajectory.efk"))
+	{
+		OutputDebugStringA("Trail effect load failed\n");
+	}
+	if (!m_effekseer.LoadDashEndEffect(u"Assets/Effekseer/DashEnd.efk"))
+	{
+		OutputDebugStringA("DashEnd effect load failed\n");
+	}
+	if (!m_effekseer.LoadEnemyDeathEffect(u"Assets/Effekseer/Impact.efk"))
+	{
+		OutputDebugStringA("EnemyDeath effect load failed\n");
 	}
 	m_pPlayer->SetEffekseerManager(&m_effekseer);
+	m_combatSystem->SetEffekseerManager(&m_effekseer);
 	ID3D11Device* device = GetDevice();
 	ID3D11DeviceContext* context = GetContext();
 
@@ -144,13 +152,18 @@ SceneGame::SceneGame()
 	m_debugInfo.RegisterEnergy(m_pPlayer->GetEnergy());
 	
 	m_waveUI.Initialize(device, context, ASSETFONT);
-	m_autoDashGauge.Initialize(device);
+	if (!m_autoDashGauge.Initialize(device))
+	{
+		OutputDebugStringA("AutoDashGauge initialization failed!\n");
+		DebugBreak();
+	}
 	m_uiManager.Initialize(GetDevice(), *m_pPlayer,m_fontsystem);
 	g_sound.PlayBgm(BgmCue::Game);
 }
 
 SceneGame::~SceneGame()
 {
+	SAFE_DELETE(m_combatSystem);
 	SAFE_DELETE(m_pWaveManager);
 	SAFE_DELETE(m_pEnemyManager);
 	SAFE_DELETE(m_pPlayer);
@@ -202,6 +215,7 @@ void SceneGame::Update()
 	m_pCamera->Update();
 	// カメラ遮蔽判定
 	m_wallManager.UpdateOcclusion(m_pCamera->GetPos(),m_pPlayer->GetPos());
+
 	if (GetAsyncKeyState(VK_F3) & 1)//F3で表示切替
 	{
 		
@@ -284,11 +298,12 @@ void SceneGame::Draw()
 		GameTime::GetReflectionDesaturation()
 	);
 
+	m_autoDashGauge.Draw(GetContext(), *m_pPlayer, *m_pCamera);
 	m_bloom.EndScene(GetDefaultRTV()->GetView());
 
 	
 	m_waveUI.Draw();
-	m_autoDashGauge.Draw(GetContext(), *m_pPlayer, *m_pCamera);
+	
 	//デバッグ用数値の描画
 	m_debugInfo.Draw();
 

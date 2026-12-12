@@ -1,6 +1,6 @@
 
 #include "BulletPool.h"
-
+#include "Profiler.h"
 void BulletPool::Fire(
     DirectX::XMFLOAT3 pos,
     DirectX::XMFLOAT3 direction)
@@ -28,6 +28,7 @@ void BulletPool::Update()
 
 void BulletPool::Draw()
 {
+ 
     for (auto& bullet : m_Bullets)
     {
         if (!bullet.IsActive())

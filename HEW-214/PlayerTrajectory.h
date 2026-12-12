@@ -1,11 +1,22 @@
 #pragma once
 #include <DirectXMath.h>
 #include <vector>
-
+#include "TrajectoryRenderer.h"
+#include <random>
+#include "EffekseerManager.h"
 class Player;
+class Camera;
+
 
 class PlayerTrajectory
 {
+private:
+	struct TrailSpark
+	{
+		Effekseer::Handle handle = -1;
+		float remainingLife = 0.0f;
+	};
+
 private:
 	DirectX::XMFLOAT3 m_pos;//À•W
 	DirectX::XMFLOAT3  m_scale;//Šg‘å—¦
@@ -27,7 +38,23 @@ private:
 
 	// ‹OÕ‚ğ’Ç‰Á‚·‚éŠÔŠu
 	float m_addDistance;
+	// ‹OÕ‚ªc‚éŠÔ
+	float m_lifeTime;
 
+	//‹OÕ•`‰æ—p
+	TrajectoryRenderer m_renderer;
+	float m_visualTime = 0.0f;
+	EffekseerManager* m_pEffekseer = nullptr;
+	
+	std::vector<TrailSpark> m_trailSparks;
+	float m_sparkTimer = 0.0f;
+
+	// •ú“d”­¶ŠÔŠu
+	float m_sparkInterval = 0.12f;
+
+	// •ú“dˆÊ’u‚Ì—”¶¬
+	std::mt19937 m_sparkRandom{ 12345u };
+private:
 	// ‚QŸŒ³‚ÌŠOÏ
 	static float Cross2D(float ax, float az, float bx, float bz);
 
@@ -39,10 +66,10 @@ private:
 		const DirectX::XMFLOAT3& endB, 
 		DirectX::XMFLOAT3& intersection);
 
-	// ‹OÕ‚ªc‚éŠÔ
-	float m_lifeTime;
-
-
+	// •ú“d‚ğ‚·‚×‚Ä’â~
+	void StopAllTrailSparks();
+	void EffectUpdate(float dt);
+	
 public:
 	PlayerTrajectory();
 	~PlayerTrajectory();
@@ -50,7 +77,8 @@ public:
 	//XVˆ—
 	void Update();
 	//•`‰æˆ—
-	void Draw();
+	//void Draw();
+	void Draw(Camera* camera);
 	//À•W‚Ìİ’è
 	void SetPos(float x, float y, float z);
 	//Šg‘å—¦‚Ìİ’è
@@ -69,4 +97,6 @@ public:
 	// ”š”­—p‚Ì‹OÕÀ•W‚ğƒNƒŠƒA
 	void ClearExplosionPoints();
 
+
+	void SetEffekseerManager(EffekseerManager* manager);
 };

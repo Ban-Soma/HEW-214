@@ -8,6 +8,7 @@
 #include "Energy.h"
 #include "WallManager.h"
 #include <cstdint>
+#include "PlayerAfterimage.h"
 
 class Enemy;
 class EffekseerManager;
@@ -113,7 +114,7 @@ private:
 	PlayerTrajectory* m_trajectory; // 軌跡管理
 	Energy* m_pEnergy;              // エネルギー管理
 	Combo* m_pCombo;                // コンボ管理
-
+	PlayerAfterimage m_afterimage;	//残像エフェクト
 
 	// ========================================
 	// 外部クラスへの参照
@@ -262,7 +263,7 @@ public:
 	void SetWallManager(WallManager* wallManager);
 	WallManager* GetWallManager() const;
 
-
+	PlayerAfterimage* GetPlayerAfterimage();
 private:
 	// ========================================
 	// 毎フレームの初期化

@@ -1,5 +1,7 @@
 #include "DirectX.h"
 #include "Texture.h"
+#include <d3d11sdklayers.h>
+#include <wrl/client.h>
 
 //--- ÉOÉçÅ[ÉoÉãïœêî
 ID3D11Device*				g_pDevice;
@@ -217,12 +219,36 @@ void UninitDirectX()
 		SAFE_RELEASE(g_pDepthStencilState[i]);
 	for(int i = 0; i < 3; ++ i)
 		SAFE_RELEASE(g_pRasterizerState[i]);
-	if(g_pContext)
+	if (g_pContext)
+	{
 		g_pContext->ClearState();
+		g_pContext->Flush();
+	}
 	SAFE_RELEASE(g_pContext);
-	if(g_pSwapChain)
+	if (g_pSwapChain)
 		g_pSwapChain->SetFullscreenState(false, NULL);
 	SAFE_RELEASE(g_pSwapChain);
+
+#ifdef _DEBUG
+	// Report remaining D3D11 resources after the other subsystems are finalized.
+	if (g_pDevice)
+	{
+		Microsoft::WRL::ComPtr<ID3D11Debug> debug;
+		const HRESULT debugHr = g_pDevice->QueryInterface(
+			__uuidof(ID3D11Debug),
+			reinterpret_cast<void**>(debug.GetAddressOf()));
+		if (SUCCEEDED(debugHr))
+		{
+			OutputDebugStringA("[D3D11] Live objects before device release:\n");
+			debug->ReportLiveDeviceObjects(
+				D3D11_RLDO_DETAIL | D3D11_RLDO_IGNORE_INTERNAL);
+		}
+		else
+		{
+			OutputDebugStringA("[D3D11] Debug interface unavailable.\n");
+		}
+	}
+#endif
 	SAFE_RELEASE(g_pDevice);
 }
 
@@ -282,4 +308,25 @@ void SetSamplerState(SamplerState state)
 {
 	if (state < 0 || state >= SAMPLER_MAX) return;
 	g_pContext->PSSetSamplers(0, 1, &g_pSamplerState[state]);
+}
+void ReportD3D11Objects(const char* label)
+{
+#ifdef _DEBUG
+	if (!g_pDevice)
+		return;
+
+	Microsoft::WRL::ComPtr<ID3D11Debug> debug;
+
+	if (FAILED(g_pDevice->QueryInterface(
+		IID_PPV_ARGS(debug.GetAddressOf()))))
+		return;
+
+	OutputDebugStringA(label);
+	OutputDebugStringA("\n");
+
+	debug->ReportLiveDeviceObjects(
+		D3D11_RLDO_SUMMARY |
+		D3D11_RLDO_IGNORE_INTERNAL
+	);
+#endif
 }

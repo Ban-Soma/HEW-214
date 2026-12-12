@@ -155,6 +155,8 @@ Model::~Model()
 */
 void Model::Reset()
 {
+	if (!m_sharedAssetOwner)
+	{
 	auto meshIt = m_meshes.begin();
 	while (meshIt != m_meshes.end())
 	{
@@ -178,6 +180,20 @@ void Model::Reset()
 		++matIt;
 	}
 	// ここから追加
+	} // shared instances never delete source GPU assets
+	m_sharedAssetOwner.reset();
+	m_materials.clear();
+	m_nodes.clear();
+	m_animes.clear();
+	for (int k = 0; k < MAX_TRANSFORM; ++k)
+	{
+		m_nodeTransform[k].clear();
+		m_hasAnime[k].clear();
+	}
+	m_playNo = ANIME_NONE;
+	m_blendNo = ANIME_NONE;
+	m_parametric[0] = m_parametric[1] = ANIME_NONE;
+	m_blendTime = m_blendTotalTime = m_parametricBlend = 0.0f;
 	m_meshes.clear();
 	m_globalBones.clear();
 	m_useGlobalBones = false;
@@ -186,6 +202,42 @@ void Model::Reset()
 /*
 * @brief 頂点シェーダー設定
 */
+bool Model::CreateSharedInstance(const std::shared_ptr<Model>& source)
+{
+	if (!source || source.get() == this || source->m_sharedAssetOwner ||
+		source->m_meshes.empty())
+		return false;
+
+	Reset();
+	m_loadScale = source->m_loadScale;
+	m_loadFlip = source->m_loadFlip;
+
+	// Keep source alive before copying its GPU resource pointers.
+	m_sharedAssetOwner = source;
+	// CPU-side containers are copies, allowing independent animation and bones.
+	// GPU MeshBuffer and Texture pointers inside them remain source-owned.
+	m_meshes = source->m_meshes;
+	m_materials = source->m_materials;
+	m_nodes = source->m_nodes;
+	m_animes = source->m_animes;
+	m_globalBones = source->m_globalBones;
+	m_useGlobalBones = source->m_useGlobalBones;
+	for (int i = 0; i < MAX_TRANSFORM; ++i)
+	{
+		m_nodeTransform[i] = source->m_nodeTransform[i];
+		m_hasAnime[i] = source->m_hasAnime[i];
+	}
+
+	m_playNo = ANIME_NONE;
+	m_blendNo = ANIME_NONE;
+	m_parametric[0] = m_parametric[1] = ANIME_NONE;
+	m_blendTime = m_blendTotalTime = m_parametricBlend = 0.0f;
+	m_pVS = source->m_pVS;
+	m_pPS = source->m_pPS;
+
+	return true;
+}
+
 void Model::SetVertexShader(VertexShader* vs)
 {
 	m_pVS = vs;

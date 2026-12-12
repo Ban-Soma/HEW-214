@@ -53,5 +53,5 @@ void SetCullingMode(D3D11_CULL_MODE cull);
 void SetDepthTest(DepthTest detph);
 void SetBlendMode(BlendMode blend);
 void SetSamplerState(SamplerState state);
-
+void ReportD3D11Objects(const char* label);
 #endif

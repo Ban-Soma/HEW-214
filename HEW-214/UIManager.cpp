@@ -3,7 +3,7 @@
 
 #include "Player.h"
 #include "Energy.h"
-
+#include "Profiler.h"
 bool UIManager::Initialize(ID3D11Device* device,const Player& player,FontSystem& fontsystem)
 {
     if (!device || !player.GetEnergy())
@@ -32,6 +32,7 @@ bool UIManager::Initialize(ID3D11Device* device,const Player& player,FontSystem&
 
 void UIManager::Update(Player& player,float deltaTime)
 {
+    
     if (!m_initialized)
         return;
 

@@ -86,6 +86,7 @@ public:
 	void SetEnemyBulletPool(BulletPool* pool);
 	// ó‘Ô‚Ìæ“¾
 	State GetState();
+	bool LoadSharedEnemyModel(const std::shared_ptr<Model>& source,Model::AnimeNo idleAnime,Model::AnimeNo moveAnime);
 protected:
 	// ó‘Ô•Ê‚ÌXVˆ—
 	void UpdateIdle();
@@ -96,4 +97,6 @@ protected:
 	void UpdateDead();
 	void UpdateDeadEnd();
 	void ChangeAnimation(Model::AnimeNo anime, bool loop = true);
+	
+	
 };

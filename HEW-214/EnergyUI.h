@@ -22,6 +22,14 @@ private:
 
 	float m_recoverySpeed = 1.0f;//一秒間に動くゲージ割合
 	float m_consumeSpeed = 3.0f;
+	// 回復フラッシュの残り時間
+	float m_recoveryFlashTimer = 0.0f;
+
+	// フラッシュの最大時間
+	static constexpr float RECOVERY_FLASH_DURATION = 0.3f;
+
+	// フラッシュの強さ
+	float m_recoveryFlash = 0.0f;
 };
 
 	

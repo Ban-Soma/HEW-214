@@ -9,6 +9,8 @@ bool EnergyUI::Initialize(const Energy& energy)
 	m_targetRatio = energy.GetEnergyRatio();
 	m_displayRatio = m_targetRatio;
 	m_isOverheated = energy.IsOverheated();
+	m_recoveryFlashTimer = 0.0f;
+	m_recoveryFlash = 0.0f;
 	HRESULT hr = m_frameTexture.Create("Assets/UI/energy_frame.png");
 	if (FAILED(hr))
 	{
@@ -19,25 +21,76 @@ bool EnergyUI::Initialize(const Energy& energy)
 	}
 	return SUCCEEDED(hr);
 }
-void EnergyUI::Update(const Energy& energy, float deltaTime)
-{
-	m_targetRatio = (std::max)(0.0f,(std::min)(1.0f, energy.GetEnergyRatio()));
-	m_isOverheated = energy.IsOverheated();
 
+void EnergyUI::Update(
+	const Energy& energy,
+	float deltaTime)
+{
 	deltaTime = (std::max)(0.0f, deltaTime);
 
-	float speed = (m_targetRatio > m_displayRatio) ? m_recoverySpeed : m_consumeSpeed;
-	float step = speed * deltaTime;
+	// 前フレームのエネルギー量
+	const float previousRatio = m_targetRatio;
+
+	// 現在のエネルギー量
+	m_targetRatio = (std::max)(
+		0.0f,
+		(std::min)(1.0f, energy.GetEnergyRatio())
+		);
+
+	m_isOverheated = energy.IsOverheated();
+
+	// ========================================
+	// 回復した瞬間を検知
+	// ========================================
+	if (m_targetRatio > previousRatio + 0.0001f)
+	{
+		// 回復時にフラッシュ開始
+		m_recoveryFlashTimer =
+			RECOVERY_FLASH_DURATION;
+	}
+
+	// ========================================
+	// フラッシュ時間を更新
+	// ========================================
+	m_recoveryFlashTimer = (std::max)(
+		0.0f,
+		m_recoveryFlashTimer - deltaTime
+		);
+
+	// 残り時間からフラッシュの強さを計算
+	const float t =
+		m_recoveryFlashTimer /
+		RECOVERY_FLASH_DURATION;
+
+	// 最初が強く、急速に弱くなる
+	m_recoveryFlash = t * t;
+
+	// ========================================
+	// 既存のエネルギーゲージ補間処理
+	// ========================================
+	const float speed =
+		(m_targetRatio > m_displayRatio)
+		? m_recoverySpeed
+		: m_consumeSpeed;
+
+	const float step = speed * deltaTime;
 
 	if (m_displayRatio < m_targetRatio)
 	{
-		m_displayRatio = (std::min)(m_displayRatio + step, m_targetRatio);
+		m_displayRatio = (std::min)(
+			m_displayRatio + step,
+			m_targetRatio
+			);
 	}
 	else if (m_displayRatio > m_targetRatio)
 	{
-		m_displayRatio = (std::max)(m_displayRatio - step, m_targetRatio);
+		m_displayRatio = (std::max)(
+			m_displayRatio - step,
+			m_targetRatio
+			);
 	}
 }
+
 void EnergyUI::Draw(ID3D11DeviceContext* context, Rect2DRenderer& renderer)
 {
 	if (!context)return;
@@ -45,7 +98,7 @@ void EnergyUI::Draw(ID3D11DeviceContext* context, Rect2DRenderer& renderer)
 	UINT count = 1;
 	context->RSGetViewports(&count, &viewport);
 	if (count == 0 || viewport.Width <= 0.0f || viewport.Height <= 0.0f)return;
-	
+
 	// 枠画像の表示サイズ
 	const float frameWidth = 325.0f;
 	const float frameHeight = 108.0f;
@@ -64,7 +117,7 @@ void EnergyUI::Draw(ID3D11DeviceContext* context, Rect2DRenderer& renderer)
 		- margin - frameHeight;
 
 	// 枠画像内のゲージ位置（調整用）
-	
+
 
 	const float gaugeWidth = 110.0f;
 	const float gaugeHeight = 40.0f;
@@ -101,15 +154,42 @@ void EnergyUI::Draw(ID3D11DeviceContext* context, Rect2DRenderer& renderer)
 			gaugeX + i * (gaugeWidth + gaugeGap);
 
 		// 背景
-		renderer.Draw(context,x, gaugeY,gaugeWidth, gaugeHeight,0.10f, 0.17f, 0.22f, 0.95f);
+		renderer.Draw(context, x, gaugeY, gaugeWidth, gaugeHeight, 0.10f, 0.17f, 0.22f, 0.95f);
 
-		// 現在のエネルギー
-		const float fillWidth =gaugeWidth * ratios[i];
+		//現在のエネルギー
+		const float fillWidth = gaugeWidth * ratios[i];
 
 		if (fillWidth > 0.0f)
 		{
-			renderer.Draw(context,x, gaugeY,fillWidth, gaugeHeight,r, g, b, 1.0f);
+			// ========================================
+			// 1. 回復時の周囲の発光
+			// ========================================
+			if (m_recoveryFlash > 0.001f)
+			{
+				// 光がゲージより少しはみ出す
+				const float glowSize = 5.0f * m_recoveryFlash;
+
+				// 薄く広がる光
+				renderer.Draw(context, x - glowSize, gaugeY - glowSize, fillWidth + glowSize * 2.0f, gaugeHeight + glowSize * 2.0f, 0.25f, 0.80f, 1.00f, 0.20f * m_recoveryFlash);
+			}
+
+			// ========================================
+			// 2. 通常のエネルギーゲージ
+			// ========================================
+			renderer.Draw(context, x, gaugeY, fillWidth, gaugeHeight, r, g, b, 1.0f);
+
+			// ========================================
+			// 3. 回復時の青白いフラッシュ
+			// ========================================
+			if (m_recoveryFlash > 0.001f && !m_isOverheated)
+			{
+				// ゲージ全体を白く光らせる
+				renderer.Draw(context, x, gaugeY, fillWidth, gaugeHeight, 0.75f, 0.95f, 1.00f, 0.65f * m_recoveryFlash);
+				// 上部に細いハイライト
+				renderer.Draw(context, x, gaugeY, fillWidth, 5.0f, 1.0f, 1.0f, 1.0f, 0.55f * m_recoveryFlash);
+			}
 		}
+
 	}
 	// =====================================
 	// ゲージ枠をSpriteで描画
@@ -179,8 +259,8 @@ void EnergyUI::Draw(ID3D11DeviceContext* context, Rect2DRenderer& renderer)
 
 	Sprite::Draw();
 
-	
 }
+
 
 float EnergyUI::GetDisplayerRatio() const
 {

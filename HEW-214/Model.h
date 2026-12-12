@@ -11,6 +11,7 @@
 #include "MeshBuffer.h"
 #include "Texture.h"
 #include <functional>
+#include <memory>
 
 class Model
 {
@@ -145,6 +146,8 @@ public:
 	void SetVertexShader(VertexShader* vs);
 	void SetPixelShader(PixelShader* ps);
 	bool Load(const char* file, float scale = 1.0f, Flip flip = Flip::None);
+	// Share GPU mesh/texture data; keep animation state per instance.
+	bool CreateSharedInstance(const std::shared_ptr<Model>& source);
 	void Draw(int meshNo = -1);
 	void DrawShadow(int meshNo = -1);
 	
@@ -222,6 +225,8 @@ private:
 	float			m_loadScale;	// 
 	Flip			m_loadFlip;		// 
 
+	// The source stays alive until all instances are destroyed.
+	std::shared_ptr<Model> m_sharedAssetOwner;
 	Meshes			m_meshes;		// メッシュ配列
 	Materials		m_materials;	// マテリアル配列
 	Nodes			m_nodes;		// 階層情報

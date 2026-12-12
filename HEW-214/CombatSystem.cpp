@@ -14,18 +14,21 @@
 #include <cmath>
 #include "SoundManager.h"
 #include "Defines.h"
-
+#include "EffekseerManager.h"
+#include "Profiler.h"
 CombatSystem::CombatSystem()
+    :m_pPlayer(nullptr)
+    ,m_pEnemyManager(nullptr)
 {
 	m_ShockwaveManager.Init();
 	m_ElectricEffectManager.Init();
 	m_pWaveManager = nullptr;
+    
 }
 CombatSystem::~CombatSystem()
 {
 	m_ShockwaveManager.Uninit();
 	m_ElectricEffectManager.Uninit();
-    SAFE_DELETE(m_pWaveManager);
     
 }
 void CombatSystem::Register(Player* player, EnemyManager* enemyManager)
@@ -33,8 +36,14 @@ void CombatSystem::Register(Player* player, EnemyManager* enemyManager)
     m_pPlayer = player;
     m_pEnemyManager = enemyManager;
 }
+void CombatSystem::SetEffekseerManager(
+    EffekseerManager* manager)
+{
+    m_pEffekseer = manager;
+}
 void CombatSystem::Update()
 {
+    
     const float dt = GameTime::UnScaleDeltaTime();
     m_ShockwaveManager.Update();
     m_ElectricEffectManager.Update(GameTime::UnScaleDeltaTime());
@@ -301,6 +310,14 @@ void CombatSystem::OnEnemyKilled(Enemy* enemy)
     {
         m_pCamera->StartShake(0.15f, 0.25f);
     }
+    //エフェクト
+    if (m_pEffekseer != nullptr)
+    {
+        DirectX::XMFLOAT3 effectPos = enemyPos;
+        effectPos.y += 0.5f;
+
+        m_pEffekseer->PlayEnemyDeathEffect(effectPos,1.0f,1.0f);
+    }
 }
 void CombatSystem::UpdateNormalCombat()
 {
@@ -444,6 +461,7 @@ void CombatSystem::SpawnWallReflectionEffect(
 
 void CombatSystem::Draw(Camera* camera,BloomEffect* bloom)
 {
+    
 	m_ShockwaveManager.Draw(camera,bloom);
 	m_ElectricEffectManager.Draw(camera->GetPos(), camera->GetViewMatrix(), camera->GetProjectionMatrix());
 }

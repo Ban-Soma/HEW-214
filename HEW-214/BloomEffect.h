@@ -42,8 +42,8 @@ private:
 
         float exposure;
         float toneMapEnabled;
-        float desaturation;  
-        float padding1;
+        float desaturation;
+        float overheatAmount;
     };
 
     bool CreateTarget(Target& t, UINT width, UINT height);
@@ -51,8 +51,8 @@ private:
     void ReleaseTargets();
     void ReleaseShaders();
     void DrawPass(ID3D11PixelShader* shader, ID3D11RenderTargetView* dst,
-                  ID3D11ShaderResourceView* input0, ID3D11ShaderResourceView* input1,
-                  UINT width, UINT height, const Parameters& parameters);
+        ID3D11ShaderResourceView* input0, ID3D11ShaderResourceView* input1,
+        UINT width, UINT height, const Parameters& parameters);
 
     UINT m_width = 0;
     UINT m_height = 0;

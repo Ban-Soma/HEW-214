@@ -21,7 +21,7 @@ ChargeEnemy::ChargeEnemy(EnemyManager* enemyManager)
 
 ChargeEnemy::~ChargeEnemy()
 {
-	Enemy ::~Enemy();
+	//Enemy ::~Enemy();
 }
 void ChargeEnemy::Update() {
     

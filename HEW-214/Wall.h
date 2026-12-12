@@ -3,13 +3,14 @@
 
 #include <DirectXMath.h>
 #include <Texture.h>
+#include <memory>
 
 class Wall
 {
 private:
     DirectX::XMFLOAT3 m_pos;
     DirectX::XMFLOAT3 m_size;
-    Texture* m_pTexture;
+    std::shared_ptr<Texture> m_pTexture;
 
 public:
     Wall(const DirectX::XMFLOAT3& pos, const DirectX::XMFLOAT3& size);
