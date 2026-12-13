@@ -1339,9 +1339,6 @@ void Player::DeadPlayerAction()
 
 void Player::TakeDamage(int damage)
 {
-	if (damage <= 0 || m_Life <= 0)
-		return;
-
 	m_Life = (std::max)(0, m_Life - damage);
 	ResetDashSpeed();
 	//カメラシェイク
