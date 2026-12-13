@@ -238,8 +238,8 @@ public:
 
 	// プレイヤーと敵が重なった時の処理
 	int HitPlayer(Enemy** Enemys);
-
-
+	//プレイヤーが死んだとき倒れる
+	void DeadPlayerAction();
 	void TakeDamage(int damage);
 	int GetLife() const;
 

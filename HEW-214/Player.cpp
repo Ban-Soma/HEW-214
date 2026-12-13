@@ -523,6 +523,7 @@ void Player::UpdateStun()
 // 死亡
 void Player::UpdateDead()
 {
+	DeadPlayerAction();
 }
 
 // ダッシュを開始できるか判定
@@ -1314,6 +1315,28 @@ int Player::HitPlayer(Enemy** Enemys)
 	return -1;
 }
 
+//プレイヤーが死んだとき倒れる
+void Player::DeadPlayerAction()
+{
+	const float dt = GameTime::DeltaTime();
+
+	constexpr float targetAngle = DirectX::XM_PIDIV2; // 90度
+	constexpr float fallSpeed = 2.5f;                  // ラジアン/秒
+
+	const float difference = targetAngle - m_rotation.z;
+	const float step = fallSpeed * dt;
+
+	// 目標角度を超えないように回転させる
+	if (std::fabs(difference) <= step)
+	{
+		m_rotation.x = targetAngle;
+	}
+	else
+	{
+		m_rotation.x += (difference > 0.0f) ? step : -step;
+	}
+}
+
 void Player::TakeDamage(int damage)
 {
 	if (damage <= 0 || m_Life <= 0)
@@ -1329,6 +1352,11 @@ void Player::TakeDamage(int damage)
 		m_pCombo->ResetCombo();
 	}
 	m_pEnergy->OnEnemyKilled();
+
+	if (m_Life == 0)
+	{
+		SetState(State::DEAD);
+	}
 }
 
 int Player::GetLife() const
