@@ -15,7 +15,7 @@ Texture::~Texture()
 	SAFE_RELEASE(m_pSRV);
 	SAFE_RELEASE(m_pTex);
 }
-HRESULT Texture::Create(const char* fileName)
+HRESULT Texture::Create(const char* fileName, bool isSRGB)
 {
 	HRESULT hr = S_OK;
 
@@ -28,9 +28,19 @@ HRESULT Texture::Create(const char* fileName)
 	DirectX::TexMetadata mdata;
 	DirectX::ScratchImage image;
 	if (strstr(fileName, ".tga"))
+	{
 		hr = DirectX::LoadFromTGAFile(wPath, &mdata, image);
+		if (SUCCEEDED(hr) && isSRGB)
+			mdata.format = DirectX::MakeSRGB(mdata.format);
+	}
 	else
-		hr = DirectX::LoadFromWICFile(wPath, DirectX::WIC_FLAGS::WIC_FLAGS_IGNORE_SRGB, &mdata, image);
+	{
+		hr = DirectX::LoadFromWICFile(
+			wPath,
+			isSRGB ? DirectX::WIC_FLAGS_FORCE_SRGB : DirectX::WIC_FLAGS_IGNORE_SRGB,
+			&mdata,
+			image);
+	}
 	if (FAILED(hr)) {
 		return E_FAIL;
 	}

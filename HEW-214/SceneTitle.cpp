@@ -1,5 +1,6 @@
 #include "SceneTitle.h"
 #include "Input.h"
+#include "DirectX.h"
 #include <DirectXMath.h>
 #include "Sprite.h"
 #include "Defines.h"
@@ -13,6 +14,17 @@
 // Xboxコントローラー
 // コントローラーの入力情報を格納する構造体
 static XINPUT_STATE state{};
+static WORD previousButtons = 0;
+static void RequestGameExit()
+{
+    IDXGISwapChain* swapChain = GetSwapChain();
+    if (!swapChain) return;
+
+    DXGI_SWAP_CHAIN_DESC desc = {};
+    if (SUCCEEDED(swapChain->GetDesc(&desc)) && desc.OutputWindow)
+        PostMessage(desc.OutputWindow, WM_CLOSE, 0, 0);
+}
+
 
 SceneTitle::SceneTitle()
 	:m_pLogo(nullptr)//タイトル画面に表示する画像
@@ -40,11 +52,32 @@ void SceneTitle::Update()
     // 入力状態を初期化
     if (XInputGetState(0, &state) == ERROR_SUCCESS)
     {
-        // キー入力でシーンを切り替え 
-        if (state.Gamepad.wButtons & XINPUT_GAMEPAD_A) {
-            g_sound.PlaySe(SeCue::Button);
-            SetNext(1); // １はゲームシーンを想定 
+        const WORD buttons = state.Gamepad.wButtons;
+        const bool exitPressed = (buttons & XINPUT_GAMEPAD_X) != 0 &&
+            (previousButtons & XINPUT_GAMEPAD_X) == 0;
+        previousButtons = buttons;
+
+        if (exitPressed)
+        {
+            RequestGameExit();
+            return;
         }
+
+        if (buttons & XINPUT_GAMEPAD_A)
+        {
+            g_sound.PlaySe(SeCue::Button);
+            SetNext(1);
+            return;
+        }
+    }
+    else
+    {
+        previousButtons = 0;
+    }
+    if (IsKeyTrigger(VK_ESCAPE))
+    {
+        RequestGameExit();
+        return;
     }
 
     // キー入力でシーンを切り替え 
@@ -52,6 +85,7 @@ void SceneTitle::Update()
         g_sound.PlaySe(SeCue::Button);
         SetNext(1); // １はゲームシーンを想定 
     }
+    
 	
 }
 

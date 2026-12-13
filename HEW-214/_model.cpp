@@ -124,7 +124,23 @@ void Model::MakeMaterial(const void* ptr, std::string directory)
 			m_materials[i].diffuse = DirectX::XMFLOAT4(color.r, color.g, color.b, 1.0f);
 		else
 			m_materials[i].diffuse = DirectX::XMFLOAT4(1.0f, 1.0f, 1.0f, 1.0f);
+#ifdef _DEBUG
+		{
+			const auto& diffuse = m_materials[i].diffuse;
 
+			char buffer[256];
+			sprintf_s(
+				buffer,
+				"[Material %u] Diffuse: R=%.3f G=%.3f B=%.3f\n",
+				i,
+				diffuse.x,
+				diffuse.y,
+				diffuse.z
+			);
+
+			OutputDebugStringA(buffer);
+		}
+#endif
 		// 環境光の読み取り
 		if (pScene->mMaterials[i]->Get(AI_MATKEY_COLOR_AMBIENT, color) == AI_SUCCESS)
 			m_materials[i].ambient = DirectX::XMFLOAT4(color.r, color.g, color.b, 1.0f);
@@ -148,18 +164,67 @@ void Model::MakeMaterial(const void* ptr, std::string directory)
 		// テクスチャのパス情報を読み込み
 		m_materials[i].pTexture = nullptr; //nullptr
 		if (pScene->mMaterials[i]->Get(AI_MATKEY_TEXTURE_DIFFUSE(0), path) != AI_SUCCESS) {
+#ifdef _DEBUG
+			OutputDebugStringA("[Texture] No Diffuse Texture\n");
+#endif
 			continue;
 		}
 
+
+#ifdef _DEBUG
+		OutputDebugStringA("[Texture] Diffuse Texture Found: ");
+		OutputDebugStringA(path.C_Str());
+		OutputDebugStringA("\n");
+#endif
 		// テクスチャ領域確保
 		m_materials[i].pTexture = new Texture;
 
 		// そのまま読み込み
-		hr = m_materials[i].pTexture->Create(path.C_Str());
+		hr = m_materials[i].pTexture->Create(path.C_Str(),true);
+#ifdef _DEBUG
+		if (SUCCEEDED(hr))
+		{
+			OutputDebugStringA("[Texture] Load Success\n");
+		}
+		else
+		{
+			OutputDebugStringA("[Texture] Load Failed\n");
+		}
+#endif
+#ifdef _DEBUG
+		if (m_materials[i].pTexture->GetResource())
+		{
+			D3D11_SHADER_RESOURCE_VIEW_DESC desc = {};
+			m_materials[i].pTexture->GetResource()->GetDesc(&desc);
+
+			char buffer[128];
+			sprintf_s(
+				buffer,
+				"[Texture] SRV Format: %d\n",
+				static_cast<int>(desc.Format)
+			);
+			OutputDebugStringA(buffer);
+		}
+#endif
 		if (SUCCEEDED(hr)) { continue; }
 
 		// ディレクトリと連結して探索
-		hr = m_materials[i].pTexture->Create((directory + path.C_Str()).c_str());
+		hr = m_materials[i].pTexture->Create((directory + path.C_Str()).c_str(),true);
+#ifdef _DEBUG
+		if (m_materials[i].pTexture->GetResource())
+		{
+			D3D11_SHADER_RESOURCE_VIEW_DESC desc = {};
+			m_materials[i].pTexture->GetResource()->GetDesc(&desc);
+
+			char buffer[128];
+			sprintf_s(
+				buffer,
+				"[Texture] SRV Format: %d\n",
+				static_cast<int>(desc.Format)
+			);
+			OutputDebugStringA(buffer);
+		}
+#endif
 		if (SUCCEEDED(hr)) { continue; }
 
 		// モデルと同じ階層を探索
@@ -176,7 +241,22 @@ void Model::MakeMaterial(const void* ptr, std::string directory)
 		if (find != std::string::npos)
 			fileName = fileName.substr(find + 1);
 		// テクスチャの読込
-		hr = m_materials[i].pTexture->Create((directory + fileName).c_str());
+		hr = m_materials[i].pTexture->Create((directory + fileName).c_str(),true);
+#ifdef _DEBUG
+		if (m_materials[i].pTexture->GetResource())
+		{
+			D3D11_SHADER_RESOURCE_VIEW_DESC desc = {};
+			m_materials[i].pTexture->GetResource()->GetDesc(&desc);
+
+			char buffer[128];
+			sprintf_s(
+				buffer,
+				"[Texture] SRV Format: %d\n",
+				static_cast<int>(desc.Format)
+			);
+			OutputDebugStringA(buffer);
+		}
+#endif
 		if (SUCCEEDED(hr)) { continue; }
 
 		// テクスチャが見つからなかった

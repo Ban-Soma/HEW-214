@@ -10,6 +10,7 @@
 // timeGetTime周りの使用
 //#pragma comment(lib, "winmm.lib")
 
+
 //--- プロトタイプ宣言
 LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam);
 #ifdef _DEBUG
@@ -40,7 +41,10 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 {
 	//_CrtSetDbgFlag(_CRTDBG_ALLOC_MEM_DF | _CRTDBG_LEAK_CHECK_DF);
 #ifdef _DEBUG
-	_CrtSetDbgFlag(_CRTDBG_ALLOC_MEM_DF |_CRTDBG_LEAK_CHECK_DF);
+	_CrtSetDbgFlag(
+		_CRTDBG_ALLOC_MEM_DF |
+		_CRTDBG_LEAK_CHECK_DF
+	);
 #endif
 	//--- 変数宣言
 	WNDCLASSEX wcex;
@@ -67,18 +71,23 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 	}
 
 	// ウィンドウの作成
-	RECT rect = { 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT };
-	DWORD style = WS_CAPTION | WS_SYSMENU;
-	DWORD exStyle = WS_EX_OVERLAPPEDWINDOW;
-	AdjustWindowRectEx(&rect, style, false, exStyle);
+	const int displayWidth = GetSystemMetrics(SM_CXSCREEN);
+	const int displayHeight = GetSystemMetrics(SM_CYSCREEN);
+	DWORD style = WS_POPUP;
+	DWORD exStyle = WS_EX_APPWINDOW;
 	hWnd = CreateWindowEx(
 		exStyle, wcex.lpszClassName,
 		APP_TITLE, style,
-		CW_USEDEFAULT, CW_USEDEFAULT,
-		rect.right - rect.left, rect.bottom - rect.top,
-		HWND_DESKTOP,
+		0, 0,
+		displayWidth, displayHeight,
+		NULL,
 		NULL, hInstance, NULL
 	);
+	if (!hWnd)
+	{
+		UnregisterClass(wcex.lpszClassName, hInstance);
+		return 0;
+	}
 
 	// ウィンドウの表示
 	ShowWindow(hWnd, nCmdShow);
