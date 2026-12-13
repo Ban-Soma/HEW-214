@@ -28,6 +28,7 @@
 #include "Font/FontSystem.h"
 #include "Explosion.h"
 #include "EffekseerManager.h"
+#include "Font/TextObject.h"
 
 class SceneGame : public Scene
 {
@@ -62,8 +63,20 @@ private:
 	AutoDashGauge m_autoDashGauge; // 自動ダッシュゲージ表示用
 	UIManager m_uiManager;
 	FontSystem m_fontsystem;
+	TextObject m_countdownText;//カウントダウン用テキスト
 	Explosion m_explosion; //爆発
 	EffekseerManager m_effekseer;
+
+private:
+	enum StartCountdownState//スタート時のカウントダウン用sテート
+	{
+		WaitFadeIn,//フェードイン待ち
+		Countdown,//カウントダウン中
+		Playing//プレイ画面に移行
+	};
+
+	StartCountdownState m_startCountdownState;
+	float m_countdownNum;
 };
 
 #endif // __SCENE_GAME_H__

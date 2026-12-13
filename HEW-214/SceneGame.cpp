@@ -13,14 +13,17 @@
 
 SceneGame::SceneGame()
 	:m_pGround(nullptr)
-	, m_pGoal(nullptr)
+	,m_pGoal(nullptr)
 	,m_combo(nullptr)
-	, m_pCamera(nullptr)
-	, m_pModel(nullptr)
-	, m_pPlayer(nullptr)
-	, m_pEnemyManager(nullptr)
-	, m_pWaveManager(nullptr)
-	, m_combatSystem(nullptr)
+	,m_pCamera(nullptr)
+	,m_pModel(nullptr)
+	,m_pPlayer(nullptr)
+	,m_pEnemyManager(nullptr)
+	,m_pWaveManager(nullptr)
+	,m_combatSystem(nullptr)
+	,m_startCountdownState(StartCountdownState::WaitFadeIn)
+	,m_countdownNum(3.0f)
+	,m_countdownText(m_fontsystem)
 {
 	// 乱数の初期化
 	srand((unsigned int)time(NULL));
@@ -30,6 +33,13 @@ SceneGame::SceneGame()
 	{
 		DebugBreak();
 	}
+
+	//カウントダウンテキストの描画用
+	m_countdownText.SetText("3");
+	m_countdownText.SetMaxWidth(static_cast<float>(SCREEN_WIDTH));
+	m_countdownText.SetAlignment(TextAlignment::Center);
+	m_countdownText.SetPosition(0.0f, SCREEN_HEIGHT / 2.0f - 36.0f);
+	m_countdownText.SetScale(3.0f);
 
 	
 	m_pGround = new Ground();
@@ -105,7 +115,10 @@ SceneGame::SceneGame()
 	m_pPlayer->LoadFbx("Assets/Model/hero.fbx");
 	m_pPlayer->GetPlayerAfterimage()->Initialize();
 	m_pPlayer->SetCamera(m_pCamera);
+	m_pCamera->FollowPlayer(m_pPlayer->GetPos(), false);
+	m_pCamera->Update();
 	m_pPlayer->SetWallManager(&m_wallManager);
+	m_pPlayer->Update();
 
 	
 	m_pWaveManager = new WaveManager();
@@ -185,8 +198,37 @@ SceneGame::~SceneGame()
 void SceneGame::Update()
 {	
 	PROFILE_SCOPE("SceneGame.Update");
-	
-	m_pGoal->Update();
+
+	//ステートがフェード待機状態の処理
+	if (m_startCountdownState == StartCountdownState::WaitFadeIn)
+	{
+		//フェートが終わっていたらステートをカウントダウンに切り替える
+		if (!m_pFade || (m_pFade->IsFadeIn() && m_pFade->IsFinish()))
+		{
+			m_startCountdownState = StartCountdownState::Countdown;
+		}
+		return;
+	}
+
+	//ステートがカウントダウン状態の処理
+	if (m_startCountdownState == StartCountdownState::Countdown)
+	{
+		m_countdownNum -= GameTime::UnScaleDeltaTime();//一秒ずつカウントダウン
+
+		if (m_countdownNum <= 0.0f)
+		{
+			m_countdownNum = 0.0f;
+			m_startCountdownState = StartCountdownState::Playing;
+		}
+
+		const int number =
+			static_cast<int>(std::ceil(m_countdownNum));
+		m_countdownText.SetText(std::to_string(number));
+
+		return;
+	}
+
+	//m_pGoal->Update();
 	m_pGround->Update();
 
 	//プレイヤーを先に動かす
@@ -286,7 +328,7 @@ void SceneGame::Draw()
 	m_floorRenderer.Draw(m_pCamera->GetViewMatrix(), m_pCamera->GetProjectionMatrix(),m_pCamera->GetPos());
 	SetDepthTest(DEPTH_ENABLE);
 	m_wallManager.DrawOpaque();
-	m_pGoal->Draw();
+	//m_pGoal->Draw();
 	m_pPlayer->Draw();	
 	m_wallManager.DrawOccluded();
 	m_pEnemyManager->DrawEnemyManager();
@@ -309,4 +351,9 @@ void SceneGame::Draw()
 
 	m_uiManager.Draw(GetContext());
 	
+	//カウントダウン用数字の描画
+	if (m_startCountdownState == StartCountdownState::Countdown)
+	{
+		m_countdownText.Draw();
+	}
 }
