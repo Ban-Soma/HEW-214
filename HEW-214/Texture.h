@@ -11,7 +11,7 @@ class Texture
 public:
 	Texture();
 	virtual ~Texture();
-	HRESULT Create(const char* fileName);
+	HRESULT Create(const char* fileName, bool isSRGB = false);
 	HRESULT Create(DXGI_FORMAT format, UINT width, UINT height, const void* pData = nullptr);
 
 	UINT GetWidth() const;
@@ -20,12 +20,12 @@ public:
 
 protected:
 	D3D11_TEXTURE2D_DESC MakeTexDesc(DXGI_FORMAT format, UINT width, UINT height);
-	virtual HRESULT CreateResource(D3D11_TEXTURE2D_DESC &desc, const void* pData);
+	virtual HRESULT CreateResource(D3D11_TEXTURE2D_DESC& desc, const void* pData);
 
 protected:
 	UINT m_width;	///< ‰¡•
 	UINT m_height;	///< c•
-	ID3D11ShaderResourceView *m_pSRV;
+	ID3D11ShaderResourceView* m_pSRV;
 	ID3D11Texture2D* m_pTex;
 };
 

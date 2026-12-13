@@ -177,19 +177,6 @@ void ImpactParticleRenderer::DrawBatch(const Vertex* vertices, unsigned count,
     context->OMSetBlendState(blend, factor, 0xffffffff);
     ps->Bind();
     context->Draw(count, 0);
-    HRESULT hr = context->Map(
-        m_vb,
-        0,
-        D3D11_MAP_WRITE_DISCARD,
-        0,
-        &mapped
-    );
-
-    if (FAILED(hr))
-    {
-        // ここにブレークポイント
-        return;
-    }
 }
 
 void ImpactParticleRenderer::Draw(const std::array<DustParticle, MaxDust>& dust,

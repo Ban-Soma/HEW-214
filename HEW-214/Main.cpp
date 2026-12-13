@@ -58,7 +58,7 @@ HRESULT Init(HWND hWnd, UINT width, UINT height)
 void Uninit()
 {
 
-	ReportD3D11Objects("[Before cleanup]");
+	
 
 	if (g_pFade)
 	{
@@ -72,21 +72,21 @@ void Uninit()
 		g_pScene = nullptr;
 	}
 
-	ReportD3D11Objects("[After Scene]");
+	
 
 	g_sound.Finalize();
 	ShaderList::Uninit();
 
-	ReportD3D11Objects("[After ShaderList]");
+	
 
 	UninitInput();
-	ReportD3D11Objects("[After Input]");
+	
 
 	Sprite::Uninit();
-	ReportD3D11Objects("[After Sprite]");
+	
 
 	Geometory::Uninit();
-	ReportD3D11Objects("[After Geometory]");
+	
 
 	UninitDirectX();
 }

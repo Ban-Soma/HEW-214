@@ -1,5 +1,6 @@
 #include "SceneResult.h"
 #include "Input.h"
+#include "DirectX.h"
 #include <DirectXMath.h>
 #include "Sprite.h"
 #include "Defines.h"
@@ -12,6 +13,18 @@
 // Xboxコントローラー
 // コントローラーの入力情報を格納する構造体
 static XINPUT_STATE state{};
+
+// Close the game window through its normal WM_CLOSE -> WM_DESTROY path.
+static void RequestGameExit()
+{
+    IDXGISwapChain* swapChain = GetSwapChain();
+    if (!swapChain) return;
+
+    DXGI_SWAP_CHAIN_DESC desc = {};
+    if (SUCCEEDED(swapChain->GetDesc(&desc)) && desc.OutputWindow)
+        PostMessage(desc.OutputWindow, WM_CLOSE, 0, 0);
+}
+
 
 SceneResult::SceneResult()
     :m_pLogo(nullptr)//リザルト画面に表示する画像

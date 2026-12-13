@@ -4,6 +4,7 @@
 #include <Camera.h>
 #include <Model.h>
 #include <vector>
+#include <memory>
 #include "Bullet.h"
 
 
@@ -12,7 +13,7 @@ class Player;
 class BulletPool;
 
 
-class Enemy : public GameObject  {
+class Enemy : public GameObject {
 public:
 	// プレイヤーの状態
 	enum State {
@@ -28,7 +29,7 @@ public:
 private:
 	Enemy** m_pEnemy;
 	Camera* m_pCamera;
-	
+
 	Model::AnimeNo m_idleAnime = Model::ANIME_NONE;
 	Model::AnimeNo m_moveAnime = Model::ANIME_NONE;
 
@@ -36,7 +37,7 @@ private:
 	BulletPool* m_pBulletPool;
 	bool m_Active;
 
-	protected:
+protected:
 	float m_moveSpeed; //的の移動スピード
 	int m_EnemyCount; //フィールドに生成されてる敵の数
 	int m_EnemyLife; //敵のHP
@@ -57,12 +58,12 @@ public:
 	virtual void Update() = 0; //派生クラスで必ず実装
 	//描画処理
 	void Draw();
-	void DrawShadow(const DirectX::XMFLOAT4X4& lightView,const DirectX::XMFLOAT4X4& lightProjection);
+	void DrawShadow(const DirectX::XMFLOAT4X4& lightView, const DirectX::XMFLOAT4X4& lightProjection);
 	//敵の情報を居ってる配列
 	void SetEnemyList(Enemy** enmey, int count);
 	//敵の更新
 	void FollowingEnemy();
-	
+
 	// 弾丸
 	void SetBulletPool(BulletPool* pool);
 	//敵の体力消費処理
@@ -77,7 +78,9 @@ public:
 	//カメラの処理
 	void SetEnemyCamera(Camera* camera);
 	bool LoadEnemyFbx(const char* file);
-	
+	bool LoadSharedEnemyModel(const std::shared_ptr<Model>& source,
+		Model::AnimeNo idleAnime, Model::AnimeNo moveAnime);
+
 	void SetActive(bool active);
 	bool IsActive()const;
 	void Reset();
@@ -86,7 +89,6 @@ public:
 	void SetEnemyBulletPool(BulletPool* pool);
 	// 状態の取得
 	State GetState();
-	bool LoadSharedEnemyModel(const std::shared_ptr<Model>& source,Model::AnimeNo idleAnime,Model::AnimeNo moveAnime);
 protected:
 	// 状態別の更新処理
 	void UpdateIdle();
@@ -97,6 +99,4 @@ protected:
 	void UpdateDead();
 	void UpdateDeadEnd();
 	void ChangeAnimation(Model::AnimeNo anime, bool loop = true);
-	
-	
 };
