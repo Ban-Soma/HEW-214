@@ -59,6 +59,12 @@ void SceneTitle::Update()
             SetNext(1); // １はゲームシーンを想定 
             m_IsKeyPut = true; //押された
         }
+        else if (state.Gamepad.wButtons & XINPUT_GAMEPAD_A && m_IsKeyPut == false)
+        {
+            m_IsKeyPut = true;
+            RequestGameExit();
+            return;
+        }
         else if (m_IsKeyPut == true) {
             //処理は何もしない 
             return; 
@@ -66,6 +72,12 @@ void SceneTitle::Update()
     }
 
     // キー入力でシーンを切り替え 
+    if (IsKeyTrigger(VK_ESCAPE) && m_IsKeyPut == false)
+    {
+        m_IsKeyPut = true;
+        RequestGameExit();
+        return;
+    }
     if (IsKeyTrigger(VK_RETURN) && m_IsKeyPut == false) {
         g_sound.PlaySe(SeCue::Button);
         SetNext(1); // １はゲームシーンを想定 

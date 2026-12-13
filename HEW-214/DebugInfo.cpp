@@ -43,6 +43,8 @@ bool DebugInfo::Initialize(ID3D11Device* device,ID3D11DeviceContext* context,con
     m_text->SetColor(1.0f, 1.0f, 1.0f, 1.0f);
     m_text->SetScale(1.0f);
     m_text->SetLineSpacing(5.0f);
+
+    m_visible = false;
     
     return true;
 }
