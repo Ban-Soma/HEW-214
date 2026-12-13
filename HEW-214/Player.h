@@ -32,6 +32,10 @@ private:
 	State m_state; // 現在の状態
 	int m_Life;    // 現在のライフ
 
+	// 被弾時の点滅
+	float m_damageFlashTimer = 0.0f; // 点滅の残り時間
+	bool m_isVisible = true;         // モデルの表示状態
+
 
 	// ========================================
 	// モデル・アニメーション
@@ -326,6 +330,7 @@ private:
 	// ========================================
 	void ChangeAnimation(Model::AnimeNo anime, bool loop);
 
+	void UpdateDamageFlash();
 
 	// ========================================
 	// ダッシュ速度管理

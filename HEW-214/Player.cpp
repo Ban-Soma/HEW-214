@@ -25,6 +25,9 @@ constexpr float DASH_DECELERATION = 180.0f; // ダッシュの減速度
 
 constexpr float DASH_BUFFER_TIME = 0.15f; // 先行入力の受付時間
 
+constexpr float DAMAGE_FLASH_TIME = 0.6f; // 先行入力の受付時間
+constexpr float DAMAGE_FLASH_INTERVAL = 0.1f; // 先行入力の受付時間
+
 
 Player::Player()
     // プレイヤーの基本情報
@@ -76,6 +79,9 @@ void Player::Update()
 	PROFILE_SCOPE("Player_Up");
 	// ゲーム内の経過時間を取得
 	const float dt = GameTime::DeltaTime();
+
+	// 被弾時の点滅処理
+	UpdateDamageFlash();
 
 	// ***** 毎フレームの初期化 *****
 	ResetFrameData();
@@ -135,7 +141,7 @@ void Player::Draw()
 	PROFILE_SCOPE("P:Draw");
 	// 残像を先に描画
 	m_afterimage.Draw(m_pModel,m_pCamera,m_scale);
-	if (m_pModel) {
+	if (m_pModel && m_isVisible) {
 		//モデルを表示するためのワールド座標を計算
 		DirectX::XMFLOAT4X4 fWorld;
 		DirectX::XMMATRIX world;
@@ -1248,6 +1254,25 @@ void Player::ChangeAnimation(Model::AnimeNo anime,bool loop)
 
 	m_currentAnime = anime;
 }
+
+// 被弾時の処理
+void Player::UpdateDamageFlash()
+{
+	if (m_damageFlashTimer > 0.0f)
+	{
+		m_damageFlashTimer -= GameTime::UnScaleDeltaTime();
+
+		if (m_damageFlashTimer > 0.0f)
+		{
+			m_isVisible = static_cast<int>(m_damageFlashTimer / DAMAGE_FLASH_INTERVAL) % 2 != 0;
+		}
+		else
+		{
+			m_damageFlashTimer = 0.0f;
+			m_isVisible = true;
+		}
+	}
+}
 // ==================================================
 // エフェクト
 // ==================================================
@@ -1343,6 +1368,10 @@ void Player::TakeDamage(int damage)
 		return;
 
 	m_Life = (std::max)(0, m_Life - damage);
+
+	m_damageFlashTimer = DAMAGE_FLASH_TIME;
+	m_isVisible = false;
+
 	ResetDashSpeed();
 	//カメラシェイク
 	m_pCamera->StartShake(0.30f, 0.25f);
@@ -1355,6 +1384,9 @@ void Player::TakeDamage(int damage)
 
 	if (m_Life == 0)
 	{
+		m_damageFlashTimer = 0.0f;
+		m_isVisible = true;
+
 		SetState(State::DEAD);
 	}
 }
