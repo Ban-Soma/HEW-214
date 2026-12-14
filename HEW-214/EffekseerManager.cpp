@@ -104,6 +104,7 @@ void EffekseerManager::Uninit()
     m_trailEffect.Reset();
     m_dashEndEffect.Reset();
     m_enemyDeathEffect.Reset();
+    m_trajectoryExplosionEffect.Reset();
     m_manager.Reset();
     m_renderer.Reset();
 
@@ -165,6 +166,19 @@ bool EffekseerManager::LoadEnemyDeathEffect(
     );
 
     return m_enemyDeathEffect.Get() != nullptr;
+}
+
+bool EffekseerManager::LoadTrajectoryExplosionEffect(const char16_t* path)
+{
+    if (m_manager.Get() == nullptr || path == nullptr)
+        return false;
+
+    m_trajectoryExplosionEffect = Effekseer::Effect::Create(
+        m_manager,
+        path
+    );
+
+    return m_trajectoryExplosionEffect.Get() != nullptr;
 }
 
 
@@ -269,6 +283,34 @@ Effekseer::Handle EffekseerManager::PlayEnemyDeathEffect(
 
     return handle;
 }
+
+Effekseer::Handle EffekseerManager::PlayTrajectoryExplosionEffect(
+    const DirectX::XMFLOAT3& pos, 
+    float scale, 
+    float speed)
+{
+    if (m_manager.Get() == nullptr ||
+        m_trajectoryExplosionEffect.Get() == nullptr)
+    {
+        return -1;
+    }
+
+    const Effekseer::Handle handle = m_manager->Play(
+        m_trajectoryExplosionEffect,
+        pos.x,
+        pos.y,
+        pos.z
+    );
+
+    if (handle < 0)
+        return -1;
+
+    SetScale(handle, scale);
+    SetSpeed(handle, speed);
+
+    return handle;
+}
+
 void EffekseerManager::SetPosition(Effekseer::Handle handle,const DirectX::XMFLOAT3& position)
 {
     if (m_manager.Get() == nullptr || handle < 0)

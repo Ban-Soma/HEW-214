@@ -3,6 +3,7 @@
 
 class Player;
 class EnemyManager;
+class EffekseerManager;
 
 class Explosion
 {
@@ -17,7 +18,7 @@ public:
 	~Explosion();
 	
 	// XVˆ—
-	void Update(Player* player, EnemyManager* enemyManager);
+	void Update(Player* player, EnemyManager* enemyManager, EffekseerManager* effekseer);
 	// •`‰æˆ—
 	void Draw();
 	

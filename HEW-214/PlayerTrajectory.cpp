@@ -25,10 +25,6 @@ void PlayerTrajectory::Update()
 
 	m_visualTime += dt;
 	// 各座標の経過時間を更新
-	/*for (size_t i = 0; i < m_pointTimes.size(); ++i)
-	{
-		m_pointTimes[i] += dt;
-	}*/
 	for (auto& time : m_pointTimes)
 	{
 		time += dt;
@@ -113,7 +109,7 @@ void PlayerTrajectory::Update()
         p2.z - p1.z
     );
 
-	// ========================================
+// ========================================
 // Effekseerの放電エフェクトを再生
 // ========================================
 	const Effekseer::Handle handle =
