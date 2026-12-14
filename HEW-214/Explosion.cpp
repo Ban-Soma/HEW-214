@@ -1,6 +1,7 @@
 #include "Explosion.h"
 #include "Player.h"
 #include "EnemyManager.h"
+#include "EffekseerManager.h"
 
 Explosion::Explosion()
 	: m_pos{ 0.0f,0.0f,0.0f }
@@ -16,10 +17,10 @@ Explosion::~Explosion()
 
 }
 
-void Explosion::Update(Player* player, EnemyManager* enemyManager)
+void Explosion::Update(Player* player, EnemyManager* enemyManager, EffekseerManager* effekseer)
 {
 	
-	if (player == nullptr || enemyManager == nullptr)
+	if (player == nullptr || enemyManager == nullptr || effekseer == nullptr)
 		return;
 
 	// 爆発用の座標を取得
@@ -31,6 +32,21 @@ void Explosion::Update(Player* player, EnemyManager* enemyManager)
 
 	// 軌跡全体で敵に当たるか判定
 	enemyManager->CheckTrajectoryAttack(explosionPositions);
+
+	// 軌跡の各座標に爆発エフェクト発生
+	for (const auto& pos : explosionPositions)
+	{
+		DirectX::XMFLOAT3 effectPos = pos;
+		effectPos.y += 0.5f;
+
+		effekseer->PlayTrajectoryExplosionEffect(
+			effectPos,
+			1.2f,
+			1.0f
+		);
+
+		
+	}
 
 	// 爆発座標をクリア
 	player->ClearExplosionPoints();

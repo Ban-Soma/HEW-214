@@ -154,6 +154,10 @@ SceneGame::SceneGame()
 	{
 		OutputDebugStringA("EnemyDeath effect load failed\n");
 	}
+	if (!m_effekseer.LoadTrajectoryExplosionEffect(u"Assets/Effekseer/Impact.efk"))
+	{
+		OutputDebugStringA("TrajectoryExplosion effect load failed\n");
+	}
 	m_pPlayer->SetEffekseerManager(&m_effekseer);
 	m_combatSystem->SetEffekseerManager(&m_effekseer);
 	ID3D11Device* device = GetDevice();
@@ -237,7 +241,7 @@ void SceneGame::Update()
 	m_pEnemyManager->UpdateEnemyManager();
 
 	// 爆発の更新
-	m_explosion.Update(m_pPlayer, m_pEnemyManager);
+	m_explosion.Update(m_pPlayer, m_pEnemyManager, &m_effekseer);
 
 	//当たり判定,コンボなどの更新
 	m_combatSystem->Update();
