@@ -30,7 +30,7 @@ SceneGame::SceneGame()
 	// —”‚Ì‰Šú‰»
 	srand((unsigned int)time(NULL));
 
-	m_fontsystem.Initialize(GetDevice(), GetContext(), ASSETFONT,24);
+	m_fontsystem.Initialize(GetDevice(), GetContext(), ASSETFONT,128);
 	if (!m_bloom.Initialize(GetDefaultRTV()->GetWidth(), GetDefaultRTV()->GetHeight()))
 	{
 		DebugBreak();
@@ -41,7 +41,7 @@ SceneGame::SceneGame()
 	m_countdownText.SetMaxWidth(static_cast<float>(SCREEN_WIDTH));
 	m_countdownText.SetAlignment(TextAlignment::Center);
 	m_countdownText.SetPosition(0.0f, SCREEN_HEIGHT / 2.0f - 100.0f);
-	m_countdownText.SetScale(8.0f);
+	m_countdownText.SetScale(1.0f);
 
 	
 	m_pGround = new Ground();
@@ -169,7 +169,7 @@ SceneGame::SceneGame()
 	m_debugInfo.RegisterEnemyManager(m_pEnemyManager);
 	m_debugInfo.RegisterEnergy(m_pPlayer->GetEnergy());
 	
-	m_waveUI.Initialize(device, context, ASSETFONT);
+	m_waveUI.Initialize(device, context,m_fontsystem);
 	if (!m_autoDashGauge.Initialize(device))
 	{
 		OutputDebugStringA("AutoDashGauge initialization failed!\n");

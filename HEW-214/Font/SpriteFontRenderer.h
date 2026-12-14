@@ -16,3 +16,14 @@ bool DrawTextMeshWithSpriteDX11(
     float g,
     float b,
     float a);
+
+bool DrawTextMeshCenteredDX11(
+    ID3D11DeviceContext* context,
+    const TextMesh& mesh,
+    ID3D11ShaderResourceView* textureSRV,
+    float centerOffsetX,
+    float offsetY,
+    float r,
+    float g,
+    float b,
+    float a);

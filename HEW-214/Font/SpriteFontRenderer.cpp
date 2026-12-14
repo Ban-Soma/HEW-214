@@ -534,3 +534,48 @@ bool DrawTextMeshWithSpriteDX11(
 
     return true;
 }
+bool DrawTextMeshCenteredDX11(
+    ID3D11DeviceContext* context,
+    const TextMesh& mesh,
+    ID3D11ShaderResourceView* textureSRV,
+    float centerOffsetX,
+    float offsetY,
+    float r, float g, float b, float a)
+{
+    if (!context || !mesh.IsValid() || mesh.indices.empty())
+        return false;
+
+    UINT viewportCount = 1;
+    D3D11_VIEWPORT viewport = {};
+    context->RSGetViewports(&viewportCount, &viewport);
+    if (viewportCount == 0 || viewport.Width <= 0.0f)
+        return false;
+
+    float minX = 0.0f;
+    float maxX = 0.0f;
+    bool hasVertex = false;
+    for (uint32_t index : mesh.indices)
+    {
+        if (index >= mesh.vertices.size())
+            return false;
+
+        const float x = mesh.vertices[index].x;
+        if (!hasVertex)
+        {
+            minX = maxX = x;
+            hasVertex = true;
+        }
+        else
+        {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+        }
+    }
+    if (!hasVertex)
+        return false;
+
+    const float textCenterX = (minX + maxX) * 0.5f;
+    const float offsetX = viewport.Width * 0.5f - textCenterX + centerOffsetX;
+    return DrawTextMeshWithSpriteDX11(
+        context, mesh, textureSRV, offsetX, offsetY, r, g, b, a);
+}

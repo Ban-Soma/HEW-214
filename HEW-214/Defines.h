@@ -13,7 +13,7 @@ static const float fFPS = static_cast<float>(FPS);
 // リソースパス
 #define ASSET(path)	"Assets/"path
 
-#define ASSETFONT "Assets/Fonts/851Gkktt_005.ttf"
+#define ASSETFONT "Assets/Fonts/AbashiriMincho.ttf"
 // 3D空間定義
 #define CMETER(value) (value * 0.01f)
 #define METER(value) (value * 1.0f)
