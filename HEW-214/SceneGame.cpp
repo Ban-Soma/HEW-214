@@ -24,6 +24,8 @@ SceneGame::SceneGame()
 	,m_startCountdownState(StartCountdownState::WaitFadeIn)
 	,m_countdownNum(3.0f)
 	,m_countdownText(m_fontsystem)
+	,m_GameOverState(GameOverState::NowPlay)
+	,m_DeadAnimeTimer(0.5f)
 {
 	// 乱数の初期化
 	srand((unsigned int)time(NULL));
@@ -38,8 +40,8 @@ SceneGame::SceneGame()
 	m_countdownText.SetText("3");
 	m_countdownText.SetMaxWidth(static_cast<float>(SCREEN_WIDTH));
 	m_countdownText.SetAlignment(TextAlignment::Center);
-	m_countdownText.SetPosition(0.0f, SCREEN_HEIGHT / 2.0f - 36.0f);
-	m_countdownText.SetScale(3.0f);
+	m_countdownText.SetPosition(0.0f, SCREEN_HEIGHT / 2.0f - 100.0f);
+	m_countdownText.SetScale(8.0f);
 
 	
 	m_pGround = new Ground();
@@ -202,7 +204,7 @@ void SceneGame::Update()
 {	
 	PROFILE_SCOPE("SceneGame.Update");
 
-	//ステートがフェード待機状態の処理
+	//スタートカウントダウンステートがフェード待機状態の処理
 	if (m_startCountdownState == StartCountdownState::WaitFadeIn)
 	{
 		//フェートが終わっていたらステートをカウントダウンに切り替える
@@ -213,7 +215,7 @@ void SceneGame::Update()
 		return;
 	}
 
-	//ステートがカウントダウン状態の処理
+	//スタートカウントダウンステートがカウントダウン状態の処理
 	if (m_startCountdownState == StartCountdownState::Countdown)
 	{
 		m_countdownNum -= GameTime::UnScaleDeltaTime();//一秒ずつカウントダウン
@@ -229,6 +231,35 @@ void SceneGame::Update()
 		m_countdownText.SetText(std::to_string(number));
 
 		return;
+	}
+
+	if (m_GameOverState == GameOverState::DeadAnime)
+	{
+		m_DeadAnimeTimer -= GameTime::UnScaleDeltaTime();//一秒ずつカウントダウン
+		m_pPlayer->Update();//プレイヤーのアニメーションのため更新する
+		//アニメーションタイマーが０ならステートを切り替える
+		if (m_DeadAnimeTimer <= 0.0f)
+		{
+			m_DeadAnimeTimer = 0.0f;
+			m_GameOverState = GameOverState::FadeIn;
+		}
+		return;
+	}
+
+	//ゲームオーバーステートならシーンを切り替え
+	if (m_pWaveManager->IsGameOver() || m_pWaveManager->IsGameClear() || m_GameOverState == GameOverState::FadeIn)
+	{
+
+		if (NextScene() == -1)
+			SetNext(2);
+
+		return;
+	}
+
+	//ライフゼロなら死亡アニメーション用のステートを切り替え
+	if (m_pPlayer->GetLife() == 0)
+	{
+		m_GameOverState = GameOverState::DeadAnime;
 	}
 
 	//m_pGoal->Update();
@@ -270,15 +301,6 @@ void SceneGame::Update()
 	m_debugInfo.Update();
 	m_uiManager.Update(*m_pPlayer, GameTime::UnScaleDeltaTime());
 
-	//ゲームオーバーステートならシーンを切り替え
-	if (m_pWaveManager->IsGameOver() || m_pPlayer->GetLife() == 0 || m_pWaveManager->IsGameClear())
-	{
-		
-		if (NextScene() == -1)
-			SetNext(2);
-
-		return;
-	}
 	m_effekseer.Update(GameTime::UnScaleDeltaTime());
 }
 

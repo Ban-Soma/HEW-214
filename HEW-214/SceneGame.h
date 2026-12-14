@@ -76,7 +76,17 @@ private:
 	};
 
 	StartCountdownState m_startCountdownState;
-	float m_countdownNum;
+	float m_countdownNum;//カウントダウン用タイマー
+
+	enum GameOverState//ゲームオーバー時のステート管理
+	{
+		NowPlay,//プレイ時
+		DeadAnime,//死亡時のアニメーション
+		FadeIn,//フェードイン開始
+	};
+
+	GameOverState m_GameOverState;
+	float m_DeadAnimeTimer;//ゲームオーバー時のアニメーション時間
 };
 
 #endif // __SCENE_GAME_H__
