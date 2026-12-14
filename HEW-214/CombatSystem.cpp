@@ -370,7 +370,7 @@ void CombatSystem::OnEnemyKilled(Enemy* enemy)
     // カメラシェイク
     if (m_pCamera != nullptr)
     {
-        m_pCamera->StartShake(0.15f, 0.25f);
+        m_pCamera->StartShake(0.5f, 0.25f);
     }
     //エフェクト
     if (m_pEffekseer != nullptr)
