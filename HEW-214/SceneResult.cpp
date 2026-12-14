@@ -59,7 +59,7 @@ void SceneResult::Update()
             SetNext(0); // 0はタイトルシーンを想定 
             m_IsKeyPut = true;
         }
-        else if (state.Gamepad.wButtons & XINPUT_GAMEPAD_A && m_IsKeyPut == false)
+        else if (state.Gamepad.wButtons & XINPUT_GAMEPAD_X && m_IsKeyPut == false)
         {
             m_IsKeyPut = true;
             RequestGameExit();

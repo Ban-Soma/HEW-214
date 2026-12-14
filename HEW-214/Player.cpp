@@ -803,7 +803,10 @@ void Player::AddDashDistance(float distance)
 // 基準ダッシュ距離を増加させる(※現在のダッシュ速度を変更する関数ではない)
 float Player::GetAddDishSpeed(float Addspeed)
 {
-	return m_dashSpeed += Addspeed;
+	
+	m_dashDistance += Addspeed;
+	m_dashSpeed += Addspeed*2.0f;
+	return m_dashSpeed;
 }
 
 // ダッシュの終了判定
@@ -1422,6 +1425,7 @@ Combo* Player::GetCombo()
 void Player::ResetDashSpeed()
 {
 	m_dashSpeed = DASH_SPEED;
+	m_dashDistance = DASH_DISTANCE;
 }
 
 // ==================================================

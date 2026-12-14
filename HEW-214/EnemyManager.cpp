@@ -507,6 +507,7 @@ void EnemyManager::CheckTrajectoryAttack(const std::vector<DirectX::XMFLOAT3>& p
 			{
 				// “G‚Éƒ_ƒ[ƒW‚ð—^‚¦‚é
 				enemy->TakeDamage(1);
+                m_pPlayer->GetCombo()->AddCombo(1);
 				break; // ‚±‚Ì“G‚Í‚à‚¤”»’è‚µ‚È‚¢
 			}
 		}
