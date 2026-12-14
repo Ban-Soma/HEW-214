@@ -155,3 +155,56 @@ void PlayerAfterimage::Draw(
     if (oldBlend) oldBlend->Release();
     if (oldDepth) oldDepth->Release();
 }
+
+
+void PlayerAfterimage::DrawPreview(
+    Model* model, Camera* camera,
+    const DirectX::XMFLOAT3& scale,
+    const DirectX::XMFLOAT3& pos,
+    const DirectX::XMFLOAT3& rotation)
+{
+    if (!model || !camera || !m_pixelShader || !m_blend || !m_depthState)
+        return;
+
+    ID3D11DeviceContext* ctx = GetContext();
+    if (!ctx) return;
+
+    ID3D11BlendState* oldBlend = nullptr;
+    ID3D11DepthStencilState* oldDepth = nullptr;
+    FLOAT oldFactor[4] = {};
+    UINT oldMask = 0;
+    UINT oldStencilRef = 0;
+    ctx->OMGetBlendState(&oldBlend, oldFactor, &oldMask);
+    ctx->OMGetDepthStencilState(&oldDepth, &oldStencilRef);
+
+    ctx->OMSetBlendState(m_blend, nullptr, 0xffffffffu);
+    ctx->OMSetDepthStencilState(m_depthState, 0);
+
+    model->SetVertexShader(ShaderList::GetVS(ShaderList::VS_ANIME));
+    model->SetPixelShader(m_pixelShader.get());
+    ShaderList::SetView(camera->GetViewMatrix());
+    ShaderList::SetProjection(camera->GetProjectionMatrix());
+    if (model->UsesGlobalBones()) model->SetGlobalBones();
+
+    DirectX::XMFLOAT4 tint(0.52f, 0.94f, 1.0f, 0.25f);
+    m_pixelShader->WriteBuffer(0, &tint);
+
+    const auto s = DirectX::XMMatrixScaling(scale.x, scale.y, scale.z);
+    const auto rx = DirectX::XMMatrixRotationX(rotation.x);
+    const auto ry = DirectX::XMMatrixRotationY(rotation.y);
+    const auto rz = DirectX::XMMatrixRotationZ(rotation.z);
+    const auto t = DirectX::XMMatrixTranslation(pos.x, pos.y, pos.z);
+    DirectX::XMFLOAT4X4 world;
+    DirectX::XMStoreFloat4x4(&world,
+        DirectX::XMMatrixTranspose(s * rx * ry * rz * t));
+    ShaderList::SetWorld(world);
+    model->Draw();
+
+    ctx->OMSetBlendState(oldBlend, oldFactor, oldMask);
+    ctx->OMSetDepthStencilState(oldDepth, oldStencilRef);
+    if (oldBlend) oldBlend->Release();
+    if (oldDepth) oldDepth->Release();
+
+    // Leave the model configured for its regular PBR draw path.
+    model->SetPixelShader(ShaderList::GetPS(ShaderList::PS_PBR));
+}

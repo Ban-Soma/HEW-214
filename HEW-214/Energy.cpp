@@ -1,10 +1,15 @@
 #include "Energy.h"
 #include <algorithm>
+#include <cmath>
 
 
 void Energy::Update(float deltaTime)
 {
 	if (!m_isOverheated)return;
+	// ‰ñ•œ‚ª‹ß‚Ã‚­‚Ù‚Ç“_–ÅüŠú‚ğ’Z‚­‚·‚éi0.8•b¨0.22•bj
+	const float progress = (std::max)(0.0f, (std::min)(1.0f, m_energy / MAX_ENERGY));
+	const float period = 0.8f - 0.58f * progress;
+	m_overheatBlinkPhase += 6.28318530718f * (std::max)(0.0f, deltaTime) / period;
 	//‰ñ•œ
 	const float recoverySpeed = MAX_ENERGY / OVERHEAT_TIME;
 
@@ -39,6 +44,7 @@ void Energy::OnDashEnd()
 	{
 		m_energy = 0.0f;
 		m_isOverheated = true;
+		m_overheatBlinkPhase = 0.0f;
 	}
 }
 
@@ -73,3 +79,23 @@ bool Energy::IsOverheated() const
 {
 	return m_isOverheated;
 }
+
+int Energy::GetLampCapacity() const
+{
+	if (DASH_COST <= 0.0f) return 0;
+	return (std::max)(0, static_cast<int>(std::floor(MAX_ENERGY / DASH_COST + 0.0001f)));
+}
+
+int Energy::GetLitLampCount() const
+{
+	if (DASH_COST <= 0.0f) return 0;
+	const int count = static_cast<int>(std::floor((std::max)(0.0f, m_energy) / DASH_COST + 0.0001f));
+	return (std::max)(0, (std::min)(GetLampCapacity(), count));
+}
+
+float Energy::GetOverheatBlink() const
+{
+	if (!m_isOverheated) return 0.0f;
+	return 0.5f + 0.5f * std::sin(m_overheatBlinkPhase);
+}
+

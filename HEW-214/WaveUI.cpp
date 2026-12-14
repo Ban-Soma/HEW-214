@@ -9,62 +9,43 @@
 
 //namespace ... 名前のない空間で、その中に書いた関数、変数をそのcppだけで使えるにする
 namespace {
-    constexpr float kTimeBaseX = SCREEN_WIDTH / 2.0f - 100.0f;
+    constexpr float kTimeBaseX = 0;
     constexpr float kTimeBaseY = 55.0f;
-    constexpr float kTimeBaseScale = 1.2f;
+    constexpr float kTimeBaseScale = 0.2f;
 
     // フォントサイズ48で表示した「00:00」の、scale=1.0時の幅と高さ
     // 実際のフォントに合わせた値を設定してください
-    constexpr float kTimeWidthAtScale1 = 120.0f;
+    constexpr float kTimeWidthAtScale1 = 0.0f;
     constexpr float kTimeHeightAtScale1 = 48.0f;
 }
 bool WaveUI::Initialize(
     ID3D11Device* device,
     ID3D11DeviceContext* context,
-    const std::string& fontPath)
+    FontSystem& fontsystem)
 {
-    Finalize();
-
-    // フォント初期化
-    if (!m_fontSystem.Initialize(
-        device,
-        context,
-        fontPath,
-        48))
-    {
-        return false;
-    }
-
-    // TextObject生成
-    m_waveText =
-        std::make_unique<TextObject>(m_fontSystem);
-
-    m_timeText =
-        std::make_unique<TextObject>(m_fontSystem);
-
-    m_killText =
-        std::make_unique<TextObject>(m_fontSystem);
-
-    // 1920x1080を基準にした仮の位置
+    Finalize();// 1920x1080を基準にした仮の位置
+    m_waveText.reset(new TextObject(fontsystem));
+    m_timeText.reset(new TextObject(fontsystem));
+    m_killText.reset(new TextObject(fontsystem));
     // ※中央揃えではなく左端座標
-    m_waveText->SetPosition(SCREEN_WIDTH / 2-100 , 20.0f);
-    m_timeText->SetPosition(SCREEN_WIDTH / 2 -100, 55.0f);
-    m_killText->SetPosition(SCREEN_WIDTH / 2 -100, 120.0f);
+    m_waveText->SetPosition(0, 20.0f);
+    m_timeText->SetPosition(0, 55.0f);
+    m_killText->SetPosition(0, 120.0f);
 
     // Wave番号
-    m_waveText->SetScale(0.5f);
+    m_waveText->SetScale(0.2f);
     m_waveText->SetColor(
         0.7f, 0.8f, 0.9f, 1.0f
     );
 
     // 残り時間
-    m_timeText->SetScale(1.2f);
+    m_timeText->SetScale(0.25f);
     m_timeText->SetColor(
         1.0f, 1.0f, 1.0f, 1.0f
     );
 
     // 撃破数
-    m_killText->SetScale(0.5f);
+    m_killText->SetScale(0.25f);
     m_killText->SetColor(
         0.2f, 0.8f, 1.0f, 1.0f
     );
@@ -181,6 +162,4 @@ void WaveUI::Finalize()
     m_waveText.reset();
     m_timeText.reset();
     m_killText.reset();
-
-    m_fontSystem.Finalize();
 }

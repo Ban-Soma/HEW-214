@@ -9,6 +9,7 @@
 #include "WallManager.h"
 #include <cstdint>
 #include "PlayerAfterimage.h"
+#include "EnergyOrb.h"
 
 class Enemy;
 class EffekseerManager;
@@ -62,7 +63,10 @@ private:
 	// ダッシュ方向・矢印
 	// ========================================
 	float m_arrowAngle; // 矢印の回転角度
-	bool m_showArrow;   // 矢印を表示するか
+	bool m_showArrow;   // 方向入力があるか
+	bool m_showDashPreview = false;
+	DirectX::XMFLOAT3 m_dashPreviewPos = {};
+	DirectX::XMFLOAT3 m_dashPreviewRotation = {};
 
 
 	// ========================================
@@ -117,6 +121,7 @@ private:
 	// ========================================
 	PlayerTrajectory* m_trajectory; // 軌跡管理
 	Energy* m_pEnergy;              // エネルギー管理
+	EnergyOrb m_energyOrb;
 	Combo* m_pCombo;                // コンボ管理
 	PlayerAfterimage m_afterimage;	//残像エフェクト
 
@@ -153,7 +158,7 @@ public:
 		const DirectX::XMFLOAT4X4& lightProjection
 	);
 
-	void DrawArrow(); // 矢印の描画
+	void UpdateDashPreview(); // ダッシュ到着地点の予測
 
 
 	// ========================================

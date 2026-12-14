@@ -3,7 +3,7 @@
 #include "Rect2DRenderer.h"
 #include <algorithm>
 #include <string>
-
+#include "Defines.h"
 void ComboUI::Init(FontSystem& fontsystem)
 {
     m_comboText.reset(new TextObject(fontsystem));
@@ -15,10 +15,10 @@ void ComboUI::Init(FontSystem& fontsystem)
     m_rankPopTimer = 0.0f;
     m_timeRatio = 0.0f;
     m_comboText->SetText("0");
-    m_comboText->SetScale(1.5f);
+    m_comboText->SetScale(0.2f);
 
     m_rankText->SetText("Normal");
-    m_rankText->SetScale(1.2f);
+    m_rankText->SetScale(0.18f);
 }
 ComboUI::Rank ComboUI::CalculateRank(int comboCount)const
 {
@@ -155,11 +155,11 @@ void ComboUI::Draw(ID3D11DeviceContext* context, Rect2DRenderer& renderer)
     const float pop = m_popTimer / POP_DURATION;
 
     const float numberScale =
-        2.5f * (1.0f + 0.30f * pop * pop);
+        0.2f * (1.0f + 0.30f * pop * pop);
 
     m_comboText->SetScale(numberScale);
     m_comboText->SetPosition(
-        panelX + 70.0f,
+        SCREEN_WIDTH/2 - 100.0f,
         centerY - 35.0f);
 
     m_comboText->SetColor(r, g, b, alpha);
@@ -169,11 +169,11 @@ void ComboUI::Draw(ID3D11DeviceContext* context, Rect2DRenderer& renderer)
         m_rankPopTimer / 0.3f;
 
     const float rankScale =
-        1.2f * (1.0f + 0.25f * rankPop);
+        0.18f * (1.0f + 0.25f * rankPop);
 
     m_rankText->SetScale(rankScale);
     m_rankText->SetPosition(
-        panelX + 70.0f,
+        SCREEN_WIDTH/2-100.0f,
         centerY - 75.0f);
 
     m_rankText->SetColor(r, g, b, alpha);

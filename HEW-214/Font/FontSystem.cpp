@@ -326,5 +326,5 @@ void FontSystem::DrawMesh(const TextMesh& mesh,float x,float y, float  r, float 
     if (!m_initialized)return;
     if (!m_atlasTexture.IsValid())return;
     if (!mesh.IsValid())return;
-    DrawTextMeshWithSpriteDX11(m_context, mesh, m_atlasTexture.srv, x, y, r, g, b, a);
+    DrawTextMeshCenteredDX11(m_context, mesh, m_atlasTexture.srv, x, y, r, g, b, a);
 }

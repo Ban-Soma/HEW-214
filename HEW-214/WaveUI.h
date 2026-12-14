@@ -10,7 +10,7 @@ class WaveManager;
 class WaveUI
 {
 public:
-    bool Initialize(ID3D11Device* device,ID3D11DeviceContext* context,const std::string& fontPath);
+    bool Initialize(ID3D11Device* device,ID3D11DeviceContext* context,FontSystem& fontsystem);
     void Update(const WaveManager& waveManager);
 
     void Draw();
@@ -19,7 +19,7 @@ public:
     
 
 private:
-    FontSystem m_fontSystem;
+    
 
     std::unique_ptr<TextObject> m_waveText;
     std::unique_ptr<TextObject> m_timeText;
