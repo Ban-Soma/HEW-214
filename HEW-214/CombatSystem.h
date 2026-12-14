@@ -31,6 +31,7 @@ public:
 	void SetWaveManager(WaveManager* manager);
 	//ƒGƒtƒFƒNƒg‚Ì“o˜^
 	void SetEffekseerManager(EffekseerManager* manager);
+	void CheckTrajectoryAttack(const std::vector<DirectX::XMFLOAT3>& points);
 private:
 
 private:
@@ -49,6 +50,7 @@ private:
     // “GŒ‚”j‚Ì‹¤’Êˆ—
     void OnEnemyKilled(Enemy* enemy);
 	void SpawnWallReflectionEffect(const DirectX::XMFLOAT3& hitPosition,const DirectX::XMFLOAT3& hitNormal);
+
 	
 private:
 	Player* m_pPlayer;

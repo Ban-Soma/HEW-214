@@ -329,7 +329,11 @@ void Enemy::TakeDamage(int damage)
 		if (m_EnemyLife <= 0) return; // ‚·‚Å‚ÉŽ€‚ñ‚Å‚¢‚éê‡‚Íˆ—‚µ‚È‚¢
 
 		m_EnemyLife -= damage;// ƒ_ƒ[ƒW‚ðŽó‚¯‚é
+		if (m_EnemyLife == 0)
+		{
+			
 
+		}
 		if (m_EnemyLife < 0)// “G‚Ì‘Ì—Í‚ª0–¢–ž‚É‚È‚ç‚È‚¢‚æ‚¤‚É‚·‚é
 			m_EnemyLife = 0;
 }

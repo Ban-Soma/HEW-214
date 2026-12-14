@@ -240,7 +240,7 @@ void SceneGame::Update()
 	m_pEnemyManager->UpdateEnemyManager();
 
 	// 爆発の更新
-	m_explosion.Update(m_pPlayer, m_pEnemyManager, &m_effekseer);
+	m_explosion.Update(m_pPlayer, m_combatSystem, &m_effekseer);
 
 	//当たり判定,コンボなどの更新
 	m_combatSystem->Update();
