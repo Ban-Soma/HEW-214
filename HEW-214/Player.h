@@ -62,7 +62,10 @@ private:
 	// ダッシュ方向・矢印
 	// ========================================
 	float m_arrowAngle; // 矢印の回転角度
-	bool m_showArrow;   // 矢印を表示するか
+	bool m_showArrow;   // 方向入力があるか
+	bool m_showDashPreview = false;
+	DirectX::XMFLOAT3 m_dashPreviewPos = {};
+	DirectX::XMFLOAT3 m_dashPreviewRotation = {};
 
 
 	// ========================================
@@ -153,7 +156,7 @@ public:
 		const DirectX::XMFLOAT4X4& lightProjection
 	);
 
-	void DrawArrow(); // 矢印の描画
+	void UpdateDashPreview(); // ダッシュ到着地点の予測
 
 
 	// ========================================

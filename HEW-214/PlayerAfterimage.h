@@ -18,6 +18,10 @@ public:
         const DirectX::XMFLOAT3& to,
         const DirectX::XMFLOAT3& rotation);
     void Draw(Model* model, Camera* camera, const DirectX::XMFLOAT3& scale);
+    void DrawPreview(Model* model, Camera* camera,
+        const DirectX::XMFLOAT3& scale,
+        const DirectX::XMFLOAT3& pos,
+        const DirectX::XMFLOAT3& rotation);
 
 private:
     struct Ghost

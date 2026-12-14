@@ -106,6 +106,7 @@ void Player::Update()
 
 	// ***** 状態別の更新処理 *****
 	UpdateState();
+	UpdateDashPreview();
 
 	// ***** 入力履歴の保存 *****
 	m_prevRT = m_nowRT;
@@ -126,6 +127,7 @@ void Player::ResetFrameData()
 
 	// 方向入力がなければ矢印を表示しない
 	m_showArrow = false;
+	m_showDashPreview = false;
 
 	// 前フレームの移動予定を無効化
 	m_hasDashStep = false;
@@ -183,11 +185,31 @@ void Player::Draw()
 			m_pModel->Draw(i);
 		}
 	}
-	CollisionManager::DrawDebugSphere(m_pos, PLAYER_COLLISION+0.3);
 	// 軌跡の描画
 	m_trajectory->Draw(m_pCamera);
 	//矢印の描画
-	if (m_showArrow) DrawArrow();
+	if (m_showDashPreview && m_pModel && m_pCamera)
+	{
+		DirectX::XMFLOAT3 lineStart = m_pos;
+		DirectX::XMFLOAT3 lineEnd = m_dashPreviewPos;
+		lineStart.y += 0.08f;
+		lineEnd.y += 0.08f;
+
+		DirectX::XMFLOAT4X4 lineWorld;
+		DirectX::XMStoreFloat4x4(&lineWorld,
+			DirectX::XMMatrixTranspose(DirectX::XMMatrixIdentity()));
+		Geometory::SetWorld(lineWorld);
+		Geometory::SetView(m_pCamera->GetViewMatrix());
+		Geometory::SetProjection(m_pCamera->GetProjectionMatrix());
+		Geometory::AddLine(lineStart, lineEnd,
+			DirectX::XMFLOAT4(0.9f, 0.35f, 0.35f, 1.0f));
+		
+		Geometory::DrawLines();
+
+		m_afterimage.DrawPreview(
+			m_pModel, m_pCamera, m_scale,
+			m_dashPreviewPos, m_dashPreviewRotation);
+	}
 }
 
 void Player::DrawShadow(
@@ -242,32 +264,44 @@ void Player::DrawShadow(
 	m_pModel->DrawShadow();
 }
 
-void Player::DrawArrow()
+void Player::UpdateDashPreview()
 {
-	//プレイヤーの足元の高さ
-	float arrowY = m_pos.y - m_scale.y * 0.5f + 0.03f;
+	m_showDashPreview = false;
 
-	//矢印の読み込み
-	 // 矢印を構成するパーツの描画
-	auto DrawArrowPart = [&](float x, float z,
-		float scaleX, float scaleZ,
-		float angle)
+	// No preview while dashing, incapacitated, or without directional input.
+	if (!m_showArrow || !CanStartDash() || !m_pModel || !m_pCamera)
+		return;
+
+	const float lenSq = m_stickDirX * m_stickDirX + m_stickDirZ * m_stickDirZ;
+	if (lenSq <= 0.000001f || m_dashDistance <= 0.0f)
+		return;
+
+	const float invLen = 1.0f / std::sqrt(lenSq);
+	const float dirX = m_stickDirX * invLen;
+	const float dirZ = m_stickDirZ * invLen;
+
+	const DirectX::XMFLOAT3 start = m_pos;
+	DirectX::XMFLOAT3 end = start;
+	end.x += dirX * m_dashDistance;
+	end.z += dirZ * m_dashDistance;
+
+	// Preview up to the first wall. Reflection after contact is not simulated.
+	if (m_pWallManager)
+	{
+		WallManager::WallHit hit = {};
+		if (m_pWallManager->SweepCircleXZ(start, end, PLAYER_COLLISION, hit))
 		{
-			DirectX::XMMATRIX S = DirectX::XMMatrixScaling(scaleX, 0.025f, scaleZ);
-			DirectX::XMMATRIX T = DirectX::XMMatrixTranslation(x, 0.0f, z);
-			DirectX::XMMATRIX R = DirectX::XMMatrixRotationY(m_arrowAngle + angle);
-			DirectX::XMMATRIX TPlayer = DirectX::XMMatrixTranslation(m_pos.x, arrowY, m_pos.z);
-			DirectX::XMMATRIX mat = S * T * R * TPlayer;
-			mat = DirectX::XMMatrixTranspose(mat);
-			DirectX::XMFLOAT4X4 fMat;
-			DirectX::XMStoreFloat4x4(&fMat, mat);
+			const float safeT = (std::max)(0.0f,
+				(std::min)(1.0f, hit.t - 0.01f));
+			end.x = start.x + dirX * m_dashDistance * safeT;
+			end.z = start.z + dirZ * m_dashDistance * safeT;
+		}
+	}
 
-			Geometory::SetWorld(fMat);
-			Geometory::DrawBox();
-		};
-
-	// 矢印の棒部分
-	DrawArrowPart(0.0f, 0.20f, 0.04f, ARROW_SCALE_Z, 0.0f);
+	m_dashPreviewPos = end;
+	m_dashPreviewRotation = m_rotation;
+	m_dashPreviewRotation.y = std::atan2(dirX, dirZ);
+	m_showDashPreview = true;
 }
 
 // ==================================================
