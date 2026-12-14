@@ -26,12 +26,18 @@ public:
    
 
     
+
+    // プレイヤー被弾時
+    bool LoadDamageEffect(const char16_t* path);
+
+    
     // エフェクトの再生
     Effekseer::Handle Play(float x,float y,float z);
     Effekseer::Handle PlayTrailEffect(const DirectX::XMFLOAT3& position,float scale = 0.15f,float speed = 1.0f,float rotationY = 0.0f);
     Effekseer::Handle PlayDashEndEffect(const DirectX::XMFLOAT3& pos,float scale = 0.3f,float speed = 1.0f);
     Effekseer::Handle PlayEnemyDeathEffect(const DirectX::XMFLOAT3& pos,float scale = 0.25f,float speed = 1.5f);
     Effekseer::Handle PlayTrajectoryExplosionEffect(const DirectX::XMFLOAT3& pos, float scale = 0.5f, float speed = 1.0f);
+    Effekseer::Handle PlayDamageEffect(const DirectX::XMFLOAT3& pos, float scale = 0.25f, float speed = 1.0f);
     // エフェクトの停止
     void Stop(Effekseer::Handle handle);
 
@@ -53,6 +59,8 @@ private:
     Effekseer::EffectRef m_trajectoryExplosionEffect;
     //敵撃破エフェクト
     Effekseer::EffectRef m_enemyDeathEffect;
+    //プレイヤー被弾エフェクト
+    Effekseer::EffectRef m_damageEffect;
     // DirectX11用Renderer
     EffekseerRendererDX11::RendererRef m_renderer;
 
