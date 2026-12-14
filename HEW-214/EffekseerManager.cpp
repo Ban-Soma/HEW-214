@@ -173,16 +173,8 @@ bool EffekseerManager::LoadTrajectoryExplosionEffect(const char16_t* path)
 {
     if (m_manager.Get() == nullptr || path == nullptr)
         return false;
-bool EffekseerManager::LoadDamageEffect(const char16_t* path)
-{
-    if (m_manager.Get() == nullptr || path == nullptr)
-        return false;
 
     m_trajectoryExplosionEffect = Effekseer::Effect::Create(
-        m_manager,
-        path
-    );
-    m_damageEffect = Effekseer::Effect::Create(
         m_manager,
         path
     );
@@ -192,9 +184,18 @@ bool EffekseerManager::LoadDamageEffect(const char16_t* path)
 
 
 
+bool EffekseerManager::LoadDamageEffect(const char16_t* path)
+{
+    if (m_manager.Get() == nullptr || path == nullptr)
+        return false;
+
+    m_damageEffect = Effekseer::Effect::Create(
+        m_manager,
+        path
+    );
+
     return m_damageEffect.Get() != nullptr;
 }
-
 
 
 Effekseer::Handle EffekseerManager::Play(
