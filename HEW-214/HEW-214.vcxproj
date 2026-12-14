@@ -173,6 +173,7 @@ EffekseerRendererDX11d.lib;%(AdditionalDependencies)</AdditionalDependencies>
     <ClCompile Include="Energy.cpp" />
     <ClCompile Include="Enemy.cpp" />
     <ClCompile Include="EnemyManager.cpp" />
+    <ClCompile Include="EnergyOrb.cpp" />
     <ClCompile Include="EnergyUI.cpp" />
     <ClCompile Include="Explosion.cpp" />
     <ClCompile Include="Fade.cpp" />
@@ -267,6 +268,7 @@ EffekseerRendererDX11d.lib;%(AdditionalDependencies)</AdditionalDependencies>
     <ClInclude Include="Energy.h" />
     <ClInclude Include="Enemy.h" />
     <ClInclude Include="EnemyManager.h" />
+    <ClInclude Include="EnergyOrb.h" />
     <ClInclude Include="EnergyUI.h" />
     <ClInclude Include="Explosion.h" />
     <ClInclude Include="Fade.h" />

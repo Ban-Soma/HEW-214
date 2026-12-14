@@ -9,6 +9,7 @@
 #include "WallManager.h"
 #include <cstdint>
 #include "PlayerAfterimage.h"
+#include "EnergyOrb.h"
 
 class Enemy;
 class EffekseerManager;
@@ -120,6 +121,7 @@ private:
 	// ========================================
 	PlayerTrajectory* m_trajectory; // 軌跡管理
 	Energy* m_pEnergy;              // エネルギー管理
+	EnergyOrb m_energyOrb;
 	Combo* m_pCombo;                // コンボ管理
 	PlayerAfterimage m_afterimage;	//残像エフェクト
 

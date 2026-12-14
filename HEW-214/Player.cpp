@@ -59,6 +59,8 @@ Player::Player()
 {
 	m_pCombo = new Combo(this);
 	m_pEnergy = new Energy;
+	!m_energyOrb.Initialize();
+		
 	m_trajectory = new PlayerTrajectory;
 }
 
@@ -68,6 +70,7 @@ Player::~Player()
 	SAFE_DELETE(m_pEnergy);
 	SAFE_DELETE(m_pCombo);
 	m_afterimage.Shutdown();
+	m_energyOrb.Shutdown();
 	SAFE_DELETE(m_pModel);
 }
 
@@ -93,6 +96,7 @@ void Player::Update()
 	}
 
 	m_pEnergy->Update(dt);
+	m_energyOrb.Update(dt);
 	// オーバーヒート演出更新
 	OverheatEffect::Update(m_pEnergy->IsOverheated(),GameTime::UnScaleDeltaTime());
 	//残像エフェクトの更新
@@ -184,6 +188,14 @@ void Player::Draw()
 			//モデルの描画(内部的に一括で行っていた描画処理を、メッシュごとの描画処理に変更)
 			m_pModel->Draw(i);
 		}
+	}
+	if (m_pEnergy && m_pCamera)
+	{
+		m_energyOrb.Draw(
+			*m_pEnergy,
+			*m_pCamera,
+			m_pos
+		);
 	}
 	// 軌跡の描画
 	m_trajectory->Draw(m_pCamera);
