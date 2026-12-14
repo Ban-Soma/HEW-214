@@ -277,14 +277,14 @@ void CombatSystem::OnEnemyKilled(Enemy* enemy)
     // 雷エフェクト
     LightningSettings settings;
 
-    settings.width = 0.007f;
-    settings.jitter = 0.06f;
-    settings.segments = 12;
-    settings.lifetime = 0.15f;
+    settings.width = 0.02f;
+    settings.jitter = 0.12f;
+    settings.segments = 24;
+    settings.lifetime = 0.30f;
     settings.refreshInterval = 0.035f;
     settings.branchProbability = 0.25f;
-    settings.branchLength = 0.30f;
-    settings.maxBranches = 6;
+    settings.branchLength = 0.60f;
+    settings.maxBranches = 12;
 
     DirectX::XMFLOAT3 effectPos = enemyPos;
     effectPos.y = 0.5f;
@@ -298,13 +298,7 @@ void CombatSystem::OnEnemyKilled(Enemy* enemy)
     GameTime::Killslow();
     //コンボの加算
     m_pPlayer->GetCombo()->AddCombo(1);
-  
-    if (m_pPlayer->GetCombo()->GetCombo() <= 30) {
-        //スピードの加算
-        m_pPlayer->GetAddDishSpeed(0.3f);
-        //距離の加算
-        m_pPlayer->AddDashDistance(0.2f);
-    }
+
     // カメラシェイク
     if (m_pCamera != nullptr)
     {

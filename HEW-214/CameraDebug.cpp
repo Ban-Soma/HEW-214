@@ -9,7 +9,7 @@
 CameraDebug::CameraDebug()
 	:m_radXZ(0.0f)
 	,m_radY(0.0f)
-	,m_radius(METER(8.0f))
+	,m_radius(METER(16.0f))
 {
 	m_radY =  CAMERA_RADY;
 }

@@ -35,6 +35,11 @@ void Combo::AddCombo(int num)
 
 	m_CountCombo += (std::min)(num,999-m_CountCombo);
 	m_comboTimer = COMBO_DURATION;
+
+	if (m_pPlayer->GetCombo()->GetCombo() <= 30) {
+		//スピードの加算
+		m_pPlayer->GetAddDishSpeed(0.2f);
+	}
 }
 
 void Combo:: ResetCombo()
