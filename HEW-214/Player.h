@@ -331,6 +331,7 @@ private:
 	void ChangeAnimation(Model::AnimeNo anime, bool loop);
 
 	void UpdateDamageFlash();
+	void UpdateDamageEffect();
 
 	// ========================================
 	// ダッシュ速度管理

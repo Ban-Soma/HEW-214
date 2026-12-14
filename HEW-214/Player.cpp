@@ -1273,6 +1273,7 @@ void Player::UpdateDamageFlash()
 		}
 	}
 }
+
 // ==================================================
 // エフェクト
 // ==================================================
@@ -1295,6 +1296,27 @@ void Player::UpdateDashEffectPosition()
 		effectPos
 	);
 
+}
+
+void Player::UpdateDamageEffect()
+{
+	if (m_pEffekseer == nullptr) return;
+
+	DirectX::XMFLOAT3 effectPos = m_pos;
+	effectPos.y += 0.5f;
+
+	const Effekseer::Handle handle =
+		m_pEffekseer->PlayDamageEffect(
+			effectPos,
+			m_pos.y + 0.5f,
+			m_pos.z
+		);
+
+	m_pEffekseer->PlayDamageEffect(
+		effectPos,
+		0.25,
+		1.0f
+	);
 }
 
 void Player::SetEffekseerManager(
@@ -1345,7 +1367,7 @@ void Player::DeadPlayerAction()
 {
 	const float dt = GameTime::DeltaTime();
 
-	constexpr float targetAngle = DirectX::XM_PIDIV2; // 90度
+	constexpr float targetAngle = DirectX::XM_PIDIV4; // 90度
 	constexpr float fallSpeed = 2.5f;                  // ラジアン/秒
 
 	const float difference = targetAngle - m_rotation.z;
@@ -1371,6 +1393,8 @@ void Player::TakeDamage(int damage)
 
 	m_damageFlashTimer = DAMAGE_FLASH_TIME;
 	m_isVisible = false;
+
+	UpdateDamageEffect();
 
 	ResetDashSpeed();
 	//カメラシェイク

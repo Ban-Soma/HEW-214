@@ -154,6 +154,10 @@ SceneGame::SceneGame()
 	{
 		OutputDebugStringA("EnemyDeath effect load failed\n");
 	}
+	if (!m_effekseer.LoadDamageEffect(u"Assets/Effekseer/MonsterRoar.efk"))
+	{
+		OutputDebugStringA("Damage effect load failed\n");
+	}
 	m_pPlayer->SetEffekseerManager(&m_effekseer);
 	m_combatSystem->SetEffekseerManager(&m_effekseer);
 	ID3D11Device* device = GetDevice();
