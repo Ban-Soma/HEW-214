@@ -98,7 +98,7 @@ void Player::Update()
 	m_pEnergy->Update(dt);
 	m_energyOrb.Update(dt);
 	// オーバーヒート演出更新
-	OverheatEffect::Update(m_pEnergy->IsOverheated(),GameTime::UnScaleDeltaTime());
+	OverheatEffect::Update(IsOverHeated(),GameTime::UnScaleDeltaTime());
 	//残像エフェクトの更新
 	m_afterimage.Update(dt);
 	// ***** 先行入力の有効時間更新 *****
@@ -106,6 +106,10 @@ void Player::Update()
 
 	// ***** 入力処理 *****
 	UpdateInput();
+
+	// フィーバー更新処理
+	UpdateFever();
+
 	UpdateDashInput();
 
 	// ***** 状態別の更新処理 *****
@@ -128,6 +132,9 @@ void Player::ResetFrameData()
 {
 	// 現在のRT入力状態を初期化
 	m_nowRT = false;
+
+	// フィーバーボタンの入力状態を初期化
+	m_nowFeverButton = false;
 
 	// 方向入力がなければ矢印を表示しない
 	m_showArrow = false;
@@ -377,6 +384,9 @@ void Player::UpdateControllerInput()
 	if (XInputGetState(0, &state) != ERROR_SUCCESS) return;
 	//r2トリガーの入力処理
 	m_nowRT = state.Gamepad.bRightTrigger > 30;
+	// フィーバー発動用のYボタン入力
+	m_nowFeverButton = (state.Gamepad.wButtons & XINPUT_GAMEPAD_Y) != 0;
+
 	// ***** 左スティック入力 *****
 
 	// スティック入力を約-1.0～1.0の範囲に変換
@@ -601,7 +611,7 @@ bool Player::CanStartDash() const
 	}
 
 	// オーバーヒート中は開始できない
-	if (m_pEnergy->IsOverheated())
+	if (IsOverHeated())
 	{
 		return false;
 	}
@@ -658,7 +668,10 @@ void Player::StartDash(float dirX, float dirZ)
 	m_autoDashTimer = 0.0f;
 
 	// エネルギー消費
-	m_pEnergy->ConsumeDash();
+	if (!IsFever())
+	{
+		m_pEnergy->ConsumeDash();
+	}
 
 	// 軌跡の開始地点
 	m_trajectory->AddPoint(m_pos);
@@ -950,6 +963,11 @@ void Player::EndDash()
 	ChangeAnimation(m_idleAnime, true);
 }
 
+void Player::ResetDashSpeed()
+{
+	m_dashSpeed = DASH_SPEED;
+	m_dashDistance = DASH_DISTANCE;
+}
 
 
 // ==================================================
@@ -1017,7 +1035,7 @@ void Player::UpdateDashInput()
 	if (IsDashing())
 	{
 		// ダッシュ中にボタンが押され、方向が指定されている場合
-		if (dashPressed && m_showArrow && !m_pEnergy->IsOverheated())
+		if (dashPressed && m_showArrow && !IsOverHeated())
 		{
 			// 次のダッシュ入力として保存
 			SaveDashBuffer(m_stickDirX,m_stickDirZ);
@@ -1034,7 +1052,7 @@ void Player::UpdateDashInput()
 	}
 
 	// 手動ダッシュの開始条件
-	if (dashPressed && m_showArrow && !m_pEnergy->IsOverheated())
+	if (dashPressed && m_showArrow && !IsOverHeated())
 	{
 		// 古い先行入力を消去
 		ClearDashBuffer();
@@ -1152,7 +1170,7 @@ void Player::SaveDashBuffer(float dirX, float dirZ)
 		return;
 
 	// オーバーヒート中は保存しない
-	if (m_pEnergy->IsOverheated())
+	if (IsOverHeated())
 		return;
 
 
@@ -1204,7 +1222,7 @@ void Player::UpdateDashBuffer()
 	// ***** 入力を無効化する条件 *****
 
 	// オーバーヒート中は先行入力を消去
-	if (m_pEnergy->IsOverheated())
+	if (IsOverHeated())
 	{
 		ClearDashBuffer();
 		return;
@@ -1447,6 +1465,10 @@ void Player::DeadPlayerAction()
 
 void Player::TakeDamage(int damage)
 {
+	// フィーバー中はダメージを受けない
+	if (IsFever())
+		return;
+
 	m_Life = (std::max)(0, m_Life - damage);
 
 	m_damageFlashTimer = DAMAGE_FLASH_TIME;
@@ -1494,6 +1516,10 @@ const Energy* Player::GetEnergy() const
 
 bool Player::IsOverHeated() const
 {
+	// フィーバー中はオーバーヒートを無視
+	if (IsFever())
+		return false;
+
 	return m_pEnergy->IsOverheated();
 }
 
@@ -1501,11 +1527,55 @@ Combo* Player::GetCombo()
 {
 	return m_pCombo;
 }
-void Player::ResetDashSpeed()
+
+
+// ==================================================
+// フィーバータイム更新処理
+// ==================================================
+
+// フィーバー更新処理
+void Player::UpdateFever()
 {
-	m_dashSpeed = DASH_SPEED;
-	m_dashDistance = DASH_DISTANCE;
+	// 死亡時はフィーバー終了
+	if (m_state == State::DEAD)
+	{
+		m_fever.End();
+		return;
+	}
+
+	// スロー演出の影響を受けない時間
+	m_fever.Update(GameTime::UnScaleDeltaTime());
+
+	// FキーorYボタンが押された瞬間を判定
+	const bool feverPrassed = IsKeyTrigger('F') || (m_nowFeverButton && !m_prevFeverButton);
+
+	// フィーバー開始
+	if (feverPrassed)
+	{
+		if (m_fever.Start())
+		{
+			// 被弾時の点滅を解除
+			m_damageFlashTimer = 0.0f;
+			m_isVisible = true;
+		}
+	}
 }
+
+Fever* Player::GetFever()
+{
+	return &m_fever;
+}
+
+const Fever* Player::GetFever() const
+{
+	return &m_fever;
+}
+
+bool Player::IsFever() const
+{
+	return m_fever.IsActive();
+}
+
 
 // ==================================================
 // 軌跡爆破

@@ -45,6 +45,7 @@ void UIManager::Update(Player& player,float deltaTime)
         m_energyUI.Update(*energy,deltaTime);
     }
     m_comboUI.Update(player.GetCombo()->GetCombo(),player.GetCombo()->GetComboTimeRatio(), deltaTime);
+    m_feverUI.Update(*player.GetFever());
 }
 
 void UIManager::Draw(ID3D11DeviceContext* context)
@@ -60,6 +61,7 @@ void UIManager::Draw(ID3D11DeviceContext* context)
     
 
     m_comboUI.Draw(context, m_rectRenderer);
+    m_feverUI.Draw(context, m_rectRenderer);
 }
 
 bool UIManager::ConsumeLifeDamageEvent()

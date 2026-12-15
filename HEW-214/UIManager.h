@@ -7,6 +7,7 @@
 #include "EnergyUI.h"
 #include "Rect2DRenderer.h"
 #include "ComboUI.h"
+#include "FeverUI.h"
 class Player;
 class FontSystem;
 class UIManager
@@ -28,6 +29,7 @@ private:
     EnergyUI m_energyUI;
     ComboUI m_comboUI;
     Rect2DRenderer m_rectRenderer;
+    FeverUI m_feverUI;
 
     bool m_initialized = false;
 };

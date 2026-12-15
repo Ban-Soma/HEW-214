@@ -324,6 +324,9 @@ void CombatSystem::OnEnemyKilled(Enemy* enemy)
     // ƒGƒlƒ‹ƒM[‰ñ•œ
     m_pPlayer->GetEnergy()->OnEnemyKilled();
 
+    // ƒtƒB[ƒo[ƒQ[ƒW‰ÁŽZ
+    m_pPlayer->GetFever()->OnEnemyKilled();
+
     // Wave‚ÌŒ‚”j”‚ð‰ÁŽZ
     if (m_pWaveManager != nullptr)
     {
@@ -384,6 +387,10 @@ void CombatSystem::OnEnemyKilled(Enemy* enemy)
 void CombatSystem::UpdateNormalCombat()
 {
     // HP‚ª0ˆÈ‰º‚È‚ç”í’e”»’è‚ðs‚í‚È‚¢
+
+    // ƒtƒB[ƒo[’†‚Í”í’e”»’è‚ðs‚í‚È‚¢
+    if (m_pPlayer->IsFever())
+        return;
     
     // –³“GŽžŠÔ’†‚Í”í’e‚µ‚È‚¢
     if (m_damageCooldown > 0.0f)

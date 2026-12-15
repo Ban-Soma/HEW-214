@@ -67,6 +67,11 @@ static constexpr float DASH_COST = 50.0f;
 static constexpr float KILL_RECOVERY = 100.0f;
 static constexpr float OVERHEAT_TIME = 1.0f;
 
+// フィーバータイム
+constexpr float MAX_FEVER       = 50.0f;
+constexpr float FEVER_KILL_GAIN = 1.0f;
+constexpr float FEVER_TIME      = 10.0f;
+
 //グラウンド
 static constexpr float GROUND_SCALE = 80.0f;//フィールド大きさ
 

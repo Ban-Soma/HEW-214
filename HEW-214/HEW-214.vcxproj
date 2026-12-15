@@ -178,6 +178,8 @@ EffekseerRendererDX11d.lib;%(AdditionalDependencies)</AdditionalDependencies>
     <ClCompile Include="Explosion.cpp" />
     <ClCompile Include="Fade.cpp" />
     <ClCompile Include="FadeBlack.cpp" />
+    <ClCompile Include="Fever.cpp" />
+    <ClCompile Include="FeverUI.cpp" />
     <ClCompile Include="FloorRenderer.cpp" />
     <ClCompile Include="Font\AtlasTexture.cpp" />
     <ClCompile Include="Font\BinaryReader.cpp" />
@@ -273,6 +275,8 @@ EffekseerRendererDX11d.lib;%(AdditionalDependencies)</AdditionalDependencies>
     <ClInclude Include="Explosion.h" />
     <ClInclude Include="Fade.h" />
     <ClInclude Include="FadeBlack.h" />
+    <ClInclude Include="Fever.h" />
+    <ClInclude Include="FeverUI.h" />
     <ClInclude Include="FloorRenderer.h" />
     <ClInclude Include="Font\AtlasTexture.h" />
     <ClInclude Include="Font\BinaryReader.h" />
