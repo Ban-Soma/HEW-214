@@ -418,6 +418,11 @@ void Player::UpdateControllerInput()
 		const float moveX = right.x * x + forward.x * z;
 		const float moveZ = right.z * x + forward.z * z;
 
+		if (state.Gamepad.wButtons & XINPUT_GAMEPAD_B)
+		{
+			m_Life = PLAYER_LIFE;
+		}
+
 		// “ü—Í•ûŒü‚ğİ’è
 		SetInputDirection(moveX, moveZ);
 
