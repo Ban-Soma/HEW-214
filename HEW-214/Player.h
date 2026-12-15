@@ -10,6 +10,7 @@
 #include <cstdint>
 #include "PlayerAfterimage.h"
 #include "EnergyOrb.h"
+#include "Fever.h"
 
 class Enemy;
 class EffekseerManager;
@@ -58,6 +59,9 @@ private:
 	float m_stickDirX;   // X軸の入力方向を保持
 	float m_stickDirZ;   // Z軸の入力方向を保持
 
+	// フィーバー発動用ボタン
+	bool m_prevFeverButton = false; // 前フレーム
+	bool m_nowFeverButton = false;  // 現在フレーム
 
 	// ========================================
 	// ダッシュ方向・矢印
@@ -124,6 +128,7 @@ private:
 	EnergyOrb m_energyOrb;
 	Combo* m_pCombo;                // コンボ管理
 	PlayerAfterimage m_afterimage;	//残像エフェクト
+	Fever m_fever;                  // フィーバータイム
 
 	// ========================================
 	// 外部クラスへの参照
@@ -266,6 +271,14 @@ public:
 
 	Combo* GetCombo();
 
+	// ========================================
+	// フィーバータイム
+	// ========================================
+	Fever* GetFever();
+	const Fever* GetFever() const;
+
+	bool IsFever() const;
+
 
 	// ========================================
 	// 外部クラスの設定・取得
@@ -315,6 +328,8 @@ private:
 	// ダッシュ開始条件の判定
 	bool CanStartDash() const;
 
+	// フィーバー更新処理
+	void UpdateFever();
 
 	// ========================================
 	// 先行入力
