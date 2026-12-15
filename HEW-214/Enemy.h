@@ -43,6 +43,7 @@ protected:
 	int m_EnemyLife; //“G‚ÌHP
 	float m_DeadTimer;
 
+
 	Player* m_pPlayer;
 	State m_State;
 	Model* m_pModel;
@@ -99,4 +100,12 @@ protected:
 	void UpdateDead();
 	void UpdateDeadEnd();
 	void ChangeAnimation(Model::AnimeNo anime, bool loop = true);
+
+public:
+	//“|‚µ‚½‚ç‘Ì—Í‚ð‰ñ•œ‚·‚é
+	void SetHealDrop(bool enabled);
+	bool HasHealDrop() const;
+	void AddPlayerHeal(Player* player);
+private:
+	bool m_hasHealDrop = false;
 };

@@ -2,6 +2,9 @@
 
 #include <DirectXMath.h>
 #include "ShockWave.h"
+#include "Model.h"
+#include "Camera.h"
+
 
 class Bullet
 {
@@ -33,4 +36,10 @@ public:
     bool IsAlive() const;
     
     DirectX::XMFLOAT3 GetPos()const;
+
+    //ƒ‚ƒfƒ‹ŠÖŒW
+    Model* m_pModel;
+    Camera* m_pCamera;
+    void SetCamera(Camera* m_pCamera);
+    bool LoadBulletFbx(const char* file);
 };

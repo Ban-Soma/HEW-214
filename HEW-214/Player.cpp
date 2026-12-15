@@ -464,6 +464,14 @@ Player::State Player::GetState()
 	return m_state;
 }
 
+void Player::Heal(int amount)
+{
+	if (amount <= 0 || m_Life >= PLAYER_LIFE)
+		return;
+
+	m_Life = (std::min)(PLAYER_LIFE, m_Life + amount);
+}
+
 // ========================================
 // ó‘Ô•Ê‚ÌXVˆ—
 // ========================================
