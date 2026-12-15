@@ -101,6 +101,8 @@ protected:
 	void UpdateDeadEnd();
 	void ChangeAnimation(Model::AnimeNo anime, bool loop = true);
 
+	//ŠÒ‘­‚·‚é‚©‚Ç‚¤‚©
+	virtual bool DownNotSpeedFollowing() const;
 public:
 	//“|‚µ‚½‚ç‘Ì—Í‚ð‰ñ•œ‚·‚é
 	void SetHealDrop(bool enabled);

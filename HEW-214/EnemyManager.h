@@ -115,6 +115,9 @@ public:
 	//€–S‚µ‚½“G‚Ì”‚ğæ“¾
 	int GetDeadEnemyCount() const;
 
+	//WAVE‚²‚Æ‚Éo‚·“G‚Ìí—Ş‚ğ‘Ö‚¦‚é
+	bool WaveCreateEnemy(int slot) const;
+
 	void SetWaveManager(WaveManager* waveManager);
 
 	BulletPool* GetBulletPool();

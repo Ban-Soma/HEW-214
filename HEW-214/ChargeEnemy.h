@@ -23,6 +23,12 @@ private:
 	float m_AddSpeed; //速度の加算量
 	float m_chargeDuration; //チャージ後どれくらいの間突進するか
 
+protected:
+	//減速しないようにの判定
+	bool DownNotSpeedFollowing() const override {
+		return false;
+	}
+
 
 	DirectX::XMFLOAT3 m_chargeDirection{};
 
