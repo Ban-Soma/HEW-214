@@ -5,6 +5,7 @@
 #include "Player.h"
 #include <cmath>　//計算標準ライブラリ
 #include <cstdlib>//乱数など
+#include <limits>
 #include <chrono>
 #include <cstdio>
 #include <Windows.h>
@@ -223,6 +224,16 @@ void EnemyManager::CreateEnemy(int slot, float x, float z)
     if (enemy == nullptr || enemy->IsActive())return;
 
     enemy->Reset();
+
+
+    // 20%の確率で、この敵に回復能力を付ける
+    constexpr int HEAL_DROP_CHANCE_PERCENT = 20;
+    const bool hasHealDrop =
+        (rand() % 100) < HEAL_DROP_CHANCE_PERCENT;
+
+    enemy->SetHealDrop(hasHealDrop);
+
+
     enemy->SetPos(x, 0.2f, z);
 
     enemy->SetActive(true);
@@ -432,6 +443,13 @@ void EnemyManager::DeadEnemy()
         }
         if (enemy->GetState() == Enemy::DEAD)continue;
 
+        // 回復能力を持つ敵なら、撃破時に一度だけ回復する
+        if (enemy->HasHealDrop())
+        {
+            enemy->AddPlayerHeal(m_pPlayer);
+            enemy->SetHealDrop(false);
+        }
+
         enemy->SetState(Enemy::DEAD);
     }
 }
@@ -528,40 +546,109 @@ bool EnemyManager::IsVisibleFromCamera(float x, float z)
 //スポーン位置を探す
 bool EnemyManager::FindSpawnPosition(float& x, float& z, bool isInitial)
 {
+    // プレイヤーが設定されていない場合は、スポーン位置を決められない
     if (m_pPlayer == nullptr)
         return false;
 
-    const DirectX::XMFLOAT3 playerPos =
-        m_pPlayer->GetPos();
+    // 初期スポーン位置の基準となるプレイヤー座標
+    const DirectX::XMFLOAT3 playerPos = m_pPlayer->GetPos();
 
-    // GROUND_SCALE がフィールドの一辺の長さで、中心が原点の場合
-    constexpr float FIELD_HALF_SIZE = GROUND_SCALE * 0.9f;
+    // フィールドの一辺が GROUND_SCALE、中心が原点の場合の半分の長さ
+    constexpr float FIELD_HALF_SIZE = GROUND_SCALE * 0.5f;
 
-    for (int retry = 0; retry < SPAWN_RETRY; ++retry)
+    // フィールドを縦横それぞれ4分割する
+    constexpr int GRID_DIVISIONS = 4;
+
+    // 1区画あたりの幅と奥行き
+    constexpr float CELL_SIZE =
+        GROUND_SCALE / static_cast<float>(GRID_DIVISIONS);
+
+    // 各区画にいる敵と、最近スポーンした敵の数を記録する
+    int occupancy[GRID_DIVISIONS][GRID_DIVISIONS] = {};
+
+    // 指定座標が属する区画のカウントを1増やす
+    auto addToOccupancy = [&](float posX, float posZ)
+        {
+            // ワールド座標を区画番号に変換する
+            int cellX = static_cast<int>(
+                (posX + FIELD_HALF_SIZE) / CELL_SIZE);
+            int cellZ = static_cast<int>(
+                (posZ + FIELD_HALF_SIZE) / CELL_SIZE);
+
+            // フィールドの端でも配列の範囲外にならないようにする
+            cellX = (std::max)(0, (std::min)(GRID_DIVISIONS - 1, cellX));
+            cellZ = (std::max)(0, (std::min)(GRID_DIVISIONS - 1, cellZ));
+
+            // この区画の混雑度を増やす
+            ++occupancy[cellZ][cellX];
+        };
+
+    // 現在アクティブな敵を区画ごとに数える
+    for (int i = 0; i < MAX_ENEMY; ++i)
     {
+        Enemy* enemy = m_pEnemy[i];
+
+        // 存在しない敵、または非アクティブな敵は数えない
+        if (enemy == nullptr || !enemy->IsActive())
+            continue;
+
+        // 敵の現在位置を取得して、その区画の混雑度に加える
+        const DirectX::XMFLOAT3 pos = enemy->GetPos();
+        addToOccupancy(pos.x, pos.z);
+    }
+
+    // 最近スポーンした場所も混雑度に加える
+    // 敵を倒した直後に同じ場所へ補充されるのを避けやすくする
+    for (const auto& history : m_spawnHistory)
+    {
+        addToOccupancy(history.x, history.z);
+    }
+
+    // 最も混雑度が低かった候補位置を保存する変数
+    float bestX = 0.0f;
+    float bestZ = 0.0f;
+
+    // 最初の候補が必ず選ばれるよう、比較用の値を最大整数にする
+    int bestOccupancy = (std::numeric_limits<int>::max)();
+
+    // 有効な候補位置が見つかったかどうか
+    bool foundPosition = false;
+
+    // 有効な位置を見つけやすくするため、候補を複数回調べる
+    const int attemptCount = SPAWN_RETRY * 8;
+
+    for (int retry = 0; retry < attemptCount; ++retry)
+    {
+        // 今回調べる候補位置
         float candidateX = 0.0f;
         float candidateZ = 0.0f;
 
         if (isInitial)
         {
-            // 初期配置はプレイヤーの周囲から候補を選ぶ
+            // 初期スポーンでは、プレイヤーの周囲から候補を選ぶ
+
+            // プレイヤーの周囲360度から方向をランダムに選ぶ
             const float randomAngle =
                 static_cast<float>(rand()) / RAND_MAX *
                 DirectX::XM_2PI;
 
+            // 半径を決めるための乱数
             const float randomRadius =
                 static_cast<float>(rand()) / RAND_MAX;
 
+            // 初期スポーンの最小距離と最大距離を二乗する
             const float minR2 =
                 INITIAL_SPAWN_MIN_RADIUS * INITIAL_SPAWN_MIN_RADIUS;
 
             const float maxR2 =
                 INITIAL_SPAWN_MAX_RADIUS * INITIAL_SPAWN_MAX_RADIUS;
 
+            // 円環内で位置が偏りにくいよう、面積を基準に半径を決める
             const float radius = std::sqrt(
                 minR2 + (maxR2 - minR2) * randomRadius
             );
 
+            // 選んだ方向と距離から候補位置を計算する
             candidateX =
                 playerPos.x + std::cos(randomAngle) * radius;
 
@@ -570,29 +657,68 @@ bool EnemyManager::FindSpawnPosition(float& x, float& z, bool isInitial)
         }
         else
         {
-            // 通常生成はフィールド内から候補を選ぶ
+            // 通常スポーンでは、フィールド全体から候補を選ぶ
+
+            // X方向とZ方向それぞれの乱数
             const float randomX =
                 static_cast<float>(rand()) / RAND_MAX;
 
             const float randomZ =
                 static_cast<float>(rand()) / RAND_MAX;
 
+            // フィールド中央を基準に、左右対称の範囲から座標を決める
             candidateX =
-                -FIELD_HALF_SIZE + randomX * GROUND_SCALE;
+                -FIELD_HALF_SIZE +
+                randomX * (FIELD_HALF_SIZE * 2.0f);
 
             candidateZ =
-                -FIELD_HALF_SIZE + randomZ * GROUND_SCALE;
+                -FIELD_HALF_SIZE +
+                randomZ * (FIELD_HALF_SIZE * 2.0f);
         }
 
+        // プレイヤーや敵との距離など、スポーン条件を満たさない候補は除外する
         if (!IsValidSpawnPosition(candidateX, candidateZ, isInitial))
             continue;
 
-        x = candidateX;
-        z = candidateZ;
-        return true;
+        // 初期スポーンは、条件を満たした最初の候補をそのまま使う
+        if (isInitial)
+        {
+            x = candidateX;
+            z = candidateZ;
+            return true;
+        }
+
+        // 通常スポーン候補が属する区画番号を求める
+        int cellX = static_cast<int>(
+            (candidateX + FIELD_HALF_SIZE) / CELL_SIZE);
+        int cellZ = static_cast<int>(
+            (candidateZ + FIELD_HALF_SIZE) / CELL_SIZE);
+
+        // フィールド端で区画番号が範囲外にならないようにする
+        cellX = (std::max)(0, (std::min)(GRID_DIVISIONS - 1, cellX));
+        cellZ = (std::max)(0, (std::min)(GRID_DIVISIONS - 1, cellZ));
+
+        // 候補位置の区画にいる敵や最近のスポーン数を取得する
+        const int candidateOccupancy = occupancy[cellZ][cellX];
+
+        // これまでの候補より混雑度が低ければ、候補位置を更新する
+        if (candidateOccupancy < bestOccupancy)
+        {
+            bestX = candidateX;
+            bestZ = candidateZ;
+            bestOccupancy = candidateOccupancy;
+            foundPosition = true;
+        }
     }
 
-    return false;
+    // 有効な候補が1つも見つからなかった場合は、スポーンしない
+    if (!foundPosition)
+        return false;
+
+    // 最も混雑度が低かった候補を出力する
+    x = bestX;
+    z = bestZ;
+    return true;
 }
 //有効なスポーン位置か(使用済みなら位置を変える)
 bool EnemyManager::IsValidSpawnPosition(float x, float z, bool isInitial)

@@ -29,6 +29,7 @@ Enemy::Enemy()
 	, m_pCamera(nullptr)
 	, m_State(IDLE)
 	, m_DeadTimer(0.0f)
+	,m_hasHealDrop(false)
 	,m_Active(false)
 {
 	
@@ -122,6 +123,28 @@ void Enemy::ChangeAnimation(Model::AnimeNo anime, bool loop)
 	else
 	m_pModel->PlayBlend(anime, 0.15f, loop);
 	m_currentAnime = anime;
+}
+
+
+/*------------------------------*/
+	//“|‚µ‚½‚ç‰ñ•œ‚·‚éˆ—
+/*------------------------------*/
+void Enemy::AddPlayerHeal(Player* player)
+{
+	if (player == nullptr)
+		return;
+
+	player->Heal(1);
+}
+
+void Enemy::SetHealDrop(bool enabled)
+{
+	m_hasHealDrop = enabled;
+}
+
+bool Enemy::HasHealDrop() const
+{
+	return m_hasHealDrop;;
 }
 
 void Enemy::Draw()
@@ -390,6 +413,7 @@ bool Enemy::IsActive() const
 	return m_Active;
 }
 
+//ƒŠƒZƒbƒg
 void Enemy::Reset()
 {
     
@@ -406,7 +430,7 @@ void Enemy::Reset()
 		m_pModel->Play(m_moveAnime, true);
 		m_currentAnime = m_moveAnime;
 	}
-
+	m_hasHealDrop = false;
     m_Active = true;
 }
 
