@@ -125,6 +125,11 @@ void Enemy::ChangeAnimation(Model::AnimeNo anime, bool loop)
 	m_currentAnime = anime;
 }
 
+bool Enemy::DownNotSpeedFollowing() const
+{
+	return true;
+}
+
 
 /*------------------------------*/
 	//倒したら回復する処理
@@ -262,86 +267,177 @@ void Enemy::SetEnemyList(Enemy** enemy, int count)
 //追従処理
 void Enemy::FollowingEnemy()
 {
-	// プレイヤーが設定されていなければ処理を終了
-	if (m_pPlayer == nullptr)	return;
+	// プレイヤーが設定されていなければ処理しない
+	if (m_pPlayer == nullptr)
+		return;
 
-	//プレイヤーの位置を取得
-	DirectX::XMFLOAT3 playerPos = m_pPlayer->GetPos();
+	// このフレームの経過時間を取得する
+	const float dt = GameTime::DeltaTime();
 
-	//プレイヤーの方に向く計算
-	float dx = playerPos.x - m_pos.x;//ｘ方向に差
-	float dz = playerPos.z - m_pos.z;//ｚ方向に差
-	if (dx * dx + dz * dz)//二乗だから0.01以下なら更新しない
+	// 経過時間がないフレームでは、移動・回転しない
+	if (dt <= 0.0f)
+		return;
+
+	// プレイヤーの現在位置を取得する
+	const DirectX::XMFLOAT3 playerPos = m_pPlayer->GetPos();
+
+	// 敵からプレイヤーまでのX・Z方向の距離を計算する
+	const float dx = playerPos.x - m_pos.x;
+	const float dz = playerPos.z - m_pos.z;
+	const float distance = std::sqrt(dx * dx + dz * dz);
+
+	// =========================================
+	// プレイヤーの方向へゆっくり向く
+	// =========================================
+	if (distance > 0.0001f)
 	{
-		m_rotation.y = atan2f(dx, dz) ;
+		// プレイヤーの方向を目標角度にする
+		const float targetAngle = std::atan2(dx, dz);
+
+		// 現在の向きから目標の向きまでの角度差を求める
+		// sin/cosを通すことで、回転方向が遠回りにならないようにする
+		const float angleDifference = std::atan2(
+			std::sin(targetAngle - m_rotation.y),
+			std::cos(targetAngle - m_rotation.y)
+		);
+
+		// 1秒間に回転できる角度（ラジアン）
+		// 小さくすると、さらにゆっくり振り向く
+		constexpr float TURN_SPEED = 2.0f;
+
+		// このフレームで回転できる角度の上限
+		const float maxTurn = TURN_SPEED * dt;
+
+		// 角度差を、このフレームで回せる範囲に制限する
+		const float turn = (std::max)(
+			-maxTurn,
+			(std::min)(angleDifference, maxTurn)
+			);
+
+		// 制限した角度だけ敵の向きを変える
+		m_rotation.y += turn;
 	}
-		
-		
 
-	//プレイヤーへの方向計算
-	DirectX::XMVECTOR g_direction = DirectX::XMVectorSet(
-		m_pPlayer->GetPos().x - m_pos.x,
-		0.0f,
-		m_pPlayer->GetPos().z - m_pos.z,
-		0.0f
-	);
+	// =========================================
+	// 追跡範囲の判定
+	// =========================================
 
-	//プレイヤーとの距離を計算
-	float g_distance = DirectX::XMVectorGetX(DirectX::XMVector3Length(g_direction));
-
-	//移動前の位置を候補位置にコピー
-	DirectX::XMFLOAT3 nextPos = m_pos;
-
-	float dt = GameTime::DeltaTime();
-	//距離が一定以下ならプレイヤーに近づく
-	if (g_distance <= MAX_DISTANCE && g_distance > MIN_DISTANCE)
-	{
-		//正規化して移動量を計算
-		g_direction = DirectX::XMVector3Normalize(g_direction);
-		//敵をプレイヤーに向かって移動,//追従方向と速度から候補位置の計算
-		nextPos.x += DirectX::XMVectorGetX(g_direction) * m_moveSpeed*dt;
-		nextPos.z += DirectX::XMVectorGetZ(g_direction) * m_moveSpeed*dt;
-	}
-	else if (g_distance >= MAX_DISTANCE)
+	// プレイヤーが追跡範囲より遠ければ待機状態にする
+	if (distance > MAX_DISTANCE)
 	{
 		SetState(IDLE);
+		return;
 	}
-	if (g_distance <= MAX_DISTANCE / 2)
+
+	// 元の停止位置より近くなるよう、停止距離を設定する
+	// MIN_DISTANCEより近づかないようにする
+	const float STOP_DISTANCE =
+		(std::max)(MIN_DISTANCE, MAX_DISTANCE * 0.4f);
+
+	// 停止位置の少し手前から減速を始める距離
+	const float SLOW_START_DISTANCE = STOP_DISTANCE + 2.0f;
+
+	// 停止位置まで近づいたら攻撃状態に切り替える
+	// 0.05fは距離のわずかな誤差に備えるための余裕
+	constexpr float STOP_TOLERANCE = 0.05f;
+
+	if (distance <= STOP_DISTANCE + STOP_TOLERANCE)
 	{
 		SetState(ATACK);
+		return;
 	}
 
+	// =========================================
+	// 距離に応じて移動速度を徐々に落とす
+	// =========================================
+
+	// 初期値は通常速度。ChargeEnemyは減速しないため1.0のまま使う
+	float speedRatio = 1.0f;
+
+	// 減速する敵だけ、停止位置に近づくほど速度の割合を下げる
+	if (DownNotSpeedFollowing())
+	{
+		// 減速開始距離から停止位置までの間で速度の割合を計算する
+		speedRatio =
+			(distance - STOP_DISTANCE) /
+			(SLOW_START_DISTANCE - STOP_DISTANCE);
+
+		// 速度の割合が0～1の範囲を超えないようにする
+		speedRatio = (std::max)(
+			0.0f,
+			(std::min)(speedRatio, 1.0f)
+			);
+
+		// 減速の開始と終了を滑らかにする
+		speedRatio =
+			speedRatio * speedRatio * (3.0f - 2.0f * speedRatio);
+	}
+
+	// 最高速度m_moveSpeedに速度の割合を掛けて、移動距離を計算する
+	const float moveDistance = m_moveSpeed * dt * speedRatio;
+
+	// 停止位置を通り越さないように、残り距離で移動量を制限する
+	const float distanceToStop =
+		(std::max)(0.0f, distance - STOP_DISTANCE);
+
+	const float limitedMoveDistance =
+		(std::min)(moveDistance, distanceToStop);
+
+	// プレイヤーへ向かう方向を正規化する
+	const float directionX = dx / distance;
+	const float directionZ = dz / distance;
+
+	// 移動後の候補位置を計算する
+	DirectX::XMFLOAT3 nextPos = m_pos;
+	nextPos.x += directionX * limitedMoveDistance;
+	nextPos.z += directionZ * limitedMoveDistance;
+
+	// =========================================
+	// ほかの敵との重なりを確認する
+	// =========================================
+
 	bool bOverlap = false;
-	const float fMinDistance = 0.75f;
-	//追従中の敵同士が重ならないようにするための処理 
-	if (m_pEnemy != nullptr) {
-		for (int i = 0; i < m_EnemyCount; i++) {
 
-			// 敵が存在しなければ次の敵へ
-			if (m_pEnemy[i] == nullptr) continue;
-			//自分自身と等しければcontinue
-			if (m_pEnemy[i] == this) continue;
-			DirectX::XMFLOAT3 otherPos = m_pEnemy[i]->GetPos();
+	// 敵同士で保つ距離
+	constexpr float MIN_ENEMY_DISTANCE = 0.75f;
 
+	if (m_pEnemy != nullptr)
+	{
+		for (int i = 0; i < m_EnemyCount; ++i)
+		{
+			Enemy* otherEnemy = m_pEnemy[i];
 
-			// 距離計算し、一定距離未満なら分離処理を行う
-			float fEnemyDistanceX = nextPos.x - otherPos.x;
-			float fEnemyDistanceZ = nextPos.z - otherPos.z;
-			float fDistanceSquared = fEnemyDistanceX * fEnemyDistanceX + fEnemyDistanceZ * fEnemyDistanceZ;
+			// 存在しない敵、自分自身、非アクティブな敵は判定しない
+			if (otherEnemy == nullptr ||
+				otherEnemy == this ||
+				!otherEnemy->IsActive())
+			{
+				continue;
+			}
 
-			if (fDistanceSquared < fMinDistance * fMinDistance) {
+			// ほかの敵の位置を取得する
+			const DirectX::XMFLOAT3 otherPos = otherEnemy->GetPos();
+
+			// 移動後の位置とほかの敵とのX・Z距離を計算する
+			const float enemyDx = nextPos.x - otherPos.x;
+			const float enemyDz = nextPos.z - otherPos.z;
+
+			// 最低距離より近ければ、重なるものとして移動を止める
+			if (enemyDx * enemyDx + enemyDz * enemyDz <
+				MIN_ENEMY_DISTANCE * MIN_ENEMY_DISTANCE)
+			{
 				bOverlap = true;
 				break;
 			}
 		}
 	}
 
-	//重なっていないときだけ位置を確定させる
-	if (!bOverlap) {
+	// ほかの敵と重ならない場合だけ、移動後の位置を反映する
+	if (!bOverlap)
+	{
 		m_pos = nextPos;
 	}
 }
-
 void Enemy::SetBulletPool(BulletPool* pool)
 {
 	m_pBulletPool = pool;

@@ -31,10 +31,12 @@ public:
 
 	 bool IsGameClear() const;
 	 bool IsGameOver() const;
+
+	
 private:
 	void NextWave();
-private:
 	WAVE_STATE m_WaveState;
+private:
 	int m_DeadEnemyCount;
 	float m_RemainingTime;
 	bool m_isGameOver = false;

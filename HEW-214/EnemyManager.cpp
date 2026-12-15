@@ -1,4 +1,5 @@
 #include "EnemyManager.h"
+#include "WaveManager.h"
 #include "BulletEnemy.h"
 #include "BigEnemy.h"
 #include "ChargeEnemy.h"
@@ -15,6 +16,10 @@
 #include "Defines.h"
 #include "Xinput.h"
 #include <algorithm>
+namespace {
+    const int MAX_ChargeEnemy_SLOT = 50;
+    const int MAX_BulletEnemy_SLOT = 80;
+}
 
 //コンストラクタ
 EnemyManager::EnemyManager()
@@ -92,7 +97,7 @@ void EnemyManager::InitEnemyManager(Player* player)
     for (int i = 0;i < MAX_ENEMY;i++)
     {
 		//敵を作成 ここで各種敵の初期化とモデル読み込みを行う    
-        if(i % 2 ) 
+        if(i <= MAX_ChargeEnemy_SLOT) 
         {
             m_pEnemy[i] = new ChargeEnemy(this);
             m_pEnemy[i]->SetScale(0.10f, 0.10f, 0.10f);
@@ -102,7 +107,7 @@ void EnemyManager::InitEnemyManager(Player* player)
             }
 
         }
-        else if (i % 5 ==0)
+        else if (i > 50 && i<=80)
         {
             m_pEnemy[i] = new BulletEnemy(this);
             m_pEnemy[i]->SetScale(0.10f, 0.10f, 0.10f);
@@ -112,7 +117,7 @@ void EnemyManager::InitEnemyManager(Player* player)
                 continue;
             }
         }
-        else if(i % 8==0) {
+        else {
             m_pEnemy[i] = new BigEnemy(this);
             m_pEnemy[i]->SetScale(0.20f, 0.20f, 0.20f);
             if (!createInstance(m_pEnemy[i], bigSource, "Assets/Model/teki kyodai idou.fbx"))
@@ -256,6 +261,10 @@ void EnemyManager::SpawnInitialEnemies()
     {
         if (spawnedCount >= targetCount)break;
 
+        // 現在のWAVEで生成できない敵のスロットは飛ばす
+        if (!WaveCreateEnemy(i))
+            continue;
+
         Enemy* enemy = m_pEnemy[i];
 
         if (enemy == nullptr || enemy->IsActive())continue;
@@ -371,6 +380,11 @@ void EnemyManager::UpdateEnemyPopulation()
     {
         if (spawnBudget <= 0)
             break;
+
+        //ウェーブごとに出す敵の補充
+        if (!WaveCreateEnemy(i))
+            continue;
+
 
         Enemy* enemy = m_pEnemy[i];
 
@@ -832,7 +846,6 @@ std::array<Bullet, BulletPool::MAX_BULLETS>* EnemyManager::Getbullets()
     return m_bullet;
 }
 
-
 /*----------------------*/
     /*ウェーブ処理*
 /*----------------------*/
@@ -841,4 +854,36 @@ void EnemyManager::SetWaveManager(WaveManager* waveManager)
 {
     m_pWaveManager = waveManager;
 }
+//どの敵を出すかの設定
+bool EnemyManager::WaveCreateEnemy(int slot) const
+{
+    // 範囲外のスロットは生成対象にしない
+    if (slot < 0 || slot >= MAX_ENEMY)
+        return false;
+
+    // WaveManagerが設定されていない場合は生成しない
+    if (m_pWaveManager == nullptr)
+        return false;
+
+
+    switch (m_pWaveManager->GetWaveState())
+    {
+    case WAVE_1:
+        // 0～70はChargeEnemy
+        return slot <= MAX_ChargeEnemy_SLOT;
+
+    case WAVE_2:
+        // 0～70のChargeEnemyと71～90のBulletEnemy
+        return slot <= MAX_BulletEnemy_SLOT;
+
+    case WAVE_3:
+        // 全スロットを対象にする
+        return true;
+
+    default:
+        return false;
+    }
+}
+
+
 
