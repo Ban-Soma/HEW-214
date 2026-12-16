@@ -300,7 +300,7 @@ void TrajectoryRenderer::Draw(
         if (length < 0.0001f) continue;
         AddRibbonSegment(points[i], points[i + 1],
             pointTimes[i], pointTimes[i + 1],
-            m_width, 0.0f,
+            m_width*5, 0.0f,
             distanceAlongTrail, distanceAlongTrail + length);
         distanceAlongTrail += length;
     }

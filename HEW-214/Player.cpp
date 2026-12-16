@@ -204,23 +204,48 @@ void Player::Draw()
 	{
 		DirectX::XMFLOAT3 lineStart = m_pos;
 		DirectX::XMFLOAT3 lineEnd = m_dashPreviewPos;
-		lineStart.y += 0.08f;
-		lineEnd.y += 0.08f;
+		// ü‚Ì•ûŒü
+		const float dx = lineEnd.x - lineStart.x;
+		const float dz = lineEnd.z - lineStart.z;
 
-		DirectX::XMFLOAT4X4 lineWorld;
-		DirectX::XMStoreFloat4x4(&lineWorld,
-			DirectX::XMMatrixTranspose(DirectX::XMMatrixIdentity()));
-		Geometory::SetWorld(lineWorld);
-		Geometory::SetView(m_pCamera->GetViewMatrix());
-		Geometory::SetProjection(m_pCamera->GetProjectionMatrix());
-		Geometory::AddLine(lineStart, lineEnd,
-			DirectX::XMFLOAT4(0.9f, 0.35f, 0.35f, 1.0f));
-		
-		Geometory::DrawLines();
+		const float length = sqrtf(dx * dx + dz * dz);
 
-		m_afterimage.DrawPreview(
-			m_pModel, m_pCamera, m_scale,
-			m_dashPreviewPos, m_dashPreviewRotation);
+		if (length > 0.0001f)
+		{
+			// ü‚É‘Î‚µ‚Ä‚’¼‚È•ûŒü
+			const float nx = -dz / length;
+			const float nz = dx / length;
+
+			// —\‘ªü‚Ì•
+			const float lineWidth = 0.15f;
+
+			// •À‚×‚éü‚Ì–{”
+			const int lineCount = 9;
+
+			for (int i = 0; i < lineCount; ++i)
+			{
+				const float offset = (static_cast<float>(i) / (lineCount - 1) - 0.5f) * lineWidth;
+
+				DirectX::XMFLOAT3 start = lineStart;
+				DirectX::XMFLOAT3 end = lineEnd;
+
+				start.x += nx * offset;
+				start.z += nz * offset;
+
+				end.x += nx * offset;
+				end.z += nz * offset;
+
+				DirectX::XMFLOAT4X4 lineWorld;
+				DirectX::XMStoreFloat4x4(&lineWorld, DirectX::XMMatrixTranspose(DirectX::XMMatrixIdentity()));
+				Geometory::SetWorld(lineWorld);
+				Geometory::SetView(m_pCamera->GetViewMatrix());
+				Geometory::SetProjection(m_pCamera->GetProjectionMatrix());
+				Geometory::AddLine(start, end, DirectX::XMFLOAT4(0.9f, 0.35f, 0.35f, 1.0f));
+			}
+			Geometory::DrawLines();
+
+			m_afterimage.DrawPreview(m_pModel, m_pCamera, m_scale, m_dashPreviewPos, m_dashPreviewRotation);
+		}
 	}
 }
 

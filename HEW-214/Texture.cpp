@@ -46,11 +46,56 @@ HRESULT Texture::Create(const char* fileName, bool isSRGB)
 	}
 
 	// シェーダリソース生成
-	hr = CreateShaderResourceView(GetDevice(), image.GetImages(), image.GetImageCount(), mdata, &m_pSRV);
+	if (FAILED(hr))
+	{
+		return hr;
+	}
+
+	// BaseColorをsRGBとして扱う
+	if (isSRGB)
+	{
+		const DXGI_FORMAT srgbFormat =
+			DirectX::MakeSRGB(image.GetMetadata().format);
+
+		if (!image.OverrideFormat(srgbFormat))
+		{
+			return E_FAIL;
+		}
+	}
+
+	// 画像データと一致するメタデータを使用
+	mdata = image.GetMetadata();
+
+	// SRVを生成
+	hr = DirectX::CreateShaderResourceView(
+		GetDevice(),
+		image.GetImages(),
+		image.GetImageCount(),
+		mdata,
+		&m_pSRV
+	);
 	if (SUCCEEDED(hr))
 	{
 		m_width = (UINT)mdata.width;
 		m_height = (UINT)mdata.height;
+
+#ifdef _DEBUG
+		if (isSRGB && m_pSRV)
+		{
+			D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc = {};
+			m_pSRV->GetDesc(&srvDesc);
+			const bool actualSRGB =
+				srvDesc.Format == DXGI_FORMAT_R8G8B8A8_UNORM_SRGB ||
+				srvDesc.Format == DXGI_FORMAT_B8G8R8A8_UNORM_SRGB ||
+				srvDesc.Format == DXGI_FORMAT_B8G8R8X8_UNORM_SRGB ||
+				srvDesc.Format == DXGI_FORMAT_BC1_UNORM_SRGB ||
+				srvDesc.Format == DXGI_FORMAT_BC2_UNORM_SRGB ||
+				srvDesc.Format == DXGI_FORMAT_BC3_UNORM_SRGB ||
+				srvDesc.Format == DXGI_FORMAT_BC7_UNORM_SRGB;
+			char message[320] = {};
+		
+		}
+#endif
 	}
 	return hr;
 }

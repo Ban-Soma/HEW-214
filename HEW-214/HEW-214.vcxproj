@@ -250,6 +250,7 @@ EffekseerRendererDX11d.lib;%(AdditionalDependencies)</AdditionalDependencies>
     <ClInclude Include="BloomEffect.h" />
     <ClInclude Include="Bullet.h" />
     <ClInclude Include="BulletEnemy.h" />
+    <ClInclude Include="BulletModelShared.h" />
     <ClInclude Include="BulletPool.h" />
     <ClInclude Include="Camera.h" />
     <ClInclude Include="CameraDebug.h" />

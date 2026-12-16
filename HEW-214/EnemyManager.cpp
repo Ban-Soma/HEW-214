@@ -5,7 +5,6 @@
 #include "Player.h"
 #include <cmath>　//計算標準ライブラリ
 #include <cstdlib>//乱数など
-#include <limits>
 #include <chrono>
 #include <cstdio>
 #include <Windows.h>
@@ -13,6 +12,7 @@
 #include "Profiler.h"
 #include "CollisionManager.h"
 #include "Defines.h"
+#include "BulletModelShared.h"
 #include "Xinput.h"
 #include <algorithm>
 
@@ -86,6 +86,9 @@ void EnemyManager::InitEnemyManager(Player* player)
             else ++failedLoads;
             return ok;
         };
+
+    if (!InitializeBulletModel("Assets/Model/bullet.fbx"))
+        OutputDebugStringA("[Bullet] FBX load failed. Using debug boxes.\n");
 
     m_pPlayer = player;
     //初期状態を設定
@@ -199,6 +202,7 @@ void EnemyManager::DrawEnemyManager()
 
         enemy->Draw();
     }
+    SetBulletModelCamera(m_pCamera);
     m_BulletPool.Draw();
 }
 //終了
@@ -209,6 +213,7 @@ void EnemyManager::UnInitEnemyManager()
     }
     m_spawnHistory.clear();
     m_spawnTimer = 0.0f;
+    FinalizeBulletModel();
     m_pPlayer = nullptr;
 }
 
