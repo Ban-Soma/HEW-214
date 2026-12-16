@@ -6,7 +6,7 @@
 
 PlayerTrajectory::PlayerTrajectory()
 	: m_pos{ 0.0f,0.0f,0.0f }
-	, m_scale{ 0.04f,0.025f,1.0f }
+	, m_scale{ 0.5f,0.025f,1.0f }
 	, m_addDistance( 0.1f )
 	, m_lifeTime( 5.0f )
 {

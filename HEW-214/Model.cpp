@@ -887,7 +887,7 @@ bool Model::BuildGlobalBonePalette()
 		{
 			if (m_globalBones.size() >= MAX_BONE)
 			{
-				OutputDebugStringA("GlobalboneCount exceeds MAX_BONE/n");
+			
 			m_globalBones.clear();
 			return false;
 			}
@@ -907,7 +907,6 @@ bool Model::BuildGlobalBonePalette()
 				const unsigned int localIndex = vertex.index[j];
 				if (localIndex >= remap.size())
 				{
-					OutputDebugStringA("Invalid local bone index\n");
 					m_globalBones.clear();
 					return false;
 				}
@@ -1222,8 +1221,6 @@ else
 
 	if (ownerNode == nullptr)
 	{
-		OutputDebugStringA(
-			"Mesh owner node not found.\n");
 		return;
 	}
 

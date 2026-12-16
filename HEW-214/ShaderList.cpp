@@ -646,8 +646,8 @@ float4 main(PS_IN pin) : SV_TARGET
         textureColor = tex.Sample(samp, pin.uv);
     }
 
-    float3 albedo =
-        textureColor.rgb * objDiffuse.rgb;
+    float3 albedo = textureColor.rgb;
+        
 
     // ===================================
     // 2. Metallic / Roughness

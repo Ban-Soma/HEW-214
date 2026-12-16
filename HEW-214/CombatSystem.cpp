@@ -320,6 +320,14 @@ void CombatSystem::OnEnemyKilled(Enemy* enemy)
         return;
 
     const DirectX::XMFLOAT3 enemyPos =enemy->GetPos();
+    
+    m_pPlayer->GetCombo()->AddCombo(1);
+    const int combo = m_pPlayer->GetCombo()->GetCombo();
+
+
+    const int effectTier = (combo >= 30) ? 3 :
+        (combo >= 15) ? 2 :
+        (combo >= 5) ? 1 : 0;
 
     // エネルギー回復
     m_pPlayer->GetEnergy()->OnEnemyKilled();
@@ -339,7 +347,10 @@ void CombatSystem::OnEnemyKilled(Enemy* enemy)
         DirectX::XMFLOAT3 lightPos = enemyPos;
         lightPos.y = 1.5f;
 
-        m_pElectricLights->SpawnFlash(lightPos,50.0f,300.0f,0.40f);
+        
+        const float flashRadius = 50.0f + 5.0f * effectTier;
+        const float flashIntensity = 300.0f + 30.0f * effectTier;
+        m_pElectricLights->SpawnFlash(lightPos, flashRadius, flashIntensity, 0.4f);
     }
 
     // 衝撃波
@@ -348,14 +359,14 @@ void CombatSystem::OnEnemyKilled(Enemy* enemy)
     // 雷エフェクト
     LightningSettings settings;
 
-    settings.width = 0.02f;
+    settings.width = 0.02f + 0.0025f * effectTier;;
     settings.jitter = 0.12f;
     settings.segments = 24;
     settings.lifetime = 0.30f;
     settings.refreshInterval = 0.035f;
-    settings.branchProbability = 0.25f;
+    settings.branchProbability = 0.25f+0.04*effectTier;
     settings.branchLength = 0.60f;
-    settings.maxBranches = 12;
+    settings.maxBranches = 12 + 0.001f * effectTier;;
 
     DirectX::XMFLOAT3 effectPos = enemyPos;
     effectPos.y = 0.5f;
@@ -363,17 +374,18 @@ void CombatSystem::OnEnemyKilled(Enemy* enemy)
     // 撃破音
     g_sound.PlaySe(SeCue::Kaminari);
 
-    m_ElectricEffectManager.SpawnRadial(effectPos,9,0.7f,2.8f,settings);
+    const int arcCount = 12 + 2 * effectTier;
+    const float arcRadius = 5.2f + 0.2f * effectTier;
+    m_ElectricEffectManager.SpawnRadial(effectPos, arcCount, 0.7f, arcRadius, settings);
+    
 
     // 撃破時のスロー
     GameTime::Killslow();
-    //コンボの加算
-    m_pPlayer->GetCombo()->AddCombo(1);
-
     // カメラシェイク
     if (m_pCamera != nullptr)
     {
-        m_pCamera->StartShake(0.5f, 0.25f);
+             const float shakeStrength = 0.5f + 0.25f * effectTier;
+        m_pCamera->StartShake(shakeStrength, 0.12f);
     }
     //エフェクト
     if (m_pEffekseer != nullptr)
