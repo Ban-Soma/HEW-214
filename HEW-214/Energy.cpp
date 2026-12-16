@@ -1,4 +1,5 @@
 #include "Energy.h"
+#include "ResultData.h"
 #include <algorithm>
 #include <cmath>
 
@@ -43,6 +44,8 @@ void Energy::OnDashEnd()
 	if (m_energy <= 0.0f)
 	{
 		m_energy = 0.0f;
+		if (!m_isOverheated)
+			++ResultStorage::Get().overheatCount;
 		m_isOverheated = true;
 		m_overheatBlinkPhase = 0.0f;
 	}

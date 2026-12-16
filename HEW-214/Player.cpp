@@ -1,4 +1,5 @@
 #include "Player.h"
+#include "ResultData.h"
 #include <DirectXMath.h>
 #include <ShaderList.h>
 #include "Geometory.h"
@@ -687,6 +688,7 @@ void Player::StartDash(float dirX, float dirZ)
 
 	// 新しいダッシュID (ダッシュごとに識別番号を更新)
 	++m_dashId;
+	++ResultStorage::Get().blinkCount;
 
 	// 未入力時間をリセット
 	m_autoDashTimer = 0.0f;
@@ -1492,6 +1494,9 @@ void Player::TakeDamage(int damage)
 	// フィーバー中はダメージを受けない
 	if (IsFever())
 		return;
+
+	if (damage > 0 && m_Life > 0)
+		++ResultStorage::Get().damageCount;
 
 	m_Life = (std::max)(0, m_Life - damage);
 

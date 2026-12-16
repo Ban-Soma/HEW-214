@@ -1,4 +1,5 @@
 #include "CombatSystem.h"
+#include "ResultData.h"
 #include "CollisionManager.h"
 #include "Player.h"
 #include "Enemy.h"
@@ -321,9 +322,13 @@ void CombatSystem::OnEnemyKilled(Enemy* enemy)
 
     const DirectX::XMFLOAT3 enemyPos =enemy->GetPos();
     
+    ResultData& result = ResultStorage::Get();
+    ++result.killCount;
+
     m_pPlayer->GetCombo()->AddCombo(1);
     const int combo = m_pPlayer->GetCombo()->GetCombo();
-
+    result.maxCombo = (std::max)(result.maxCombo, combo);
+    
 
     const int effectTier = (combo >= 30) ? 3 :
         (combo >= 15) ? 2 :

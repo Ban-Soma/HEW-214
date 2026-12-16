@@ -324,6 +324,7 @@ EffekseerRendererDX11d.lib;%(AdditionalDependencies)</AdditionalDependencies>
     <ClInclude Include="PlayerTrajectory.h" />
     <ClInclude Include="Profiler.h" />
     <ClInclude Include="Rect2DRenderer.h" />
+    <ClInclude Include="ResultData.h" />
     <ClInclude Include="RoomReflectionProbe.h" />
     <ClInclude Include="Scene.h" />
     <ClInclude Include="SceneGame.h" />

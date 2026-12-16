@@ -1,4 +1,5 @@
 #include "SceneGame.h"
+#include "ResultData.h"
 #include "Defines.h"
 #include "Geometory.h"
 #include "CameraDebug.h"
@@ -28,6 +29,8 @@ SceneGame::SceneGame()
 	,m_DeadAnimeTimer(0.5f)
 {
 	// 乱数の初期化
+	ResultStorage::Reset();
+
 	srand((unsigned int)time(NULL));
 
 	m_fontsystem.Initialize(GetDevice(), GetContext(), ASSETFONT,128);
@@ -258,22 +261,35 @@ void SceneGame::Update()
 		return;
 	}
 
-	//ゲームオーバーステートならシーンを切り替え
-	if (m_pWaveManager->IsGameOver() || m_pWaveManager->IsGameClear() || m_GameOverState == GameOverState::FadeIn)
+	// ゲーム終了判定
+	if (m_pWaveManager->IsGameOver() ||
+		m_pWaveManager->IsGameClear() ||
+		m_GameOverState == GameOverState::FadeIn)
 	{
-
 		if (NextScene() == -1)
+		{
+			ResultData& result = ResultStorage::Get();
+
+			// ゲームクリア判定
+			result.isClear =
+				m_pWaveManager->IsGameClear() &&
+				m_pPlayer->GetLife() > 0;
+
+			result.finished = true;
+
 			SetNext(2);
+		}
 
 		return;
 	}
 
-	//ライフゼロなら死亡アニメーション用のステートを切り替え
-	if (m_pPlayer->GetLife() == 0)
+	// プレイヤー死亡判定
+	if (m_pPlayer->GetLife() <= 0)
 	{
 		m_GameOverState = GameOverState::DeadAnime;
+		return;
 	}
-
+	ResultStorage::Get().playTime += GameTime::UnScaleDeltaTime();
 	//m_pGoal->Update();
 	m_pGround->Update();
 
