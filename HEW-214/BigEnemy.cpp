@@ -4,6 +4,7 @@ BigEnemy::BigEnemy(EnemyManager* enemyManager)
 {
 	m_moveSpeed = 1.0f; // BigEnemy‚ÍˆÚ“®‘¬“x‚ª’x
 	m_EnemyLife = 5; // BigEnemy‚Í‘Ì—Í‚ª‚‚¢
+	m_colision = 3.0f;
 }
 
 BigEnemy::~BigEnemy()

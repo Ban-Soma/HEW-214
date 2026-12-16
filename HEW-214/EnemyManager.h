@@ -10,7 +10,7 @@
 using namespace std;
 
 class Player;
-
+class EffekseerManager;
 
 
 //敵の生成位置を保持する
@@ -59,6 +59,8 @@ private:
 	
 	std::array<Bullet, BulletPool::MAX_BULLETS>* m_bullet;
 	//現在使用している位置 -1の場合は未使用
+	EffekseerManager* m_pEffekseer;
+	
     
 
 private:
@@ -122,6 +124,7 @@ public:
 
 	BulletPool* GetBulletPool();
 	std::array<Bullet, BulletPool::MAX_BULLETS>* Getbullets();
+	void SetEffekseerManager(EffekseerManager* manager);
 
 
 	

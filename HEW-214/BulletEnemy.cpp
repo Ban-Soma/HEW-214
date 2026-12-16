@@ -12,6 +12,7 @@ BulletEnemy::BulletEnemy(EnemyManager* enemyManager)
 {
 	m_moveSpeed = 2.0f;
 	m_pBulletPool = enemyManager->GetBulletPool();
+	m_colision = 1.0f;
 }
 
 BulletEnemy::~BulletEnemy()

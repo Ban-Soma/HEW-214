@@ -135,6 +135,7 @@ SceneGame::SceneGame()
 	m_combatSystem->SetElectricLightManager(&m_electricLights);
 	m_combatSystem->SetCamera(m_pCamera);
 	m_combatSystem->SetWaveManager(m_pWaveManager);
+
 	if (!m_effekseer.Init())
 	{
 		OutputDebugStringA("Effekseer initialization failed/n");
@@ -163,8 +164,15 @@ SceneGame::SceneGame()
 	{
 		OutputDebugStringA("Damage effect load failed\n");
 	}
+	if (!m_effekseer.LoadHealEffect(u"Assets/Effekseer/recovery.efk"))
+	{
+		OutputDebugStringA("Damage effect load failed\n");
+	}
+
 	m_pPlayer->SetEffekseerManager(&m_effekseer);
 	m_combatSystem->SetEffekseerManager(&m_effekseer);
+	m_pEnemyManager->SetEffekseerManager(&m_effekseer);
+
 	ID3D11Device* device = GetDevice();
 	ID3D11DeviceContext* context = GetContext();
 

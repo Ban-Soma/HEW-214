@@ -6,7 +6,7 @@
 #include <vector>
 #include <memory>
 #include "Bullet.h"
-
+#include "EffekseerManager.h"
 
 //クラスの前方宣言　不要なヘッダのインクルードを減らせる。
 class Player;
@@ -36,18 +36,19 @@ private:
 	Model::AnimeNo m_currentAnime = Model::ANIME_NONE;
 	BulletPool* m_pBulletPool;
 	bool m_Active;
+	
 
 protected:
 	float m_moveSpeed; //的の移動スピード
 	int m_EnemyCount; //フィールドに生成されてる敵の数
 	int m_EnemyLife; //敵のHP
 	float m_DeadTimer;
-
+	float m_colision;
 
 	Player* m_pPlayer;
 	State m_State;
 	Model* m_pModel;
-
+	Effekseer::Handle m_healEffectHandle = -1;
 
 
 public:
@@ -90,6 +91,10 @@ public:
 	void SetEnemyBulletPool(BulletPool* pool);
 	// 状態の取得
 	State GetState();
+	float GetColision();
+	Effekseer::Handle GetHandle();
+	void SetHandle(Effekseer::Handle handle);
+
 protected:
 	// 状態別の更新処理
 	void UpdateIdle();

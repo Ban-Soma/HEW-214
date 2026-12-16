@@ -180,14 +180,54 @@ void EnemyManager::UpdateEnemyManager()
         Enemy* enemy = m_pEnemy[i];
         if (enemy == nullptr || !enemy->IsActive()) continue;
         enemy->Update();
+        // 敵が非アクティブ、または回復アイテムを持っていない
+        if (!enemy->IsActive() || !enemy->HasHealDrop())
+        {
+            if (enemy->GetHandle() >= 0)
+            {
+                m_pEffekseer->Stop(enemy->GetHandle());
+                enemy->SetHandle(-1);
+            }
+            continue;
+        }
+
+        // エフェクトが未生成なら再生
+        if (enemy->GetHandle() < 0)
+        {
+            enemy->SetHandle(m_pEffekseer->PlayHealEffect(
+                enemy->GetPos(),
+                0.5f * enemy->GetColision(),
+                1.0f
+            ));
+        }
+
+        // 毎フレーム敵の位置に追従
+        if (enemy->GetHandle() >= 0)
+        {
+            m_pEffekseer->SetLocation(
+                enemy->GetHandle(),
+                enemy->GetPos()
+            );
+        }
 	}
     
+    for (int i = 0; i < MAX_ENEMY; i++)
+    {
+        Enemy* enemy = m_pEnemy[i];
+        if (enemy == nullptr) continue;
 
+       
+    }
+    //銃弾の更新
     m_BulletPool.Update();
     for (const auto& bullet : *m_bullet)
     {
         if (!bullet.IsActive())continue;
     }
+}
+void EnemyManager::SetEffekseerManager(EffekseerManager* manager)
+{
+    m_pEffekseer = manager;
 }
 //描画
 void EnemyManager::DrawEnemyManager()
@@ -467,6 +507,8 @@ void EnemyManager::DeadEnemy()
         {
             enemy->AddPlayerHeal(m_pPlayer);
             enemy->SetHealDrop(false);
+            m_pEffekseer->Stop(enemy->GetHandle());
+            
         }
 
         enemy->SetState(Enemy::DEAD);

@@ -197,23 +197,25 @@ bool EffekseerManager::LoadDamageEffect(const char16_t* path)
     return m_damageEffect.Get() != nullptr;
 }
 
-
-Effekseer::Handle EffekseerManager::Play(
-    float x,
-    float y,
-    float z)
+bool EffekseerManager::LoadHealEffect(const char16_t* path)
 {
-    if (m_manager.Get() == nullptr ||
-        m_effect.Get() == nullptr)
+    if (m_manager.Get() == nullptr || path == nullptr)
+        return false;
+
+    m_HealEffect = Effekseer::Effect::Create(m_manager,path);
+
+    return m_HealEffect.Get() != nullptr;
+}
+
+Effekseer::Handle EffekseerManager::Play(float x,float y,float z)
+{
+    if (m_manager.Get() == nullptr ||m_effect.Get() == nullptr)
     {
         return -1;
     }
-
-    return m_manager->Play(
-        m_effect,
-        x, y, z
-    );
+    return m_manager->Play(m_effect,x, y, z);
 }
+
 Effekseer::Handle EffekseerManager::PlayTrailEffect(
     const DirectX::XMFLOAT3& position,
     float scale,
@@ -352,6 +354,23 @@ Effekseer::Handle EffekseerManager::PlayDamageEffect(
 
     return handle;
 }
+Effekseer::Handle EffekseerManager::PlayHealEffect(const DirectX::XMFLOAT3& pos, float scale, float speed)
+{
+    if (m_manager.Get() == nullptr ||m_HealEffect.Get() == nullptr)
+    {
+        return -1;
+    }
+
+    const Effekseer::Handle handle = m_manager->Play(m_HealEffect,pos.x,pos.y,pos.z);
+
+    if (handle < 0)
+        return -1;
+
+    SetScale(handle, scale);
+    SetSpeed(handle, speed);
+
+    return handle;
+}
 void EffekseerManager::SetPosition(Effekseer::Handle handle,const DirectX::XMFLOAT3& position)
 {
     if (m_manager.Get() == nullptr || handle < 0)
@@ -471,4 +490,16 @@ void EffekseerManager::SetSpeed(   Effekseer::Handle handle,float speed)
         return;
 
     m_manager->SetSpeed(handle, speed);
+}
+void EffekseerManager::SetLocation(
+    Effekseer::Handle handle,
+    const DirectX::XMFLOAT3& pos)
+{
+    if (handle < 0 || m_manager == nullptr)
+        return;
+
+    m_manager->SetLocation(
+        handle,
+        Effekseer::Vector3D(pos.x, pos.y, pos.z)
+    );
 }

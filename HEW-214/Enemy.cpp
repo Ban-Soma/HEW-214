@@ -199,6 +199,7 @@ void Enemy::Draw()
 		//モデルの描画(内部的に一括で行っていた描画処理を、メッシュごとの描画処理に変更)
 		m_pModel->Draw(i);
 	}
+
 }
 
 
@@ -549,4 +550,19 @@ void Enemy::SetState(State state)
 Enemy::State Enemy::GetState()
 {
 	return m_State;
+}
+
+float Enemy::GetColision()
+{
+	return m_colision;
+}
+
+Effekseer::Handle Enemy::GetHandle()
+{
+	return m_healEffectHandle;
+}
+
+void Enemy::SetHandle(Effekseer::Handle handle)
+{
+	m_healEffectHandle = handle;
 }

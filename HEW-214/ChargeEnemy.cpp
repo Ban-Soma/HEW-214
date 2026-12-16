@@ -17,6 +17,7 @@ ChargeEnemy::ChargeEnemy(EnemyManager* enemyManager)
     ,m_chargeDuration(3.0f)
 {
 	m_moveSpeed = 2.0f;
+    m_colision = 1.0f;
 }
 
 ChargeEnemy::~ChargeEnemy()

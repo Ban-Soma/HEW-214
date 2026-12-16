@@ -200,7 +200,7 @@ void CombatSystem::ProcessDashEnemyHits(const DirectX::XMFLOAT3& start,const Dir
 
         float hitT = 0.0f;
 
-        if (!CollisionManager::CheckSwapCricle(start,end,PLAYER_COLLISION,enemy->GetPos(),ENEMY_COLLISON,hitT))
+        if (!CollisionManager::CheckSwapCricle(start,end,PLAYER_COLLISION,enemy->GetPos(),ENEMY_COLLISON*enemy->GetColision(), hitT))
         {
             continue;
         }

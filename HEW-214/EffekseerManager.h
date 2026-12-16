@@ -23,6 +23,7 @@ public:
     bool LoadDashEndEffect(const char16_t* path);
     bool LoadEnemyDeathEffect(const char16_t* path);
     bool LoadTrajectoryExplosionEffect(const char16_t* path);
+    bool LoadHealEffect(const char16_t* path);
    
 
     
@@ -38,6 +39,8 @@ public:
     Effekseer::Handle PlayEnemyDeathEffect(const DirectX::XMFLOAT3& pos,float scale = 0.25f,float speed = 1.5f);
     Effekseer::Handle PlayTrajectoryExplosionEffect(const DirectX::XMFLOAT3& pos, float scale = 0.5f, float speed = 1.0f);
     Effekseer::Handle PlayDamageEffect(const DirectX::XMFLOAT3& pos, float scale = 0.25f, float speed = 1.0f);
+    Effekseer::Handle PlayHealEffect(const DirectX::XMFLOAT3& pos, float scale = 0.25f, float speed = 1.0f);
+
     // エフェクトの停止
     void Stop(Effekseer::Handle handle);
 
@@ -47,6 +50,7 @@ public:
     void SetScale(Effekseer::Handle handle, float scale);
     void SetSpeed(Effekseer::Handle handle,float speed);
     void SetRotation(Effekseer::Handle handle,float x,float y,float z);
+    void SetLocation(  Effekseer::Handle handle,const DirectX::XMFLOAT3& pos);
     // エフェクトの描画
     void Draw(Camera* camera);
 private:
@@ -61,6 +65,8 @@ private:
     Effekseer::EffectRef m_enemyDeathEffect;
     //プレイヤー被弾エフェクト
     Effekseer::EffectRef m_damageEffect;
+    //敵回復エフェクト
+    Effekseer::EffectRef m_HealEffect;
     // DirectX11用Renderer
     EffekseerRendererDX11::RendererRef m_renderer;
 

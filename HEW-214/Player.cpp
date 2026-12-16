@@ -60,7 +60,6 @@ Player::Player()
 	m_pCombo = new Combo(this);
 	m_pEnergy = new Energy;
 	!m_energyOrb.Initialize();
-		
 	m_trajectory = new PlayerTrajectory;
 }
 
