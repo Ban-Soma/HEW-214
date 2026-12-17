@@ -1155,7 +1155,7 @@ void Player::UpdateAutoDash()
 
 		m_forceEffectHandle =
 			m_pEffekseer->PlayForceEffect(
-				effectPos, 0.5f, 7.5f);
+				effectPos, 0.5f, 1.0f);
 
 		if (m_forceEffectHandle >= 0)
 		{
@@ -1448,9 +1448,7 @@ void Player::UpdateDashEffectPosition()
 	// 強制ダッシュエフェクト
 	if (m_forceEffectHandle >= 0)
 	{
-		m_pEffekseer->SetPosition(
-			m_forceEffectHandle, m_pos);
-
+		
 		m_pEffekseer->SetRotation(
 			m_forceEffectHandle,
 			0.0f, angle+DirectX::XM_PI, 0.0f);
