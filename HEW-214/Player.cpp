@@ -744,7 +744,7 @@ void Player::StartDash(float dirX, float dirZ)
 			);
 
 			// 再生速度
-			m_pEffekseer->SetSpeed(handle, 5.0f);
+			m_pEffekseer->SetSpeed(handle, 3.0f);
 		}
 	}
 	// ダッシュ継続エフェクト（既存の開始時ソニックブームとは別）
@@ -1157,7 +1157,7 @@ void Player::UpdateAutoDash()
 
 		m_forceEffectHandle =
 			m_pEffekseer->PlayForceEffect(
-				effectPos, 0.5f, 1.0f);
+				effectPos, 0.1f, 3.0f);
 
 		if (m_forceEffectHandle >= 0)
 		{

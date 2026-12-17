@@ -143,7 +143,7 @@ SceneGame::SceneGame()
 	{
 		OutputDebugStringA("Effekseer initialization failed/n");
 	}
-	if (!m_effekseer.LoadEffect(u"Assets/Effekseer/SonicBoom.efk"))
+	if (!m_effekseer.LoadEffect(u"Assets/Effekseer/SonicBoomLightningblue.efk"))
 	{
 		OutputDebugStringA("Effekseer Load Failed\n");
 	}
@@ -183,7 +183,7 @@ SceneGame::SceneGame()
 	{
 		OutputDebugStringA("Damage effect load failed\n");
 	}
-	if (!m_effekseer.LoadForceEffect(u"Assets/Effekseer/remilia_heart_bullet.efk"))
+	if (!m_effekseer.LoadForceEffect(u"Assets/Effekseer/SonicBoomLightningred.efk"))
 	{
 		OutputDebugStringA("Damage effect load failed\n");
 	}

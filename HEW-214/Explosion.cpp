@@ -4,7 +4,7 @@
 #include "EffekseerManager.h"
 #include "CombatSystem.h"
 #include "GameTime.h"
-
+#include "Profiler.h"
 #include <cmath>
 
 Explosion::Explosion()
@@ -28,6 +28,7 @@ Explosion::~Explosion()
 
 void Explosion::Update(Player* player,CombatSystem* combatSystem,EffekseerManager* effekseer)
 {
+    PROFILE_SCOPE("Explosion::Update");
     if (!player || !combatSystem || !effekseer)
         return;
 
@@ -57,7 +58,7 @@ void Explosion::Update(Player* player,CombatSystem* combatSystem,EffekseerManage
         auto effectPos = pos;
         effectPos.y += 0.5f;
 
-        m_explosionEffectHandle =effekseer->PlayExploEffect(effectPos,m_effectScale,m_effectSpeed);
+        //m_explosionEffectHandle =effekseer->PlayExploEffect(effectPos,m_effectScale,m_effectSpeed);
     }
 
     const float dt = GameTime::DeltaTime();
@@ -182,7 +183,7 @@ void Explosion::CheckStart(Player* player)
 	// プレイヤーから爆発用の座標を取得
 	const auto& points = player->GetExplosionPoints();
 
-	if (m_points.size()<2)
+	if (points.size()<2)
 	{
 		return;
 	}

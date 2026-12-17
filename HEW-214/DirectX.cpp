@@ -2,7 +2,7 @@
 #include "Texture.h"
 #include <d3d11sdklayers.h>
 #include <wrl/client.h>
-
+#include "profiler.h"
 //--- ƒOƒ[ƒoƒ‹•Ï”
 ID3D11Device*				g_pDevice;
 ID3D11DeviceContext*		g_pContext;
@@ -260,6 +260,7 @@ void BeginDrawDirectX()
 }
 void EndDrawDirectX()
 {
+	PROFILE_SCOPE("DirectX::Present");
 	g_pSwapChain->Present(0, 0);
 }
 

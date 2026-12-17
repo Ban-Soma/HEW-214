@@ -253,7 +253,7 @@ void CombatSystem::CheckTrajectoryAttack(const std::vector<DirectX::XMFLOAT3>& p
 
     Enemy* const* enemies = m_pEnemyManager->GetEnemies();
     // ‹OÕ‚©‚ç”š”j‹——£
-    const float explosionDistance = 2.0f;
+    const float explosionDistance = 3.0f;
     const float explosionDistanceSq = explosionDistance * explosionDistance;
 
     // ‘S‚Ä‚Ì“G‚É‘Î‚µ‚Ä‹OÕ‚Æ‚Ì‹——£‚ğŒvZ
@@ -316,6 +316,7 @@ void CombatSystem::CheckTrajectoryAttack(const std::vector<DirectX::XMFLOAT3>& p
 
 void CombatSystem::CheckTrajectoryExplosion(const DirectX::XMFLOAT3& pos, std::vector<Enemy*>& hitEnemies)
 {
+    PROFILE_SCOPE("CombatSystem::CheckTrajectoryExplosion");
     if (m_pEnemyManager == nullptr)
     {
         return;
@@ -385,6 +386,7 @@ void CombatSystem::CheckTrajectoryExplosion(const DirectX::XMFLOAT3& pos, std::v
 
 void CombatSystem::OnEnemyKilled(Enemy* enemy)
 {
+    PROFILE_SCOPE("CombatSystem::OnEnemyKilled");
     if (enemy == nullptr)
         return;
 
