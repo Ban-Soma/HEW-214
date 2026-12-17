@@ -178,16 +178,18 @@ void EnemyManager::UpdateEnemyManager()
     {
 
         Enemy* enemy = m_pEnemy[i];
-        if (enemy == nullptr || !enemy->IsActive()) continue;
+        if (enemy == nullptr)
+            continue;
+        if (!enemy->IsActive())
+        {
+            StopHealEffect(enemy);
+            continue;
+        }
         enemy->Update();
         // 敵が非アクティブ、または回復アイテムを持っていない
         if (!enemy->IsActive() || !enemy->HasHealDrop())
         {
-            if (enemy->GetHandle() >= 0)
-            {
-                m_pEffekseer->Stop(enemy->GetHandle());
-                enemy->SetHandle(-1);
-            }
+            StopHealEffect(enemy);
             continue;
         }
 
@@ -377,6 +379,7 @@ void EnemyManager::UpdateEnemyPopulation()
             continue;
 
         // 十分遠く、画面外の敵だけ消す
+        StopHealEffect(enemy);
         enemy->SetActive(false);
     }
 
@@ -493,6 +496,7 @@ void EnemyManager::DeadEnemy()
         if (enemy->IsAlive()) continue;
         if (enemy->GetState() == Enemy::DEADEND)
         {
+            StopHealEffect(enemy);
             enemy->SetActive(false);
 
 
@@ -507,7 +511,7 @@ void EnemyManager::DeadEnemy()
         {
             enemy->AddPlayerHeal(m_pPlayer);
             enemy->SetHealDrop(false);
-            m_pEffekseer->Stop(enemy->GetHandle());
+            StopHealEffect(enemy);
             
         }
 
@@ -931,6 +935,19 @@ bool EnemyManager::WaveCreateEnemy(int slot) const
         return false;
     }
 }
+//エフェクトストップ
+void EnemyManager::StopHealEffect(Enemy* enemy)
+{
+    if (enemy == nullptr)
+        return;
 
+    if (enemy->GetHandle() >= 0)
+    {
+        if (m_pEffekseer != nullptr)
+            m_pEffekseer->Stop(enemy->GetHandle());
+
+        enemy->SetHandle(-1);
+    }
+}
 
 

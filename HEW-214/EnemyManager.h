@@ -84,7 +84,8 @@ private:
 	// 敵の生成
 	void CreateEnemy(int slot, float x, float z);
 	void SpawnInitialEnemies();
-
+	//エフェクト
+	void StopHealEffect(Enemy* enemy);
 public:
 	//コンストラクタ
 	EnemyManager();

@@ -92,7 +92,7 @@ void SceneResult::BuildText()
     m_title = m_font.BuildTextMesh(m_isClear ? "GAME CLEAR" : "GAME OVER", 0, 0);
     const std::string rankText = std::string("RANK  ") + GetRank(d);
     m_rank = m_font.BuildTextMesh(rankText, 0, 0);
-    m_control = m_font.BuildTextMesh("A / Enter : TITLE     X / Esc : EXIT", 0, 0);
+    m_control = m_font.BuildTextMesh("A : TITLE     X : EXIT", 0, 0);
 
     const char* labels[6] = {
         u8"クリアタイム", 
