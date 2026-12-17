@@ -155,7 +155,7 @@ SceneGame::SceneGame()
 	{
 		OutputDebugStringA("EnemyDeath effect load failed\n");
 	}
-	if (!m_effekseer.LoadTrajectoryExplosionEffect(u"Assets/Effekseer/Impact.efk"))
+	if (!m_effekseer.LoadTrajectoryExplosionEffect(u"Assets/Effekseer/LightningStrike.efk"))
 	{
 		OutputDebugStringA("TrajectoryExplosion effect load failed\n");
 	}
@@ -273,6 +273,9 @@ void SceneGame::Update()
 	m_pPlayer->Update();
 
 	m_pEnemyManager->UpdateEnemyManager();
+
+	// 軌跡爆破の開始確認
+	m_explosion.CheckStart(m_pPlayer);
 
 	// 爆発の更新
 	m_explosion.Update(m_pPlayer, m_combatSystem, &m_effekseer);
