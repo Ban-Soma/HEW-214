@@ -32,6 +32,10 @@ public:
 	//ƒGƒtƒFƒNƒg‚Ì“o˜^
 	void SetEffekseerManager(EffekseerManager* manager);
 	void CheckTrajectoryAttack(const std::vector<DirectX::XMFLOAT3>& points);
+	// ‹OÕ‚Ì”š”j‚ÌUŒ‚”»’è
+	void CheckTrajectoryExplosion(
+		const DirectX::XMFLOAT3& pos,
+		std::vector<Enemy*>& hitEnemies);
 private:
 
 private:

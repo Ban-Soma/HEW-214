@@ -314,6 +314,74 @@ void CombatSystem::CheckTrajectoryAttack(const std::vector<DirectX::XMFLOAT3>& p
     }
 }
 
+void CombatSystem::CheckTrajectoryExplosion(const DirectX::XMFLOAT3& pos, std::vector<Enemy*>& hitEnemies)
+{
+    if (m_pEnemyManager == nullptr)
+    {
+        return;
+    }
+
+    Enemy* const* enemies = m_pEnemyManager->GetEnemies();
+    // ‹OÕ‚©‚ç”š”j‹——£
+    const float explosionDistance = 1.0f;
+    const float explosionDistanceSq = explosionDistance * explosionDistance;
+
+    // ‘S‚Ä‚Ì“G‚É‘Î‚µ‚Ä‹OÕ‚Æ‚Ì‹——£‚ğŒvZ
+    for (int i = 0; i < MAX_ENEMY; ++i)
+    {
+        auto* enemy = enemies[i];
+
+        if (enemy == nullptr || !enemy->IsActive() || !enemy->IsAlive())
+            continue;
+
+       
+
+       // ‚±‚Ì”š”j‚É‚·‚Å‚ÉŠª‚«‚Ü‚ê‚Ä‚¢‚½‚çƒXƒLƒbƒv
+        if (std::find(
+            hitEnemies.begin(),
+            hitEnemies.end(),
+            enemy) != hitEnemies.end())
+        {
+            continue;
+        }
+
+        // “G‚ÌÀ•W
+        const DirectX::XMFLOAT3 enemyPos = enemy->GetPos();
+
+        // ”š”­ˆÊ’u‚Æ‚Ì‹——£ŒvZ
+        const float dx = enemyPos.x - pos.x;
+        const float dz = enemyPos.z - pos.z;
+
+        const float distanceSq = dx * dx + dz * dz;
+
+        // UŒ‚”ÍˆÍŠO‚È‚çƒXƒLƒbƒv
+        if (distanceSq > explosionDistanceSq)
+        {
+            continue;
+        }
+
+        // UŒ‚Ï‚İ‚Æ‚µ‚Ä“o˜^
+        hitEnemies.push_back(enemy);
+
+        // ƒ_ƒ[ƒW
+        enemy->TakeDamage(1);
+
+        // ¡‰ñ‚ÌUŒ‚‚Å€–S‚µ‚½ê‡
+        if (!enemy->IsAlive() || !enemy->IsActive())
+        {
+            OnEnemyKilled(enemy);
+        }
+       
+
+    }
+
+
+
+
+
+
+}
+
 
 void CombatSystem::OnEnemyKilled(Enemy* enemy)
 {
