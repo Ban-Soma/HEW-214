@@ -143,6 +143,9 @@ private:
 
 	
 	int m_dashEffectHandle = -1;
+	int m_overHeatEffectHandle = -1;
+	int m_forceEffectHandle = -1;
+	void StopEffectHandle(int& handle);
 	
 public:
 	// ========================================
@@ -217,6 +220,7 @@ public:
 
 
 	void UpdateDashEffectPosition();
+	void UpdateOverHeatEffect();
 
 	void ResetDashSpeed();
 

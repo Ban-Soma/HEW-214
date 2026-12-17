@@ -106,6 +106,12 @@ void EffekseerManager::Uninit()
     m_enemyDeathEffect.Reset();
     m_trajectoryExplosionEffect.Reset();
     m_damageEffect.Reset();
+    m_HealEffect.Reset();
+    m_OverHeatEffect.Reset();
+    m_DashEffect.Reset();
+    m_ExploEffect.Reset();
+    m_ForceEffect.Reset();
+    m_DeadEffect.Reset();
     m_manager.Reset();
     m_renderer.Reset();
 
@@ -214,7 +220,7 @@ bool EffekseerManager::LoadOverHeatEffect(const char16_t* path)
 
     m_OverHeatEffect = Effekseer::Effect::Create(m_manager, path);
 
-    return m_HealEffect.Get() != nullptr;
+    return m_OverHeatEffect.Get() != nullptr;
 }
 
 bool EffekseerManager::LoadDashEffect(const char16_t* path)
@@ -224,7 +230,7 @@ bool EffekseerManager::LoadDashEffect(const char16_t* path)
 
     m_DashEffect = Effekseer::Effect::Create(m_manager, path);
 
-    return m_HealEffect.Get() != nullptr;
+    return m_DashEffect.Get() != nullptr;
 }
 
 bool EffekseerManager::LoadExploEffect(const char16_t* path)
@@ -234,7 +240,7 @@ bool EffekseerManager::LoadExploEffect(const char16_t* path)
 
     m_ExploEffect = Effekseer::Effect::Create(m_manager, path);
 
-    return m_HealEffect.Get() != nullptr;
+    return m_ExploEffect.Get() != nullptr;
 }
 
 bool EffekseerManager::LoadForceEffect(const char16_t* path)
@@ -244,7 +250,7 @@ bool EffekseerManager::LoadForceEffect(const char16_t* path)
 
     m_ForceEffect = Effekseer::Effect::Create(m_manager, path);
 
-    return m_HealEffect.Get() != nullptr;
+    return m_ForceEffect.Get() != nullptr;
 }
 
 bool EffekseerManager::LoadDeadEffect(const char16_t* path)
@@ -254,7 +260,7 @@ bool EffekseerManager::LoadDeadEffect(const char16_t* path)
 
     m_DeadEffect = Effekseer::Effect::Create(m_manager, path);
 
-    return m_HealEffect.Get() != nullptr;
+    return m_DeadEffect.Get() != nullptr;
 }
 
 Effekseer::Handle EffekseerManager::Play(float x,float y,float z)

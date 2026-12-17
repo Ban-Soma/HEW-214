@@ -39,10 +39,10 @@ void Explosion::Update(Player* player, CombatSystem* CombatSystem, EffekseerMana
 		DirectX::XMFLOAT3 effectPos = pos;
 		effectPos.y += 0.5f;
 
-		effekseer->PlayTrajectoryExplosionEffect(
+		effekseer->PlayExploEffect(
 			effectPos,
-			1.2f,
-			1.0f
+			0.02f,
+			3.0f
 		);
 
 		

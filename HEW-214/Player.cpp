@@ -66,6 +66,7 @@ Player::Player()
 
 Player::~Player()
 {
+	StopEffectHandle(m_forceEffectHandle);
 	SAFE_DELETE(m_trajectory);
 	SAFE_DELETE(m_pEnergy);
 	SAFE_DELETE(m_pCombo);
@@ -496,6 +497,9 @@ void Player::SetInputDirection(float dirX, float dirZ)
 // ==================================================
 void Player::SetState(State state)
 {
+	if (m_state == State::DASH && state != State::DASH)
+		StopEffectHandle(m_dashEffectHandle);
+
 	m_state = state;
 }
 
@@ -743,6 +747,18 @@ void Player::StartDash(float dirX, float dirZ)
 			m_pEffekseer->SetSpeed(handle, 5.0f);
 		}
 	}
+	// ダッシュ継続エフェクト（既存の開始時ソニックブームとは別）
+	StopEffectHandle(m_dashEffectHandle);
+	if (m_pEffekseer)
+	{
+		DirectX::XMFLOAT3 effectPos = m_pos;
+		effectPos.y += 0.5f;
+		m_dashEffectHandle = m_pEffekseer->PlayDashEffect(
+			effectPos, 2.0f, 1.0f);
+
+		UpdateDashEffectPosition();
+	}
+
 	// ダッシュアニメーションを再生
 	ChangeAnimation(m_dashAnime, true);
 }
@@ -962,13 +978,7 @@ void Player::EndDash()
 
 	// ***** 状態変更 *****
 	// ダッシュエフェクト停止
-	if (m_pEffekseer != nullptr &&
-		m_dashEffectHandle >= 0)
-	{
-		m_pEffekseer->Stop(m_dashEffectHandle);
-	}
-
-	m_dashEffectHandle = -1;
+	StopEffectHandle(m_dashEffectHandle);
 	// 方向入力がある場合 
 	if (m_showArrow)
 	{
@@ -1136,7 +1146,30 @@ void Player::UpdateAutoDash()
 	// 状態変更やエネルギー消費なども
 	// StartDash側でまとめて処理する
 	StartDash(dirX, dirZ);
+
+	// 強制ダッシュが実際に開始された場合のみ単発再生
+	if (IsDashing() && m_pEffekseer)
+	{
+		// プレイヤーと同じ位置
+		DirectX::XMFLOAT3 effectPos = m_pos;
+
+		m_forceEffectHandle =
+			m_pEffekseer->PlayForceEffect(
+				effectPos, 0.5f, 7.5f);
+
+		if (m_forceEffectHandle >= 0)
+		{
+			// ダッシュ方向に角度を合わせる
+			const float angle =
+				atan2f(m_dashDirX, m_dashDirZ);
+
+			m_pEffekseer->SetRotation(
+				m_forceEffectHandle,
+				0.0f, angle+DirectX::XM_PI, 0.0f);
+		}
+	}
 }
+
 
 
 // 自動ダッシュの発生間隔の計算
@@ -1382,25 +1415,69 @@ void Player::UpdateDamageFlash()
 // ==================================================
 // エフェクト
 // ==================================================
+void Player::StopEffectHandle(int& handle)
+{
+	if (m_pEffekseer && handle >= 0)
+		m_pEffekseer->Stop(handle);
+
+	handle = -1;
+}
 void Player::UpdateDashEffectPosition()
 {
-	if (m_pEffekseer == nullptr ||
-		m_dashEffectHandle < 0)
-	{
+	if (!m_pEffekseer || !IsDashing())
 		return;
+
+	const float angle =
+		atan2f(m_dashDirX, m_dashDirZ);
+	
+
+	// 通常ダッシュエフェクト
+	if (m_dashEffectHandle >= 0)
+	{
+		DirectX::XMFLOAT3 pos = m_pos;
+		pos.y += 0.5f;
+
+		m_pEffekseer->SetPosition(
+			m_dashEffectHandle, pos);
+
+		m_pEffekseer->SetRotation(
+			m_dashEffectHandle,
+			0.0f, angle + DirectX::XM_PI, 0.0f);
 	}
 
-	if (!IsDashing())
+	// 強制ダッシュエフェクト
+	if (m_forceEffectHandle >= 0)
+	{
+		m_pEffekseer->SetPosition(
+			m_forceEffectHandle, m_pos);
+
+		m_pEffekseer->SetRotation(
+			m_forceEffectHandle,
+			0.0f, angle+DirectX::XM_PI, 0.0f);
+	}
+}
+void Player::UpdateOverHeatEffect()
+{
+	if (!m_pEffekseer)
 		return;
+
+	if (!IsOverHeated() || GetLife() <= 0)
+	{
+		StopEffectHandle(m_overHeatEffectHandle);
+		return;
+	}
 
 	DirectX::XMFLOAT3 effectPos = m_pos;
 	effectPos.y += 0.5f;
 
-	m_pEffekseer->SetPosition(
-		m_dashEffectHandle,
-		effectPos
-	);
+	if (m_overHeatEffectHandle < 0)
+	{
+		m_overHeatEffectHandle = m_pEffekseer->PlayOverHeatEffect(
+			effectPos, 0.25f, 1.0f);
+	}
 
+	if (m_overHeatEffectHandle >= 0)
+		m_pEffekseer->SetPosition(m_overHeatEffectHandle, effectPos);
 }
 
 void Player::UpdateDamageEffect()
@@ -1491,6 +1568,10 @@ void Player::DeadPlayerAction()
 
 void Player::TakeDamage(int damage)
 {
+	// 死亡後に被弾処理や死亡エフェクトを繰り返さない
+	if (m_state == State::DEAD || m_Life <= 0)
+		return;
+
 	// フィーバー中はダメージを受けない
 	if (IsFever())
 		return;
@@ -1521,6 +1602,16 @@ void Player::TakeDamage(int damage)
 		m_isVisible = true;
 
 		SetState(State::DEAD);
+
+		StopEffectHandle(m_dashEffectHandle);
+		StopEffectHandle(m_overHeatEffectHandle);
+
+		if (m_pEffekseer)
+		{
+			DirectX::XMFLOAT3 effectPos = m_pos;
+			effectPos.y += 0.5f;
+			m_pEffekseer->PlayDeadEffect(effectPos, 0.25f, 1.0f);
+		}
 	}
 }
 
