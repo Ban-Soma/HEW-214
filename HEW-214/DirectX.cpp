@@ -260,7 +260,7 @@ void BeginDrawDirectX()
 }
 void EndDrawDirectX()
 {
-	PROFILE_SCOPE("DirectX::Present");
+	
 	g_pSwapChain->Present(0, 0);
 }
 

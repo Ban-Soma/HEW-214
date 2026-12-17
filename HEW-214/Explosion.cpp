@@ -28,7 +28,7 @@ Explosion::~Explosion()
 
 void Explosion::Update(Player* player,CombatSystem* combatSystem,EffekseerManager* effekseer)
 {
-    PROFILE_SCOPE("Explosion::Update");
+ 
     if (!player || !combatSystem || !effekseer)
         return;
 
@@ -58,7 +58,7 @@ void Explosion::Update(Player* player,CombatSystem* combatSystem,EffekseerManage
         auto effectPos = pos;
         effectPos.y += 0.5f;
 
-        //m_explosionEffectHandle =effekseer->PlayExploEffect(effectPos,m_effectScale,m_effectSpeed);
+        m_explosionEffectHandle =effekseer->PlayExploEffect(effectPos,m_effectScale,m_effectSpeed);
     }
 
     const float dt = GameTime::DeltaTime();

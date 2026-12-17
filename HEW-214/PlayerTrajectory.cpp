@@ -135,7 +135,7 @@ void PlayerTrajectory::Update()
 }
 void PlayerTrajectory::Draw(Camera* camera)
 {
-	PROFILE_SCOPE("PlayerTrajectory::Draw");
+	
 	// í èÌãOê’
 	m_renderer.Draw(m_points,m_pointTimes,m_lifeTime,m_visualTime,camera);
 

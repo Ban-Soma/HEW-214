@@ -316,7 +316,7 @@ void CombatSystem::CheckTrajectoryAttack(const std::vector<DirectX::XMFLOAT3>& p
 
 void CombatSystem::CheckTrajectoryExplosion(const DirectX::XMFLOAT3& pos, std::vector<Enemy*>& hitEnemies)
 {
-    PROFILE_SCOPE("CombatSystem::CheckTrajectoryExplosion");
+    
     if (m_pEnemyManager == nullptr)
     {
         return;
@@ -386,7 +386,7 @@ void CombatSystem::CheckTrajectoryExplosion(const DirectX::XMFLOAT3& pos, std::v
 
 void CombatSystem::OnEnemyKilled(Enemy* enemy)
 {
-    PROFILE_SCOPE("CombatSystem::OnEnemyKilled");
+    
     if (enemy == nullptr)
         return;
 
