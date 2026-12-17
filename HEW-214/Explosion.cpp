@@ -10,12 +10,12 @@
 Explosion::Explosion()
 	: m_isActive(false)
 	, m_currentIndex(0)
-	, m_interval(0.01f)
+	, m_interval(0.05f)
 	, m_timer(0.0f)
 	, m_segmentIndex(0)
 	, m_segmentT(0.0f)
 	, m_speed(40.0f)
-	, m_effectScale(0.8f)
+	, m_effectScale(0.4f)
 	, m_effectSpeed(3.0f)
 {
 
@@ -26,140 +26,127 @@ Explosion::~Explosion()
 	
 }
 
-void Explosion::Update(Player* player, CombatSystem* CombatSystem, EffekseerManager* effekseer)
+void Explosion::Update(Player* player,CombatSystem* combatSystem,EffekseerManager* effekseer)
 {
-	if (!m_isActive)
-		return;
-	
-	if (player == nullptr || CombatSystem == nullptr || effekseer == nullptr)
-		return;
+    if (!player || !combatSystem || !effekseer)
+        return;
 
-	// 最後まで行ったら終了
-	if (m_segmentIndex >= static_cast<int>(m_points.size()) - 1)
-	{
-		m_isActive = false;
-		m_points.clear();
-		m_hitEnemies.clear();
+    // 爆破待ちの軌跡があれば爆破を開始
+    CheckStart(player);
+    if (!m_isActive)
+        return;
+    
+    const int lastIndex =static_cast<int>(m_points.size()) - 1;
 
-		player->ClearExplosionPoints();
-		return;
-	}
-	// 経過時間の取得
-	const float dt = GameTime::DeltaTime();
-	
+    if (m_segmentIndex >= lastIndex)
+        return;
 
-	// 現在の区間
-	const auto& start = m_points[m_segmentIndex];
-	const auto& end = m_points[m_segmentIndex + 1];
+    // 現在の区間内の位置
+    const auto& a = m_points[m_segmentIndex];
+    const auto& b = m_points[m_segmentIndex + 1];
 
-	const float dx = end.x - start.x;
-	const float dy = end.y - start.y;
-	const float dz = end.z - start.z;
+    DirectX::XMFLOAT3 pos;
 
-	// 区間の長さ
-	const float length = std::sqrt(
-		dx * dx + dy * dy + dz * dz
-	);
+    pos.x = a.x + (b.x - a.x) * m_segmentT;
+    pos.y = a.y + (b.y - a.y) * m_segmentT;
+    pos.z = a.z + (b.z - a.z) * m_segmentT;
 
-	// 爆発を進める
-	if (length > 1e-4)
-	{
-		m_segmentT += (m_speed * dt) / length;
-	}
-	else
-	{
-		m_segmentT = 1.0f;
-	}
+    // エフェクトは開始時に1回だけ生成
+    if (m_explosionEffectHandle < 0)
+    {
+        auto effectPos = pos;
+        effectPos.y += 0.5f;
 
-	if (m_segmentT > 1.0f)
-	{
-		m_segmentT = 1.0f;
-	}
+        m_explosionEffectHandle =effekseer->PlayExploEffect(effectPos,m_effectScale,m_effectSpeed);
+    }
 
-	// 現在の爆破位置を取得
-	DirectX::XMFLOAT3 pos;
+    const float dt = GameTime::DeltaTime();
 
-	pos.x = start.x + dx * m_segmentT;
-	pos.y = start.y + dy * m_segmentT;
-	pos.z = start.z + dz * m_segmentT;
+    float remaining =(std::max)(0.0f, m_speed * dt);
 
-	// エフェクトの発生間隔
-	m_timer += dt;
+    // 移動前の位置も攻撃判定する
+    combatSystem->CheckTrajectoryExplosion(pos,m_hitEnemies);
 
-	if (m_timer >= m_interval)
-	{
-		m_timer -= m_interval;
+    // 攻撃判定の移動間隔
+    constexpr float ATTACK_STEP = 0.5f;
 
-		DirectX::XMFLOAT3 effectPos = pos;
-		effectPos.y += 0.5f;
+    // 1フレームで複数の区間を移動可能にする
+    while (remaining > 0.0f &&m_segmentIndex < lastIndex)
+    {
+        const auto& start =m_points[m_segmentIndex];
 
-		effekseer->PlayExploEffect(
-			effectPos,
-			m_effectScale,
-			m_effectSpeed
-		);
+        const auto& end =m_points[m_segmentIndex + 1];
 
-		
-	}
+        const float dx = end.x - start.x;
+        const float dy = end.y - start.y;
+        const float dz = end.z - start.z;
 
-	// 現在の爆破位置で敵を攻撃
-	CombatSystem->CheckTrajectoryExplosion(
-		pos,
-		m_hitEnemies
-	);
+        const float length =sqrtf(dx * dx + dy * dy + dz * dz);
 
-	// 区間の終点に達したら次へ
-	if (m_segmentT >= 1.0f)
-	{
-		m_segmentIndex++;
-		m_segmentT = 0.0f;
-	}
+        // 長さがほぼ0の区間
+        if (length < 0.0001f)
+        {
+            pos = end;
 
-	// 最後まで行ったら終了
-	if (m_segmentIndex >= static_cast<int>(m_points.size()) - 1)
-	{
-		m_isActive = false;
-		m_points.clear();
-		m_hitEnemies.clear();
+            ++m_segmentIndex;
+            m_segmentT = 0.0f;
 
-		player->ClearExplosionPoints();
-		
-	}
+            continue;
+        }
 
-	
+        const float segmentRemaining =length * (1.0f - m_segmentT);
 
-	//// 爆発用の座標を取得
-	//const auto& explosionPositions = player->GetExplosionPoints();
+        const float move = (std::min)(remaining,(std::min)(segmentRemaining, ATTACK_STEP));
 
-	//// 爆発する軌跡が無ければ終了
-	//if (explosionPositions.empty())
-	//	return;
+        m_segmentT += move / length;
+        remaining -= move;
 
-	//// 軌跡全体で敵に当たるか判定
-	//CombatSystem->CheckTrajectoryAttack(explosionPositions);
+        if (move >= segmentRemaining)
+            m_segmentT = 1.0f;
 
-	//// 軌跡の各座標に爆発エフェクト発生
-	//for (const auto& pos : explosionPositions)
-	//{
-	//	DirectX::XMFLOAT3 effectPos = pos;
-	//	effectPos.y += 0.5f;
+        pos.x = start.x + dx * m_segmentT;
+        pos.y = start.y + dy * m_segmentT;
+        pos.z = start.z + dz * m_segmentT;
 
-	//	effekseer->PlayTrajectoryExplosionEffect(
-	//		effectPos,
-	//		1.2f,
-	//		1.0f
-	//	);
+        // 移動位置で範囲攻撃
+        combatSystem->CheckTrajectoryExplosion(pos,m_hitEnemies);
 
-	//	
-	//}
+        // 次の区間へ
+        if (m_segmentT >= 1.0f)
+        {
+            ++m_segmentIndex;
+            m_segmentT = 0.0f;
+        }
+    }
 
-	// 爆発座標をクリア
-	/*player->ClearExplosionPoints();*/
+    // 既存のエフェクトを移動
+    if (m_explosionEffectHandle >= 0)
+    {
+        auto effectPos = pos;
+        effectPos.y += 0.5f;
 
+        effekseer->SetPosition(m_explosionEffectHandle,effectPos);
+    }
 
+    // 爆破位置までの軌跡を消す
+    player->SetBurningTrail(m_points,m_segmentIndex,pos);
 
+    // 最後まで到達したら終了
+    if (m_segmentIndex >= lastIndex)
+    {
+        if (m_explosionEffectHandle >= 0)
+        {
+            effekseer->Stop(m_explosionEffectHandle);
 
+            m_explosionEffectHandle = -1;
+        }
+
+        m_isActive = false;
+        m_points.clear();
+        m_hitEnemies.clear();
+    }
 }
+
 
 void Explosion::Draw()
 {
@@ -188,32 +175,28 @@ void Explosion::Start(const std::vector<DirectX::XMFLOAT3> points)
 
 void Explosion::CheckStart(Player* player)
 {
-	if (player == nullptr)
+	if (!player||m_isActive)
 	{
 		return;
 	}
-
-	// すでに爆発中なら爆発しない
-	if (m_isActive)
-	{
-		return;
-	}
-
 	// プレイヤーから爆発用の座標を取得
 	const auto& points = player->GetExplosionPoints();
 
-	if (!m_points.empty())
+	if (m_points.size()<2)
 	{
 		return;
 	}
+    //爆破する座標が存在するか確認
+    Start(points);
+    // 爆破予定軌跡を初期表示
+    player->SetBurningTrail(
+        m_points,
+        0,
+        m_points.front()
+    );
 
-	// 爆発開始
-	Start(points);
-
-	// プレイヤー側の爆発座標をクリア
-	player->ClearExplosionPoints();
-
-
+    // 開始した爆破だけ待機列から削除
+    player->ClearExplosionPoints();
 }
 
 bool Explosion::IsActive() const

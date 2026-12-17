@@ -274,12 +274,7 @@ void TrajectoryRenderer::AddSparks(
     }
 }
 
-void TrajectoryRenderer::Draw(
-    const std::vector<DirectX::XMFLOAT3>& points,
-    const std::vector<float>& pointTimes,
-    float lifeTime,
-    float elapsedTime,
-    Camera* camera)
+void TrajectoryRenderer::Draw(const std::vector<DirectX::XMFLOAT3>& points,const std::vector<float>& pointTimes,float lifeTime,float elapsedTime,Camera* camera,float brightness)
 {
     if (!camera || points.size() < 2 || points.size() != pointTimes.size()) return;
     if (!m_initialized)
@@ -322,7 +317,7 @@ void TrajectoryRenderer::Draw(
     vsConstants.parameters = DirectX::XMFLOAT4(m_width, 0.0f, 0.0f, 0.0f);
     PSConstants psConstants = {};
     psConstants.parameters = DirectX::XMFLOAT4(
-        elapsedTime, lifeTime, 1.0f, m_sparkIntensity);
+        elapsedTime, lifeTime, brightness, m_sparkIntensity*brightness);
     m_vs.WriteBuffer(0, &vsConstants);
     m_ps.WriteBuffer(0, &psConstants);
 

@@ -379,5 +379,5 @@ public:
 	// 爆発用軌跡の座標をクリア
 	void ClearExplosionPoints();
 
-
+	void SetBurningTrail(const std::vector<DirectX::XMFLOAT3>& points,size_t segmentIndex,const DirectX::XMFLOAT3& pos);
 };

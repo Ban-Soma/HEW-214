@@ -132,31 +132,32 @@ void PlayerTrajectory::Update()
 
 		m_trailSparks.push_back(spark);
 	}
-	
-
-	/*for (auto& intersection : m_intersectionPoints)
-	{
-		DirectX::XMMATRIX S = 
-			DirectX::XMMatrixScaling(0.05f, 0.5f, 0.05f);
-		DirectX::XMMATRIX T = 
-			DirectX::XMMatrixTranslation(intersection.x, intersection.y, intersection.z);
-		
-		DirectX::XMMATRIX mat = S * T;
-		
-		mat = XMMatrixTranspose(mat);
-		
-		DirectX::XMFLOAT4X4 fMat;
-		
-		XMStoreFloat4x4(&fMat, mat);
-		
-		Geometory::SetWorld(fMat);
-		Geometory::DrawBox();
-	}*/
 }
 void PlayerTrajectory::Draw(Camera* camera)
 {
-	m_renderer.Draw(m_points, m_pointTimes, m_lifeTime, m_visualTime, camera);
-	
+	// 通常軌跡
+	m_renderer.Draw(m_points,m_pointTimes,m_lifeTime,m_visualTime,camera);
+
+	// 発光軌跡専用の描画
+	auto DrawHighlight =[&](const std::vector<DirectX::XMFLOAT3>& points)
+		{
+			if (points.size() < 2)
+				return;
+
+			// 爆破待ちの軌跡は寿命によって消えない
+			m_highlightTimes.assign(points.size(), 0.0f);
+
+			m_renderer.Draw(points,m_highlightTimes,m_lifeTime,m_visualTime,camera,3.0f);
+		};
+
+	// 爆破中の軌跡
+	DrawHighlight(m_burningPoints);
+
+	// 爆破待ちの軌跡
+	for (const auto& path : m_pendingExplosionPaths)
+	{
+		DrawHighlight(path);
+	}
 }
 
 // 2次元の外積
@@ -206,6 +207,28 @@ bool PlayerTrajectory::CheckIntersection(const DirectX::XMFLOAT3& startA, const 
 	return false;
 }
 
+void PlayerTrajectory::SetBurningTrail(const std::vector<DirectX::XMFLOAT3>& points,size_t segmentIndex,const DirectX::XMFLOAT3& pos)
+{
+	m_burningPoints.clear();
+
+	// 爆破終了
+	if (points.size() < 2 ||
+		segmentIndex >= points.size() - 1)
+	{
+		return;
+	}
+
+	// 現在の爆破位置を軌跡の始点にする
+	m_burningPoints.push_back(pos);
+
+	// まだ爆破していない座標を保存
+	m_burningPoints.insert(
+		m_burningPoints.end(),
+		points.begin() + segmentIndex + 1,
+		points.end()
+	);
+}
+
 void PlayerTrajectory::SetPos(float x, float y, float z)
 {
 	m_pos.x = x;
@@ -247,73 +270,81 @@ void PlayerTrajectory::AddPoint(DirectX::XMFLOAT3 pos)
 	float dx = pos.x - last.x;
 	float dz = pos.z - last.z;
 
-	float distance = sqrtf(dx * dx + dz * dz);
-
-	// 一定距離移動したら座標を保存
-	//if (distance >= m_addDistance)
-	//{
-	//	// 新しい座標を保存
-	//	m_points.push_back(pos);
-	//	// 経過時間を初期化
-	//	m_pointTimes.push_back(0.0f);
-	//}
+	float distance =dx * dx + dz * dz;
 
 
 	// 一定距離未満なら座標を追加しない
-	if (distance < m_addDistance)
+	if (distance < m_addDistance*m_addDistance)
 	{
 		return;
 	}
+	bool intersected = false;
 
+	DirectX::XMFLOAT3 nearestHit{};
+	float nearestT = 2.0f;
 
-	// 新しく追加した座標と既存の座標との比較
-	// 最後の線分は隣接する線分と交差しないので、最後の線分を除いた座標との交差判定を行う
-	if (m_points.size() >= 3)
+	// 交差地点を検索
+	for (size_t i = 0; i + 2 < m_points.size(); ++i)
 	{
-		for (int i = 0; i < (int)m_points.size() - 2; i++)
+		DirectX::XMFLOAT3 hitPos;
+
+		if (!CheckIntersection(m_points[i],m_points[i + 1],last,pos,hitPos))
 		{
-			DirectX::XMFLOAT3 hitPos;
-			
-			// 交差したか判定
-			if (CheckIntersection(
-				m_points[i], m_points[i + 1],
-				last, pos,
-				hitPos))
-			{
-				// 交差した瞬間の座標を保存
-				m_explosionPoints = m_points;
-				m_explosionPoints.push_back(pos);
+			continue;
+		}
 
+		const float t =((hitPos.x - last.x) * dx +(hitPos.z - last.z) * dz)/ distance;
 
-				// 軌跡をすべて削除
-				m_points.clear();
-				m_pointTimes.clear();
-				m_intersectionPoints.clear();
+		// 移動開始地点での接触を除外
+		if (t <= 0.0001f || t > 1.0f)
+			continue;
 
-				return;
-			
-			}
-
-
-		
+		// 移動方向で最初に交差する地点
+		if (t < nearestT)
+		{
+			nearestT = t;
+			nearestHit = hitPos;
+			intersected = true;
 		}
 	}
 
-	// 交差していなければ座標を保存
+	if (intersected)
+	{
+		// 新しい線分上の高さに合わせる
+		nearestHit.y =last.y + (pos.y - last.y) * nearestT;
+
+		// 通常軌跡を爆破待ちに移す
+		m_pendingExplosionPaths.emplace_back();
+		auto& path = m_pendingExplosionPaths.back();
+
+		path.swap(m_points);
+
+		// 正確な交差地点を爆破の終点にする
+		path.push_back(nearestHit);
+
+		m_pointTimes.clear();
+		m_intersectionPoints.clear();
+
+		StopAllTrailSparks();
+
+		// 交差地点から新しい通常軌跡を開始
+		m_points.push_back(nearestHit);
+		m_pointTimes.push_back(0.0f);
+
+		const float rx = pos.x - nearestHit.x;
+		const float rz = pos.z - nearestHit.z;
+
+		if (rx * rx + rz * rz > 0.000001f)
+		{
+			m_points.push_back(pos);
+			m_pointTimes.push_back(0.0f);
+		}
+
+		return;
+	}
+
 	m_points.push_back(pos);
 	m_pointTimes.push_back(0.0f);
-
-
-
-	// 保存数が上限を超えたら古い座標を削除
-	/*if (m_points.size() > MAX_POINTS)
-	{
-		m_points.erase(m_points.begin());
-		m_pointTimes.erase(m_pointTimes.begin());
-	}*/
-
-	
-
 }
 
 void PlayerTrajectory::SetEffekseerManager(
@@ -364,11 +395,16 @@ void PlayerTrajectory::EffectUpdate(float dt)
 
 const std::vector<DirectX::XMFLOAT3>& PlayerTrajectory::GetExplosionPoints() const
 {
-	return m_explosionPoints;
+	static const std::vector<DirectX::XMFLOAT3> empty;
+
+	if (m_pendingExplosionPaths.empty())
+		return empty;
+
+	return m_pendingExplosionPaths.front();
 }
 
 void PlayerTrajectory::ClearExplosionPoints()
 {
-	m_explosionPoints.clear();
-	
+	if (!m_pendingExplosionPaths.empty())
+		m_pendingExplosionPaths.pop_front();
 }

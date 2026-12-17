@@ -875,6 +875,8 @@ void Player::CommitDashStep(float t)
 	//残像エフェクトの位置を登録
 	// 実際に移動した位置が確定した後
 	m_afterimage.RecordSegment(m_dashStepStart,m_pos,m_rotation);
+	//実際に移動した軌跡に登録
+	m_trajectory->AddPoint(m_pos);
 }
 
 // 壁に衝突した際の反射
@@ -1707,6 +1709,13 @@ const std::vector<DirectX::XMFLOAT3>& Player::GetExplosionPoints() const
 void Player::ClearExplosionPoints()
 {
 	m_trajectory->ClearExplosionPoints();
+}
+void Player::SetBurningTrail(const std::vector<DirectX::XMFLOAT3>& points,size_t segmentIndex,const DirectX::XMFLOAT3& pos)
+{
+	if (m_trajectory != nullptr)
+	{
+		m_trajectory->SetBurningTrail(points,segmentIndex,pos);
+	}
 }
 
 

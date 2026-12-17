@@ -28,6 +28,8 @@ private:
 	std::vector<Enemy* > m_hitEnemies; // ”š”­‚ª“–‚½‚Á‚½“G
 	bool m_isActive;
 
+	int m_explosionEffectHandle = -1;
+
 public:
 	Explosion();
 	~Explosion();

@@ -271,7 +271,7 @@ Effekseer::Handle EffekseerManager::Play(float x,float y,float z)
     {
         return -1;
     }
-    return m_manager->Play(m_effect,x, y, z);
+    return RegisterDebugEffect(m_manager->Play(m_effect,x, y, z),__FUNCTION__);
 }
 
 Effekseer::Handle EffekseerManager::PlayTrailEffect(
@@ -444,7 +444,7 @@ Effekseer::Handle EffekseerManager::PlayOverHeatEffect(const DirectX::XMFLOAT3& 
     SetScale(handle, scale);
     SetSpeed(handle, speed);
 
-    return handle;
+    return RegisterDebugEffect(handle, __FUNCTION__);
 }
 Effekseer::Handle EffekseerManager::PlayDashEffect(const DirectX::XMFLOAT3& pos, float scale, float speed)
 {
@@ -461,7 +461,7 @@ Effekseer::Handle EffekseerManager::PlayDashEffect(const DirectX::XMFLOAT3& pos,
     SetScale(handle, scale);
     SetSpeed(handle, speed);
 
-    return handle;
+    return RegisterDebugEffect(handle, __FUNCTION__);
 }
 Effekseer::Handle EffekseerManager::PlayExploEffect(const DirectX::XMFLOAT3& pos, float scale, float speed)
 {
@@ -478,7 +478,7 @@ Effekseer::Handle EffekseerManager::PlayExploEffect(const DirectX::XMFLOAT3& pos
     SetScale(handle, scale);
     SetSpeed(handle, speed);
 
-    return handle;
+    return RegisterDebugEffect(handle, __FUNCTION__);
 }
 Effekseer::Handle EffekseerManager::PlayForceEffect(const DirectX::XMFLOAT3& pos, float scale, float speed)
 {
@@ -495,7 +495,7 @@ Effekseer::Handle EffekseerManager::PlayForceEffect(const DirectX::XMFLOAT3& pos
     SetScale(handle, scale);
     SetSpeed(handle, speed);
 
-    return handle;
+    return RegisterDebugEffect(handle, __FUNCTION__);
 }
 Effekseer::Handle EffekseerManager::PlayDeadEffect(const DirectX::XMFLOAT3& pos, float scale, float speed)
 {
@@ -512,7 +512,7 @@ Effekseer::Handle EffekseerManager::PlayDeadEffect(const DirectX::XMFLOAT3& pos,
     SetScale(handle, scale);
     SetSpeed(handle, speed);
 
-    return handle;
+    return RegisterDebugEffect(handle, __FUNCTION__);
 }
 void EffekseerManager::SetPosition(Effekseer::Handle handle,const DirectX::XMFLOAT3& position)
 {

@@ -18,11 +18,7 @@ public:
     TrajectoryRenderer(const TrajectoryRenderer&) = delete;
     TrajectoryRenderer& operator=(const TrajectoryRenderer&) = delete;
 
-    void Draw(const std::vector<DirectX::XMFLOAT3>& points,
-        const std::vector<float>& pointTimes,
-        float lifeTime,
-        float elapsedTime,
-        Camera* camera);
+    void Draw(const std::vector<DirectX::XMFLOAT3>& points,const std::vector<float>& pointTimes,float lifeTime,float elapsedTime,Camera* camera,float brightness = 1.0f);
 
     void SetWidth(float width) { m_width = width; }
     void SetSparkIntensity(float intensity) { m_sparkIntensity = intensity; }

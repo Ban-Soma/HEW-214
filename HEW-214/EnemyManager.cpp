@@ -196,11 +196,7 @@ void EnemyManager::UpdateEnemyManager()
         // エフェクトが未生成なら再生
         if (enemy->GetHandle() < 0)
         {
-            enemy->SetHandle(m_pEffekseer->PlayHealEffect(
-                enemy->GetPos(),
-                0.5f * enemy->GetColision(),
-                1.0f
-            ));
+            enemy->SetHandle(m_pEffekseer->PlayHealEffect(enemy->GetPos(),0.5f * enemy->GetColision(),1.0f));
         }
 
         // 毎フレーム敵の位置に追従

@@ -4,6 +4,7 @@
 #include "TrajectoryRenderer.h"
 #include <random>
 #include "EffekseerManager.h"
+#include <deque>
 class Player;
 class Camera;
 
@@ -28,7 +29,14 @@ private:
 	std::vector<float> m_pointTimes;
 
 	// ”š”­‚·‚é‹OÕ‚ÌÀ•W‚ğ•Û‘¶
-	std::vector<DirectX::XMFLOAT3> m_explosionPoints;
+	// ”š”j‘Ò‚¿‚Ì‹OÕ
+	std::deque<std::vector<DirectX::XMFLOAT3>>m_pendingExplosionPaths;
+
+	// ”š”j’†‚Ì–¢’Ê‰ß‹OÕ
+	std::vector<DirectX::XMFLOAT3> m_burningPoints;
+
+	// ”­Œõ‹OÕ‚Ì•`‰æ—p
+	std::vector<float> m_highlightTimes;
 
 	// Œğ·‚µ‚½êŠ
 	std::vector<DirectX::XMFLOAT3> m_intersectionPoints;
@@ -99,4 +107,6 @@ public:
 
 
 	void SetEffekseerManager(EffekseerManager* manager);
+	// ”š”j‚Ìisó‹µ‚ğ‹OÕ‚É”½‰f
+	void SetBurningTrail(const std::vector<DirectX::XMFLOAT3>& points,size_t segmentIndex,const DirectX::XMFLOAT3& pos);
 };
