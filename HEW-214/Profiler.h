@@ -54,3 +54,4 @@ private:
 
 #define PROFILE_SCOPE(name) \
     ProfileScope PROFILE_JOIN(_profileScope_, __LINE__)(name)
+
