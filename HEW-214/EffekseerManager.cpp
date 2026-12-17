@@ -100,6 +100,8 @@ bool EffekseerManager::Init()
 
 void EffekseerManager::Uninit()
 {
+    m_debugEffects.clear();
+    m_debugTimer = 0.0f;
     m_effect.Reset();
     m_trailEffect.Reset();
     m_dashEndEffect.Reset();
@@ -306,7 +308,7 @@ Effekseer::Handle EffekseerManager::PlayTrailEffect(
         0.0f
     );
 
-    return handle;
+    return RegisterDebugEffect(handle, __FUNCTION__);
 }
 Effekseer::Handle EffekseerManager::PlayDashEndEffect(
     const DirectX::XMFLOAT3& pos,
@@ -327,7 +329,7 @@ Effekseer::Handle EffekseerManager::PlayDashEndEffect(
     SetScale(handle, scale);
     SetSpeed(handle, speed);
 
-    return handle;
+    return RegisterDebugEffect(handle, __FUNCTION__);
 }
 
 Effekseer::Handle EffekseerManager::PlayEnemyDeathEffect(
@@ -354,7 +356,7 @@ Effekseer::Handle EffekseerManager::PlayEnemyDeathEffect(
     SetScale(handle, scale);
     SetSpeed(handle, speed);
 
-    return handle;
+    return RegisterDebugEffect(handle, __FUNCTION__);
 }
 
 Effekseer::Handle EffekseerManager::PlayTrajectoryExplosionEffect(
@@ -381,7 +383,7 @@ Effekseer::Handle EffekseerManager::PlayTrajectoryExplosionEffect(
     SetScale(handle, scale);
     SetSpeed(handle, speed);
 
-    return handle;
+    return RegisterDebugEffect(handle, __FUNCTION__);
 }
 
 Effekseer::Handle EffekseerManager::PlayDamageEffect(
@@ -408,7 +410,7 @@ Effekseer::Handle EffekseerManager::PlayDamageEffect(
     SetScale(handle, scale);
     SetSpeed(handle, speed);
 
-    return handle;
+    return RegisterDebugEffect(handle, __FUNCTION__);
 }
 Effekseer::Handle EffekseerManager::PlayHealEffect(const DirectX::XMFLOAT3& pos, float scale, float speed)
 {
@@ -425,7 +427,7 @@ Effekseer::Handle EffekseerManager::PlayHealEffect(const DirectX::XMFLOAT3& pos,
     SetScale(handle, scale);
     SetSpeed(handle, speed);
 
-    return handle;
+    return RegisterDebugEffect(handle, __FUNCTION__);
 }
 Effekseer::Handle EffekseerManager::PlayOverHeatEffect(const DirectX::XMFLOAT3& pos, float scale, float speed)
 {
@@ -537,6 +539,15 @@ void EffekseerManager::Update(float deltaTime)
     
     // 秒 → 60FPS基準のフレーム単位
     m_manager->Update(deltaTime * 60.0f);
+
+    m_debugTimer += deltaTime;
+
+    if (m_debugTimer >= 0.5f)
+    {
+        m_debugTimer = 0.0f;
+
+        DrawDebugEffectCount();
+    }
 }
 
 
@@ -643,4 +654,64 @@ void EffekseerManager::SetLocation(
         handle,
         Effekseer::Vector3D(pos.x, pos.y, pos.z)
     );
+}
+
+Effekseer::Handle EffekseerManager::RegisterDebugEffect(
+    Effekseer::Handle handle,
+    const char* name)
+{
+    if (handle >= 0)
+        m_debugEffects[handle] = name;
+
+    return handle;
+}
+void EffekseerManager::DrawDebugEffectCount()
+{
+    if (m_manager.Get() == nullptr)
+        return;
+
+    struct EffectCount
+    {
+        int handles = 0;
+        int instances = 0;
+    };
+
+    std::map<std::string, EffectCount> counts;
+
+    for (auto it = m_debugEffects.begin();
+        it != m_debugEffects.end();)
+    {
+        const auto handle = it->first;
+
+        // 終了済みエフェクトは記録から削除
+        if (!m_manager->Exists(handle))
+        {
+            it = m_debugEffects.erase(it);
+            continue;
+        }
+
+        auto& count = counts[it->second];
+
+        count.handles++;
+        count.instances +=
+            m_manager->GetInstanceCount(handle);
+
+        ++it;
+    }
+
+    OutputDebugStringA(
+        "\n===== Effekseer Debug =====\n");
+
+    for (const auto& pair : counts)
+    {
+        char buffer[256];
+
+        sprintf_s(buffer,
+            "%s : Handles %d / Instances %d\n",
+            pair.first.c_str(),
+            pair.second.handles,
+            pair.second.instances);
+
+        OutputDebugStringA(buffer);
+    }
 }

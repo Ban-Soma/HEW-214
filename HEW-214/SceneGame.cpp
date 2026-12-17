@@ -318,6 +318,9 @@ void SceneGame::Update()
 
 	m_pEnemyManager->UpdateEnemyManager();
 
+	// 軌跡爆破の開始確認
+	m_explosion.CheckStart(m_pPlayer);
+
 	// 爆発の更新
 	m_explosion.Update(m_pPlayer, m_combatSystem, &m_effekseer);
 

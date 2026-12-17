@@ -4,7 +4,7 @@
 #include <Effekseer.h>
 #include <EffekseerRendererDX11.h>
 #include <DirectXMath.h>
-
+#include <unordered_map>
 class Camera;
 class EffekseerManager
 {
@@ -95,4 +95,14 @@ private:
     // 読み込んだエフェクト
     Effekseer::EffectRef m_effect;
     float m_elapsedTime = 0.0f;
+    float m_debugTimer = 0.0f;
+private:
+    std::unordered_map<Effekseer::Handle, const char*>
+        m_debugEffects;
+
+    Effekseer::Handle RegisterDebugEffect(
+        Effekseer::Handle handle,
+        const char* name);
+
+    void DrawDebugEffectCount();
 };
