@@ -207,6 +207,56 @@ bool EffekseerManager::LoadHealEffect(const char16_t* path)
     return m_HealEffect.Get() != nullptr;
 }
 
+bool EffekseerManager::LoadOverHeatEffect(const char16_t* path)
+{
+    if (m_manager.Get() == nullptr || path == nullptr)
+        return false;
+
+    m_OverHeatEffect = Effekseer::Effect::Create(m_manager, path);
+
+    return m_HealEffect.Get() != nullptr;
+}
+
+bool EffekseerManager::LoadDashEffect(const char16_t* path)
+{
+    if (m_manager.Get() == nullptr || path == nullptr)
+        return false;
+
+    m_DashEffect = Effekseer::Effect::Create(m_manager, path);
+
+    return m_HealEffect.Get() != nullptr;
+}
+
+bool EffekseerManager::LoadExploEffect(const char16_t* path)
+{
+    if (m_manager.Get() == nullptr || path == nullptr)
+        return false;
+
+    m_ExploEffect = Effekseer::Effect::Create(m_manager, path);
+
+    return m_HealEffect.Get() != nullptr;
+}
+
+bool EffekseerManager::LoadForceEffect(const char16_t* path)
+{
+    if (m_manager.Get() == nullptr || path == nullptr)
+        return false;
+
+    m_ForceEffect = Effekseer::Effect::Create(m_manager, path);
+
+    return m_HealEffect.Get() != nullptr;
+}
+
+bool EffekseerManager::LoadDeadEffect(const char16_t* path)
+{
+    if (m_manager.Get() == nullptr || path == nullptr)
+        return false;
+
+    m_DeadEffect = Effekseer::Effect::Create(m_manager, path);
+
+    return m_HealEffect.Get() != nullptr;
+}
+
 Effekseer::Handle EffekseerManager::Play(float x,float y,float z)
 {
     if (m_manager.Get() == nullptr ||m_effect.Get() == nullptr)
@@ -362,6 +412,91 @@ Effekseer::Handle EffekseerManager::PlayHealEffect(const DirectX::XMFLOAT3& pos,
     }
 
     const Effekseer::Handle handle = m_manager->Play(m_HealEffect,pos.x,pos.y,pos.z);
+
+    if (handle < 0)
+        return -1;
+
+    SetScale(handle, scale);
+    SetSpeed(handle, speed);
+
+    return handle;
+}
+Effekseer::Handle EffekseerManager::PlayOverHeatEffect(const DirectX::XMFLOAT3& pos, float scale, float speed)
+{
+    if (m_manager.Get() == nullptr || m_OverHeatEffect.Get() == nullptr)
+    {
+        return -1;
+    }
+
+    const Effekseer::Handle handle = m_manager->Play(m_OverHeatEffect, pos.x, pos.y, pos.z);
+
+    if (handle < 0)
+        return -1;
+
+    SetScale(handle, scale);
+    SetSpeed(handle, speed);
+
+    return handle;
+}
+Effekseer::Handle EffekseerManager::PlayDashEffect(const DirectX::XMFLOAT3& pos, float scale, float speed)
+{
+    if (m_manager.Get() == nullptr || m_DashEffect.Get() == nullptr)
+    {
+        return -1;
+    }
+
+    const Effekseer::Handle handle = m_manager->Play(m_DashEffect, pos.x, pos.y, pos.z);
+
+    if (handle < 0)
+        return -1;
+
+    SetScale(handle, scale);
+    SetSpeed(handle, speed);
+
+    return handle;
+}
+Effekseer::Handle EffekseerManager::PlayExploEffect(const DirectX::XMFLOAT3& pos, float scale, float speed)
+{
+    if (m_manager.Get() == nullptr || m_ExploEffect.Get() == nullptr)
+    {
+        return -1;
+    }
+
+    const Effekseer::Handle handle = m_manager->Play(m_ExploEffect, pos.x, pos.y, pos.z);
+
+    if (handle < 0)
+        return -1;
+
+    SetScale(handle, scale);
+    SetSpeed(handle, speed);
+
+    return handle;
+}
+Effekseer::Handle EffekseerManager::PlayForceEffect(const DirectX::XMFLOAT3& pos, float scale, float speed)
+{
+    if (m_manager.Get() == nullptr || m_ForceEffect.Get() == nullptr)
+    {
+        return -1;
+    }
+
+    const Effekseer::Handle handle = m_manager->Play(m_ForceEffect, pos.x, pos.y, pos.z);
+
+    if (handle < 0)
+        return -1;
+
+    SetScale(handle, scale);
+    SetSpeed(handle, speed);
+
+    return handle;
+}
+Effekseer::Handle EffekseerManager::PlayDeadEffect(const DirectX::XMFLOAT3& pos, float scale, float speed)
+{
+    if (m_manager.Get() == nullptr || m_DeadEffect.Get() == nullptr)
+    {
+        return -1;
+    }
+
+    const Effekseer::Handle handle = m_manager->Play(m_DeadEffect, pos.x, pos.y, pos.z);
 
     if (handle < 0)
         return -1;

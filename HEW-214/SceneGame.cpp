@@ -159,7 +159,7 @@ SceneGame::SceneGame()
 	{
 		OutputDebugStringA("EnemyDeath effect load failed\n");
 	}
-	if (!m_effekseer.LoadTrajectoryExplosionEffect(u"Assets/Effekseer/Impact.efk"))
+	if (!m_effekseer.LoadTrajectoryExplosionEffect(u"Assets/Effekseer/LightningStrike.efk"))
 	{
 		OutputDebugStringA("TrajectoryExplosion effect load failed\n");
 	}
@@ -168,6 +168,26 @@ SceneGame::SceneGame()
 		OutputDebugStringA("Damage effect load failed\n");
 	}
 	if (!m_effekseer.LoadHealEffect(u"Assets/Effekseer/recovery.efk"))
+	{
+		OutputDebugStringA("Damage effect load failed\n");
+	}
+	if (!m_effekseer.LoadOverHeatEffect(u"Assets/Effekseer/MissileBoost.efk"))
+	{
+		OutputDebugStringA("Damage effect load failed\n");
+	}
+	if (!m_effekseer.LoadDashEffect(u"Assets/Effekseer/Lightning.efk"))
+	{
+		OutputDebugStringA("Damage effect load failed\n");
+	}
+	if (!m_effekseer.LoadExploEffect(u"Assets/Effekseer/LightningStrike.efk"))
+	{
+		OutputDebugStringA("Damage effect load failed\n");
+	}
+	if (!m_effekseer.LoadForceEffect(u"Assets/Effekseer/remilia_heart_bullet.efk"))
+	{
+		OutputDebugStringA("Damage effect load failed\n");
+	}
+	if (!m_effekseer.LoadDeadEffect(u"Assets/Effekseer/Flame.efk"))
 	{
 		OutputDebugStringA("Damage effect load failed\n");
 	}
