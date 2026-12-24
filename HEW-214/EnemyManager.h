@@ -128,5 +128,7 @@ public:
 	void SetEffekseerManager(EffekseerManager* manager);
 
 
+	// 終了演出時に敵のエフェクトを停止
+	void StopAllEnemyEffects();
 	
 };

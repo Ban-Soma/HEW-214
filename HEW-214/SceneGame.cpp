@@ -26,7 +26,7 @@ SceneGame::SceneGame()
 	,m_countdownNum(3.0f)
 	,m_countdownText(m_fontsystem)
 	,m_GameOverState(GameOverState::NowPlay)
-	,m_DeadAnimeTimer(0.5f)
+	,m_DeadAnimeTimer(2.0f)
 {
 	// 乱数の初期化
 	ResultStorage::Reset();
@@ -272,6 +272,9 @@ void SceneGame::Update()
 	{
 		m_DeadAnimeTimer -= GameTime::UnScaleDeltaTime();//一秒ずつカウントダウン
 		m_pPlayer->Update();//プレイヤーのアニメーションのため更新する
+		m_pCamera->UpdateResultCamera(GameTime::UnScaleDeltaTime()); // 演出用カメラ更新
+		m_wallManager.UpdateOcclusion(m_pCamera->GetPos(), m_pPlayer->GetPos());
+		m_effekseer.Update(GameTime::UnScaleDeltaTime());
 		//アニメーションタイマーが０ならステートを切り替える
 		if (m_DeadAnimeTimer <= 0.0f)
 		{
@@ -307,6 +310,10 @@ void SceneGame::Update()
 	if (m_pPlayer->GetLife() <= 0)
 	{
 		m_GameOverState = GameOverState::DeadAnime;
+		// 敵のエフェクトを停止
+		m_pEnemyManager->StopAllEnemyEffects();
+		// 終了演出用カメラの開始
+		m_pCamera->StartResultCamera(m_pPlayer->GetPos(), m_pPlayer->GetRotationY());
 		return;
 	}
 	ResultStorage::Get().playTime += GameTime::UnScaleDeltaTime();
@@ -379,7 +386,7 @@ void SceneGame::Draw()
 					lightView, lightProjection);
 			}
 
-			if (m_pEnemyManager)
+			if (m_pEnemyManager && m_GameOverState == GameOverState::NowPlay)
 			{
 				m_pEnemyManager->DrawShadow(
 					lightView, lightProjection);
@@ -407,7 +414,10 @@ void SceneGame::Draw()
 	//m_pGoal->Draw();
 	m_pPlayer->Draw();	
 	m_wallManager.DrawOccluded();
-	m_pEnemyManager->DrawEnemyManager();
+	if (m_GameOverState == GameOverState::NowPlay) // 通常プレイ中のみ描画
+	{
+		m_pEnemyManager->DrawEnemyManager();
+	}
 	m_combatSystem->Draw(m_pCamera,&m_bloom);
 	// Effekseer
 	m_effekseer.Draw(m_pCamera);

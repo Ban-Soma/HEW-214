@@ -288,6 +288,7 @@ public:
 	// 外部クラスの設定・取得
 	// ========================================
 	void SetCamera(Camera* camera); // カメラの設定
+	float GetRotationY() const;
 
 	void SetWallManager(WallManager* wallManager);
 	WallManager* GetWallManager() const;
