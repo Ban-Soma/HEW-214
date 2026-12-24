@@ -603,13 +603,13 @@ void WallManager::DrawOccluded() const
     SetBlendMode(BLEND_ALPHA);
 
 
-    for (const Wall& wall : m_walls)
-    {
-        const auto& pos = wall.GetPos();
-        const auto& size = wall.GetSize();
-        const float bottomY = wall.GetMin().y;
+    //for (const Wall& wall : m_walls)
+    //{
+    //    const auto& pos = wall.GetPos();
+    //    const auto& size = wall.GetSize();
+    //    const float bottomY = wall.GetMin().y;
 
-        // 長辺がX方向の壁（z = +/-40）
+    //    // 長辺がX方向の壁（z = +/-40）
     //    if (size.x >= size.z)
     //    {
     //        const float sign = pos.z > 0.0f ? 1.0f : -1.0f;
