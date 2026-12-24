@@ -553,7 +553,7 @@ void WallManager::DrawOccluded() const
 
     // 壁の表示割合（25%）
     const FLOAT blendFactor[4] = {
-        0.25f, 0.25f, 0.25f, 0.25f
+        0.00f, 0.00f, 0.00f, 0.00f
     };
 
     context->OMSetBlendState(
@@ -610,40 +610,40 @@ void WallManager::DrawOccluded() const
         const float bottomY = wall.GetMin().y;
 
         // 長辺がX方向の壁（z = +/-40）
-        if (size.x >= size.z)
-        {
-            const float sign = pos.z > 0.0f ? 1.0f : -1.0f;
+    //    if (size.x >= size.z)
+    //    {
+    //        const float sign = pos.z > 0.0f ? 1.0f : -1.0f;
 
-            m_pContactShadow->Draw(
-                { pos.x, FLOOR_Y + OFFSET,
-                  pos.z - sign * (size.z * 0.5f + SHADOW_WIDTH * 0.5f) },
-                { size.x, SHADOW_THICKNESS, SHADOW_WIDTH }
-            );
+    //        m_pContactShadow->Draw(
+    //            { pos.x, FLOOR_Y + OFFSET,
+    //              pos.z - sign * (size.z * 0.5f + SHADOW_WIDTH * 0.5f) },
+    //            { size.x, SHADOW_THICKNESS, SHADOW_WIDTH }
+    //        );
 
-            m_pContactShadow->Draw(
-                { pos.x, bottomY + SHADOW_WIDTH * 0.5f,
-                  pos.z - sign * (size.z * 0.5f + OFFSET) },
-                { size.x, SHADOW_THICKNESS, SHADOW_WIDTH },
-                { -sign * DirectX::XM_PIDIV2, 0.0f, 0.0f }
-            );
-        }
-        // 長辺がZ方向の壁（x = +/-40）
-        else
-        {
-            const float sign = pos.x > 0.0f ? 1.0f : -1.0f;
+    //        m_pContactShadow->Draw(
+    //            { pos.x, bottomY + SHADOW_WIDTH * 0.5f,
+    //              pos.z - sign * (size.z * 0.5f + OFFSET) },
+    //            { size.x, SHADOW_THICKNESS, SHADOW_WIDTH },
+    //            { -sign * DirectX::XM_PIDIV2, 0.0f, 0.0f }
+    //        );
+    //    }
+    //    // 長辺がZ方向の壁（x = +/-40）
+    //    else
+    //    {
+    //        const float sign = pos.x > 0.0f ? 1.0f : -1.0f;
 
-            m_pContactShadow->Draw(
-                { pos.x - sign * (size.x * 0.5f + SHADOW_WIDTH * 0.5f),
-                  FLOOR_Y + OFFSET, pos.z },
-                { SHADOW_WIDTH, SHADOW_THICKNESS, size.z }
-            );
+    //        m_pContactShadow->Draw(
+    //            { pos.x - sign * (size.x * 0.5f + SHADOW_WIDTH * 0.5f),
+    //              FLOOR_Y + OFFSET, pos.z },
+    //            { SHADOW_WIDTH, SHADOW_THICKNESS, size.z }
+    //        );
 
-            m_pContactShadow->Draw(
-                { pos.x - sign * (size.x * 0.5f + OFFSET),
-                  bottomY + SHADOW_WIDTH * 0.5f, pos.z },
-                { SHADOW_WIDTH, SHADOW_THICKNESS, size.z },
-                { 0.0f, 0.0f, sign * DirectX::XM_PIDIV2 }
-            );
-        }
-    }
+    //        m_pContactShadow->Draw(
+    //            { pos.x - sign * (size.x * 0.5f + OFFSET),
+    //              bottomY + SHADOW_WIDTH * 0.5f, pos.z },
+    //            { SHADOW_WIDTH, SHADOW_THICKNESS, size.z },
+    //            { 0.0f, 0.0f, sign * DirectX::XM_PIDIV2 }
+    //        );
+    //    }
+    //}
 }
