@@ -5,9 +5,15 @@
 #include <cmath>
 #include <cstring>
 #include <cstdint>
+#include "Profiler.h"
 
 namespace
 {
+    // Independent radius/height controls; no effect on the trajectory hit geometry.
+    constexpr float GROUND_GLOW_WIDTH = 5.0f;
+    constexpr float PLASMA_WIDTH = 2.7f;
+    constexpr float PLASMA_HEIGHT = 0.24f;
+    // Height is fixed: do not animate the center of the trajectory.
     const char* kTrailVS = R"HLSL(
 struct VS_IN
 {
@@ -29,14 +35,38 @@ cbuffer TrailVS : register(b0)
 {
     float4x4 view;
     float4x4 projection;
-    float4 parameters;
+    float4 parameters; // camera xyz, elapsed time
+    float4 parametersHeight;
 };
 VS_OUT main(VS_IN vin)
 {
     VS_OUT v;
     float3 worldPos = vin.center;
-    worldPos.xz += vin.perpendicular * vin.uv.y * vin.width * 0.5f;
-    worldPos.y += 0.045f + vin.kind * 0.015f;
+    if (vin.kind < 0.5f)
+    {
+        // Projected glow on the ground (floor plane y=0.10).
+        worldPos.y = 0.125f;
+        worldPos.xz += vin.perpendicular * vin.uv.y * vin.width * 0.5f;
+    }
+    else
+    {
+        // Camera-facing cross section around the horizontal trail tangent.
+        // The miter length on joints is carried by the perpendicular.
+        float miter = max(length(vin.perpendicular),0.001f);
+        float2 side = vin.perpendicular / miter;
+        float3 tangent = float3(side.y,0.0f,-side.x);
+        if (vin.kind > 1.5f)
+        {
+            worldPos.y = max(vin.center.y,0.15f) + parametersHeight.x;
+        }
+        float3 eye = parameters.xyz-worldPos;
+        float3 axis = cross(tangent,eye);
+        // Choose a consistent orientation with the ground perpendicular.
+        if (dot(axis,float3(side.x,0.0f,side.y)) < 0.0f) axis = -axis;
+        if (dot(axis,axis)<0.000001f) axis = float3(side.x,0.0f,side.y);
+        axis *= rsqrt(max(dot(axis,axis),0.000001f));
+        worldPos += axis * vin.uv.y * vin.width * 0.5f * miter;
+    }
     v.position = mul(float4(worldPos, 1.0f), view);
     v.position = mul(v.position, projection);
     v.uv = vin.uv;
@@ -62,25 +92,65 @@ float4 main(PS_IN pin) : SV_TARGET0
 {
     float t = parameters.x;
     float life = saturate(1.0f - pin.age / max(parameters.y, 0.001f));
-    float edge = abs(pin.uv.y);
-    float glow = pow(saturate(1.0f - edge), 1.6f);
-    float core = pow(saturate(1.0f - edge * 3.0f), 4.0f);
-    if (pin.kind > 0.5f)
+    life = smoothstep(0.0f, 0.28f, life);
+    float u = pin.uv.x;
+    float y = pin.uv.y;
+    float pending = smoothstep(1.0f, 3.0f, parameters.z);
+    // Short highlights move along a fixed conductor (one every 7.0 world units).
+    // Only brightness changes; neither the center nor the width oscillates.
+    float phase = frac(u/7.0f - t*1.6f);
+    float charge = 1.0f-smoothstep(0.015f,0.095f,abs(phase-0.5f));
+    float pulse = 0.94f + 0.06f*charge;
+    if (pin.kind < 0.5f)
     {
-        float3 color = float3(0.55f, 2.0f, 3.5f) * (0.55f + 0.45f * core)
-                     * parameters.w * life;
-        return float4(color, saturate((0.40f + 0.60f * core) * life));
+        // Wide blue underglow with a smooth falloff, without a flat white strip.
+        float halo = 1.0f-smoothstep(0.0f,1.0f,abs(y));
+        float3 color = float3(0.025f,0.28f,0.90f) * (0.55f+0.45f*pending);
+        return float4(color * pulse, halo*halo*life*(0.25f+0.16f*pending));
     }
-    float wave = sin(pin.uv.x * 29.0f - t * 21.0f +
-                     sin(pin.uv.x * 7.0f + t * 10.0f));
-    float flicker = 0.78f + 0.22f * wave;
-    float3 glowColor = float3(0.02f, 0.44f, 1.35f) * glow;
-    float3 coreColor = float3(1.4f, 2.5f, 3.1f) * core;
-    float3 color = (glowColor + coreColor) * flicker * parameters.z;
-    float alpha = saturate((glow * 0.48f + core) * life);
-    return float4(color, alpha);
+    if (pin.kind < 1.5f)
+    {
+        float edge = 1.0f-smoothstep(0.15f,1.0f,abs(y));
+        float3 color = float3(0.30f,1.2f,2.65f)*(0.75f+0.5f*pending);
+        return float4(color, edge*life*saturate(parameters.w));
+    }
+    // Stationary, narrow hot core and a soft blue envelope.
+    // A round-looking cross section is shaded on the camera-facing sheet.
+    float r = abs(y);
+    float field = 1.0f-smoothstep(0.08f,1.0f,r);
+    float shoulder = 1.0f-smoothstep(0.10f,0.52f,r);
+    float core = 1.0f-smoothstep(0.035f,0.22f,r);
+    float3 color = float3(0.035f,0.24f,0.96f)*field
+        + float3(0.12f,0.62f,1.45f)*shoulder
+        + float3(1.45f,2.25f,3.0f)*core;
+    // Brief energy packets are a brightness accent, not a moving wavy mesh.
+    float surge = 1.0f + 0.20f*charge
+        + pending*(0.50f+0.25f*charge);
+    float alpha = saturate((field*0.24f + shoulder*0.30f + core*0.78f)*life);
+    return float4(color*pulse*surge,alpha);
 }
 )HLSL";
+
+    DirectX::XMFLOAT2 TrailPerp(const DirectX::XMFLOAT3& a, const DirectX::XMFLOAT3& b)
+    {
+        const float x=b.x-a.x,z=b.z-a.z;
+        const float len=std::sqrt(x*x+z*z);
+        return len>0.0001f ? DirectX::XMFLOAT2(-z/len,x/len) : DirectX::XMFLOAT2(0,0);
+    }
+
+    DirectX::XMFLOAT2 JoinPerp(const std::vector<DirectX::XMFLOAT3>& p, size_t i,
+        size_t first, const DirectX::XMFLOAT2& fallback)
+    {
+        if(i<=first || i+1>=p.size()) return fallback;
+        const auto a=TrailPerp(p[i-1],p[i]),b=TrailPerp(p[i],p[i+1]);
+        float x=a.x+b.x,y=a.y+b.y;
+        const float len=std::sqrt(x*x+y*y);
+        if(len<0.10f || a.x*b.x+a.y*b.y < -0.80f ||
+            (a.x*a.x+a.y*a.y)<0.5f || (b.x*b.x+b.y*b.y)<0.5f) return fallback;
+        x/=len; y/=len;
+        const float scale = 1.0f/(std::max)(0.55f,x*b.x+y*b.y);
+        return {x*scale,y*scale};
+    }
 
     // 同じ位置と時間区間なら毎フレーム同じ分布になる軽量ハッシュ。
     float Hash01(std::uint32_t value)
@@ -194,10 +264,18 @@ void TrajectoryRenderer::AddRibbonSegment(
     if (length < 0.0001f) return;
 
     const DirectX::XMFLOAT2 perp(-dz / length, dx / length);
-    const Vertex aLeft = { a, perp, {u0, -1.0f}, ageA, width, kind };
-    const Vertex aRight = { a, perp, {u0, 1.0f}, ageA, width, kind };
-    const Vertex bLeft = { b, perp, {u1, -1.0f}, ageB, width, kind };
-    const Vertex bRight = { b, perp, {u1, 1.0f}, ageB, width, kind };
+    AddRibbonJoined(a,b,perp,perp,ageA,ageB,width,kind,u0,u1);
+}
+
+void TrajectoryRenderer::AddRibbonJoined(const DirectX::XMFLOAT3& a,
+    const DirectX::XMFLOAT3& b, DirectX::XMFLOAT2 perpA, DirectX::XMFLOAT2 perpB,
+    float ageA,float ageB,float width,float kind,float u0,float u1)
+{
+    if (m_vertices.size() + 6 > kMaxVertices) return;
+    const Vertex aLeft = { a, perpA, {u0, -1.0f}, ageA, width, kind };
+    const Vertex aRight = { a, perpA, {u0, 1.0f}, ageA, width, kind };
+    const Vertex bLeft = { b, perpB, {u1, -1.0f}, ageB, width, kind };
+    const Vertex bRight = { b, perpB, {u1, 1.0f}, ageB, width, kind };
     m_vertices.push_back(aLeft);
     m_vertices.push_back(aRight);
     m_vertices.push_back(bLeft);
@@ -237,18 +315,18 @@ void TrajectoryRenderer::AddSparks(
         const int count = (std::min)(4, static_cast<int>(length / m_sparkSpacing));
         for (int j = 0; j < count; ++j)
         {
-            if (m_vertices.size() + 18 > sparkVertexLimit) return;
+            if (m_vertices.size() + 12 > sparkVertexLimit) return;
             const std::uint32_t seed =
                 static_cast<std::uint32_t>(i * 2654435761u) ^
                 static_cast<std::uint32_t>(j * 2246822519u) ^
                 (frame * 3266489917u);
             // 放電は全部点灯させず半分程度に間引く。
-            if (Hash01(seed) < 0.38f) continue;
+            if (Hash01(seed) < 0.63f) continue;
 
             const float t0 = (static_cast<float>(j) + 0.15f +
                 0.4f * Hash01(seed + 1u)) /
                 static_cast<float>(count);
-            const float span = (std::min)(0.25f, 0.10f / (std::max)(length, 0.01f));
+            const float span = (std::min)(0.25f, 0.23f / (std::max)(length, 0.01f));
             const float t1 = (std::min)(0.98f, t0 + span);
             const float tm = (t0 + t1) * 0.5f;
             const float side = Hash01(seed + 2u) < 0.5f ? -1.0f : 1.0f;
@@ -258,16 +336,19 @@ void TrajectoryRenderer::AddSparks(
             DirectX::XMFLOAT3 p0 = Lerp(a, b, t0);
             DirectX::XMFLOAT3 p1 = Lerp(a, b, tm);
             DirectX::XMFLOAT3 p2 = Lerp(a, b, t1);
-            p0.x += nx * side * offset * 0.30f;
-            p0.z += nz * side * offset * 0.30f;
+            p0.x += nx * side * offset * 0.10f;
+            p0.z += nz * side * offset * 0.10f;
             p1.x += nx * side * (offset + kink);
             p1.z += nz * side * (offset + kink);
             p2.x += nx * side * offset * 0.55f;
             p2.z += nz * side * offset * 0.55f;
+            p0.y = (std::max)(p0.y,0.15f) + PLASMA_HEIGHT;
+            p1.y = (std::max)(p1.y,0.15f) + PLASMA_HEIGHT + 0.06f + Hash01(seed+6u)*0.20f;
+            p2.y = (std::max)(p2.y,0.15f) + PLASMA_HEIGHT*0.5f;
 
             const float age = pointTimes[i] +
                 (pointTimes[i + 1] - pointTimes[i]) * tm;
-            const float width = 0.012f + Hash01(seed + 5u) * 0.018f;
+            const float width = 0.030f + Hash01(seed + 5u) * 0.035f;
             AddRibbonSegment(p0, p1, age, age, width, 1.0f, 0.0f, 0.5f);
             AddRibbonSegment(p1, p2, age, age, width, 1.0f, 0.5f, 1.0f);
         }
@@ -276,6 +357,7 @@ void TrajectoryRenderer::AddSparks(
 
 void TrajectoryRenderer::Draw(const std::vector<DirectX::XMFLOAT3>& points,const std::vector<float>& pointTimes,float lifeTime,float elapsedTime,Camera* camera,float brightness)
 {
+    PROFILE_SCOPE("Trajectory.Draw");
     if (!camera || points.size() < 2 || points.size() != pointTimes.size()) return;
     if (!m_initialized)
     {
@@ -287,17 +369,23 @@ void TrajectoryRenderer::Draw(const std::vector<DirectX::XMFLOAT3>& points,const
     const size_t firstSegment = numSegments > kMaxSegments ? numSegments - kMaxSegments : 0;
     float distanceAlongTrail = 0.0f;
 
+    // The fixed-height trail needs no extra subdivisions for vertex animation.
+    // Along each straight segment, UV.x still carries the full world distance.
     for (size_t i = firstSegment; i < numSegments; ++i)
     {
-        const float dx = points[i + 1].x - points[i].x;
-        const float dz = points[i + 1].z - points[i].z;
-        const float length = std::sqrt(dx * dx + dz * dz);
-        if (length < 0.0001f) continue;
-        AddRibbonSegment(points[i], points[i + 1],
-            pointTimes[i], pointTimes[i + 1],
-            m_width*5, 0.0f,
-            distanceAlongTrail, distanceAlongTrail + length);
-        distanceAlongTrail += length;
+        const auto& a=points[i]; const auto& b=points[i+1];
+        const float dx=b.x-a.x,dz=b.z-a.z;
+        const float length=std::sqrt(dx*dx+dz*dz);
+        if(length<0.0001f) continue;
+        const auto perp=TrailPerp(a,b);
+        const auto start=JoinPerp(points,i,firstSegment,perp);
+        const auto end=JoinPerp(points,i+1,firstSegment,perp);
+        const float u0=distanceAlongTrail,u1=distanceAlongTrail+length;
+        AddRibbonJoined(a,b,start,end,pointTimes[i],pointTimes[i+1],
+            m_width*GROUND_GLOW_WIDTH,0.0f,u0,u1);
+        AddRibbonJoined(a,b,start,end,pointTimes[i],pointTimes[i+1],
+            m_width*PLASMA_WIDTH,2.0f,u0,u1);
+        distanceAlongTrail+=length;
     }
 
     AddSparks(points, pointTimes, firstSegment, elapsedTime);
@@ -314,7 +402,9 @@ void TrajectoryRenderer::Draw(const std::vector<DirectX::XMFLOAT3>& points,const
     VSConstants vsConstants = {};
     vsConstants.view = camera->GetViewMatrix();
     vsConstants.projection = camera->GetProjectionMatrix();
-    vsConstants.parameters = DirectX::XMFLOAT4(m_width, 0.0f, 0.0f, 0.0f);
+    const auto eye=camera->GetPos();
+    vsConstants.parameters = DirectX::XMFLOAT4(eye.x,eye.y,eye.z,elapsedTime);
+    vsConstants.parametersHeight = DirectX::XMFLOAT4(PLASMA_HEIGHT,0.0f,0.0f,0.0f);
     PSConstants psConstants = {};
     psConstants.parameters = DirectX::XMFLOAT4(
         elapsedTime, lifeTime, brightness, m_sparkIntensity*brightness);

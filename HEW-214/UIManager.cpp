@@ -22,13 +22,15 @@ bool UIManager::Initialize(ID3D11Device* device,const Player& player,FontSystem&
         return false;
     }
 
-    if (!m_energyUI.Initialize(*player.GetEnergy()))
+    if (!m_energyUI.Initialize(*player.GetEnergy(), &fontsystem))
     {
         m_lifeUI.Finalize();
         m_rectRenderer.Finalize();
         return false;
     }
+    m_lifeUI.Update(player.GetLife(),0.0f);
     m_comboUI.Init(fontsystem);
+    m_feverUI.Init(fontsystem);
     m_initialized = true;
     return true;
 }
@@ -49,7 +51,7 @@ void UIManager::Update(Player& player,float deltaTime)
         m_energyUI.Update(*energy,deltaTime);
     }
     m_comboUI.Update(player.GetCombo()->GetCombo(),player.GetCombo()->GetComboTimeRatio(), deltaTime);
-    m_feverUI.Update(*player.GetFever());
+    m_feverUI.Update(*player.GetFever(),deltaTime);
 }
 
 void UIManager::Draw(ID3D11DeviceContext* context)
@@ -67,7 +69,7 @@ void UIManager::Draw(ID3D11DeviceContext* context)
     // エネルギーゲージ
     m_energyUI.Draw(context, m_rectRenderer);
     // ライフコア
-    m_lifeUI.Draw(context);
+    m_lifeUI.Draw(context,m_rectRenderer);
 
     
 

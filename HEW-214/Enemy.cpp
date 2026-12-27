@@ -22,7 +22,7 @@
 Enemy::Enemy()
 	: m_moveSpeed(0.0f)
 	, m_EnemyCount(0)
-	, m_EnemyLife(3)
+	, m_EnemyLife(1)
 	, m_pEnemy(nullptr)
 	, m_pPlayer(nullptr)
 	, m_pModel(nullptr)
@@ -192,6 +192,10 @@ void Enemy::Draw()
 		//メッシュに割り当てられるマテリアルを取得
 		Model::Material material = *m_pModel->GetMaterial(mesh->materialID);
 		material.ambient = { 0.7f,0.7f,0.7f,1.0f };
+        if (IsWounded())
+        {
+            material.diffuse.x*=0.85f;material.diffuse.y*=0.48f;material.diffuse.z*=0.42f;
+        }
 
 		//シェーダーにマテリアルを設定
 		ShaderList::SetMaterial(material);
@@ -515,7 +519,7 @@ void Enemy::Reset()
 {
     
    // m_moveSpeed =0.0f;
-    m_EnemyLife = 1;
+    m_EnemyLife = m_maxEnemyLife;
 	m_rotation = { 0,0,0 };
   
 

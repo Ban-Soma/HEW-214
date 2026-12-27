@@ -25,12 +25,13 @@ private:
 private:
 	std::unique_ptr<TextObject> m_comboText;
 	std::unique_ptr<TextObject> m_rankText;
+	std::unique_ptr<TextObject> m_labelText;
 	int m_comboCount = 0;
 	Rank m_rank = Rank::NORMAL;
 
 	float m_popTimer = 0.0f;
 	float m_rankPopTimer = 0.0f;
 	float m_timeRatio = 0.0f;
-	static constexpr float POP_DURATION = 0.10f;
+	static constexpr float POP_DURATION = 0.26f;
 	static constexpr float COMBO_DURATION = 3.0f;
 };

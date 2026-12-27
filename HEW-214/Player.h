@@ -126,6 +126,8 @@ private:
 	PlayerTrajectory* m_trajectory; // 軌跡管理
 	Energy* m_pEnergy;              // エネルギー管理
 	EnergyOrb m_energyOrb;
+    float m_visualTime = 0.0f;
+    float m_lifeHealFlash = 0.0f;
 	Combo* m_pCombo;                // コンボ管理
 	PlayerAfterimage m_afterimage;	//残像エフェクト
 	Fever m_fever;                  // フィーバータイム
@@ -143,6 +145,7 @@ private:
 
 	
 	int m_dashEffectHandle = -1;
+    float m_dashEffectRetry=0.0f;
 	int m_overHeatEffectHandle = -1;
 	int m_forceEffectHandle = -1;
 	void StopEffectHandle(int& handle);
@@ -220,6 +223,7 @@ public:
 
 
 	void UpdateDashEffectPosition();
+    void SyncEnergyVisual() { if (m_pEnergy) m_energyOrb.Sync(*m_pEnergy); }
 	void UpdateOverHeatEffect();
 
 	void ResetDashSpeed();

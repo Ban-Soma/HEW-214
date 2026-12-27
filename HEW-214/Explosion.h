@@ -29,6 +29,9 @@ private:
 	bool m_isActive;
 
 	int m_explosionEffectHandle = -1;
+    DirectX::XMFLOAT3 m_visualPos{};
+    float m_visualTime = 0.0f;
+    float m_retryTimer = 0.0f;
 
 public:
 	Explosion();
@@ -43,6 +46,7 @@ public:
 	// 
 	void CheckStart(Player* player);
 	bool IsActive() const;
+    void Cancel(EffekseerManager* effekseer);
 	
 
 

@@ -8,16 +8,20 @@ using namespace DirectX;
 namespace
 {
     enum { MapBase = 0, MapNormal = 1, MapRoughness = 2, MapMetallic = 3 };
+    constexpr float SHADOW_RECEIVER_BIAS = 0.00012f;
 
     bool LoadPngSRV(const wchar_t* path, ID3D11ShaderResourceView** out, bool dataMap)
     {
         *out = nullptr;
         TexMetadata meta = {};
         ScratchImage scratch;
-        // Preserve the existing base-color format; data maps are linear.
+        // Base color is authored in display sRGB; normal/roughness/metal are data.
         HRESULT hr = LoadFromWICFile(path,
-            dataMap ? WIC_FLAGS_IGNORE_SRGB : WIC_FLAGS_NONE, &meta, scratch);
+            dataMap ? WIC_FLAGS_IGNORE_SRGB : WIC_FLAGS_FORCE_SRGB, &meta, scratch);
         if (FAILED(hr)) return false;
+        if (!dataMap && !scratch.OverrideFormat(MakeSRGB(scratch.GetMetadata().format)))
+            return false;
+        meta = scratch.GetMetadata();
 
         ScratchImage mipChain;
         if (meta.mipLevels == 1 && (meta.width > 1 || meta.height > 1) &&
@@ -27,7 +31,7 @@ namespace
             hr = CreateShaderResourceView(GetDevice(), mipChain.GetImages(),
                 mipChain.GetImageCount(), mipChain.GetMetadata(), out);
             if (SUCCEEDED(hr)) return true;
-            SAFE_RELEASE(*out);
+            if (*out) { (*out)->Release(); *out = nullptr; }
         }
 
         hr = CreateShaderResourceView(GetDevice(), scratch.GetImages(),
@@ -77,7 +81,7 @@ namespace
             float4 cameraPos;
             float4 lightDirection; // direction from floor to light
             float4 lightColor;
-            float4 reflection; // x ambient reflection, y strip reflection
+            float4 reflection; // x ambient reflection, y strip reflection, z wall inner extent, w contact width
             float4 ibl; // x diffuse, y specular, z maxMip, w enabled
             float4 probeCenter;
             float4 probeMin;
@@ -280,8 +284,18 @@ namespace
             float3 diffuse = (1.0f - F) * (1.0f - metal) * albedo / PI;
 
             
+            // Approximate ambient contact shadow at the inner wall planes.
+            float ambientVisibility = 1.0f;
+            if (reflection.w > 0.0f)
+            {
+                float edgeDistance = reflection.z - max(abs(input.worldPos.x), abs(input.worldPos.z));
+                ambientVisibility = lerp(0.50f, 1.0f,
+                    smoothstep(0.0f, reflection.w, edgeDistance));
+            }
+            // One ambient fill plus one IBL contribution; no duplicate albedo add.
             float3 ambient = albedo * material.w * (0.50f + 0.50f * (1.0f - metal));
-            float3 result = ambient + (diffuse + specular) * lightColor.rgb * material.z * NoL* albedo;
+            float3 result = ambient * ambientVisibility
+                + (diffuse + specular) * lightColor.rgb * material.z * NoL;
             if (ibl.w > 0.5f)
             {
                 // Environment textures are interpreted as LINEAR by the sRGB SRV.
@@ -295,7 +309,7 @@ namespace
                 float3 envDiffuse = diffuseEnv * albedo * (1.0f-metal) * ibl.x;
                 float3 envSpecular = prefiltered * Fresnel * (1.0f - 0.35f*rough) * ibl.y;
                 
-                result = result - ambient + envDiffuse + envSpecular+ albedo*0.15f;
+                result += (envDiffuse + envSpecular) * ambientVisibility;
             }
 
             // 簡易的な環境鏡面反射（実景の映り込みではない）。
@@ -336,8 +350,6 @@ namespace
             }
 
             // タイルの継ぎ目はPBRテクスチャに収録。二重描画しない。
-            float3 additionalAmbient =albedo*0.30f;
-            result += additionalAmbient;
             return float4(max(result, 0.0f), 1.0f);
         }
     )HLSL";
@@ -449,16 +461,16 @@ bool FloorRenderer::Init(float width, float depth, float floorY)
 
     m_params.baseColor = XMFLOAT4(1.0f, 1.0f, 1.0f, 1.0f);
     m_params.settings = XMFLOAT4(5.0f, 0.015f, 0.075f, 0.7f);
-    m_params.material = XMFLOAT4(1.0f, 1.0f, 1.0f, 1.0f);
+    m_params.material = XMFLOAT4(1.0f, 1.0f, 1.0f, 1.0f); 
     m_params.cameraPos = XMFLOAT4(0, 4, -5, 1);
     m_params.lightDirection = XMFLOAT4(-0.4f, 0.85f, -0.3f, 0);
     m_params.lightColor = XMFLOAT4(1.0f, 0.97f, 0.93f, 1);
-    m_params.reflection = XMFLOAT4(0.0f, 0.0f, 0, 0);
+    m_params.reflection = XMFLOAT4(0.0f, 0.0f, 0, 0); 
     m_params.ibl = XMFLOAT4(0.45f, 0.9f, 7.0f, 0.0f);
     for (size_t i = 0; i < 8; ++i)
     {
         XMStoreFloat4x4(&m_shadowParams.lightViewProj[i], XMMatrixIdentity());
-        m_shadowParams.settings[i] = XMFLOAT4(0, 1, 1.0f / 1024.0f, 0.001f);
+        m_shadowParams.settings[i] = XMFLOAT4(0, 1, 1.0f / 1024.0f, SHADOW_RECEIVER_BIAS);
     }
     m_params.probeCenter = XMFLOAT4(0, 3, 0, 0);
     m_params.probeMin = XMFLOAT4(-25, 0, -25, 0);
@@ -532,6 +544,12 @@ void FloorRenderer::SetReflection(float ambientSpecular, float stripIntensity)
     m_params.reflection.y = (std::max)(0.0f, stripIntensity);
 }
 
+void FloorRenderer::SetWallContact(float innerHalfExtent, float width)
+{
+    m_params.reflection.z = (std::max)(0.0f, innerHalfExtent);
+    m_params.reflection.w = (std::max)(0.0f, width);
+}
+
 void FloorRenderer::SetReflectionProbe(const RoomReflectionProbe* probe)
 {
     m_probe = probe;
@@ -570,7 +588,7 @@ void FloorRenderer::SetSpotShadowMap(const SpotShadowMap* shadow, float strength
 void FloorRenderer::Draw(const XMFLOAT4X4& view, const XMFLOAT4X4& projection,
     const XMFLOAT3& cameraWorldPos)
 {
-
+    
     if (!m_vs || !m_ps || !m_vb || !m_sampler || !GetContext()) return;
     ID3D11DeviceContext* ctx = GetContext();
 

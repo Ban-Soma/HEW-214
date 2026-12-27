@@ -1,181 +1,116 @@
-
 #include "WaveUI.h"
 #include "WaveManager.h"
-#include "Defines.h"
+#include "DirectX.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
-#include "Profiler.h"
 
-//namespace ... 名前のない空間で、その中に書いた関数、変数をそのcppだけで使えるにする
-namespace {
-    constexpr float kTimeBaseX = 0;
-    constexpr float kTimeBaseY = 55.0f;
-    constexpr float kTimeBaseScale = 0.2f;
-
-    // フォントサイズ48で表示した「00:00」の、scale=1.0時の幅と高さ
-    // 実際のフォントに合わせた値を設定してください
-    constexpr float kTimeWidthAtScale1 = 0.0f;
-    constexpr float kTimeHeightAtScale1 = 48.0f;
-}
-bool WaveUI::Initialize(
-    ID3D11Device* device,
-    ID3D11DeviceContext* context,
-    FontSystem& fontsystem)
+namespace
 {
-    Finalize();// 1920x1080を基準にした仮の位置
+    constexpr float WARNING_SECONDS = 10.0f;
+    constexpr float TIMER_SCALE = 0.48f;
+    constexpr float WARNING_SCALE = 0.60f;
+    constexpr float TIMER_PULSE = 0.28f;
+
+    // TextObject's local Y is the top of the font line. For the 128px
+    // DejaVu HUD font, uppercase/digit glyphs have their center near 72px.
+    void CenterText(TextObject& text, float x, float centerY, float scale,
+                    float r, float g, float b, float u)
+    {
+        text.SetScale(scale);
+        const float y = centerY - 72.0f * scale;
+        text.SetPosition(x + 1.5f*u, y + 2.0f*u);
+        text.SetColor(0.015f, 0.025f, 0.035f, 0.88f);
+        text.Draw();
+        text.SetPosition(x, y);
+        text.SetColor(r,g,b,1.0f);
+        text.Draw();
+    }
+}
+
+bool WaveUI::Initialize(ID3D11Device* device, ID3D11DeviceContext* context,
+                        FontSystem& fontsystem)
+{
+    Finalize();
+    if (!device || !context || !m_rect.Initialize(device)) return false;
+    m_context = context;
+    m_ratio = 0.0f;
+    m_remaining = 60.0f;
     m_waveText.reset(new TextObject(fontsystem));
     m_timeText.reset(new TextObject(fontsystem));
     m_killText.reset(new TextObject(fontsystem));
-    // ※中央揃えではなく左端座標
-    m_waveText->SetPosition(0, 20.0f);
-    m_timeText->SetPosition(0, 55.0f);
-    m_killText->SetPosition(0, 120.0f);
-
-    // Wave番号
-    m_waveText->SetScale(0.2f);
-    m_waveText->SetColor(
-        0.7f, 0.8f, 0.9f, 1.0f
-    );
-
-    // 残り時間
-    m_timeText->SetScale(0.25f);
-    m_timeText->SetColor(
-        1.0f, 1.0f, 1.0f, 1.0f
-    );
-
-    // 撃破数
-    m_killText->SetScale(0.25f);
-    m_killText->SetColor(
-        0.2f, 0.8f, 1.0f, 1.0f
-    );
-
+    m_killText->SetText("0 / 50");
     m_waveText->SetText("WAVE 01 / 03");
     m_timeText->SetText("01:00");
-    m_killText->SetText("0 / 50 KILLS");
-
-   
-
     return true;
 }
 
-void WaveUI::Update(const WaveManager& waveManager)
+void WaveUI::Update(const WaveManager& wave)
 {
-    if (!m_waveText ||
-        !m_timeText ||
-        !m_killText)
-        return;
+    if (!m_waveText || !m_timeText || !m_killText) return;
+    char b[64];
+    sprintf_s(b, "WAVE %02d / 03", wave.GetWaveNumber());
+    m_waveText->SetText(b);
 
-    char buffer[64];
+    m_remaining = (std::max)(0.0f, wave.GetRemainingTime());
+    const int seconds = static_cast<int>(std::ceil(m_remaining));
+    sprintf_s(b, "%02d:%02d", seconds / 60, seconds % 60);
+    m_timeText->SetText(b);
 
-    // ==================================
-    // 1. Wave番号
-    // ==================================
-    sprintf_s(buffer,"WAVE %02d / 03",waveManager.GetWaveNumber());
-
-    if (m_lastWaveText != buffer)
-    {
-        m_lastWaveText = buffer;
-        m_waveText->SetText(buffer);
-    }
-    m_waveText->SetText(buffer);
-
-    // ==================================
-    // 2. 残り時間
-    // ==================================
-    const float remaining = (std::max)(0.0f,waveManager.GetRemainingTime());
-
-    const int totalSeconds =
-        static_cast<int>(std::ceil(remaining));
-
-    const int minutes = totalSeconds / 60;
-    const int seconds = totalSeconds % 60;
-
-    sprintf_s(
-        buffer,
-        "%02d:%02d",
-        minutes,
-        seconds
-    );
-
-    if (m_lastTimeText != buffer)
-    {
-        m_lastTimeText = buffer;
-        m_timeText->SetText(buffer);
-    }
-
-    // 残り10秒以下は赤色
-    if (remaining <= 10.0f)
-    {
-        m_timeText->SetColor(
-            1.0f, 0.2f, 0.2f, 1.0f
-        );
-    }
-    else
-    {
-        m_timeText->SetColor(
-            1.0f, 1.0f, 1.0f, 1.0f
-        );
-    }
-
-    float scale = kTimeBaseScale;
-    //５秒を切ったら拡縮
-    if (remaining > 0.0f && remaining <= 5.0f)
-    {
-        const float currentTime = waveManager.GetTime();
-
-        // 0.5秒周期。初期サイズの1.0倍から1.15倍まで拡縮
-        const float pulse = 0.5f - 0.5f * std::cos(
-            currentTime * 2.0f * 3.14159f * 2.0f
-        );
-        scale = kTimeBaseScale * (1.0f + 0.15f * pulse);
-    }
-
-    // scale=1.2のときの位置を基準に、中心が動かないよう補正
-    const float offsetX =
-        kTimeWidthAtScale1 * (scale - kTimeBaseScale) * 0.5f;
-    const float offsetY =
-        kTimeHeightAtScale1 * (scale - kTimeBaseScale) * 0.5f;
-
-    m_timeText->SetPosition(kTimeBaseX - offsetX, kTimeBaseY - offsetY);
-    m_timeText->SetScale(scale);
-    // ==================================
-    // 3. 撃破進捗
-    // ==================================
-    sprintf_s(
-        buffer,
-        "%d / %d KILLS",
-        waveManager.GetDeadEnemyCount(),
-        waveManager.GetTargetEnemyCount()
-    );
-
-    if (m_lastKillText != buffer)
-    {
-        m_lastKillText = buffer;
-        m_killText->SetText(buffer);
-    }
+    const int target = wave.GetTargetEnemyCount();
+    sprintf_s(b, "%d / %d", wave.GetDeadEnemyCount(), target);
+    m_killText->SetText(b);
+    m_ratio = target > 0 ? (std::min)(1.0f, (std::max)(0.0f,
+        float(wave.GetDeadEnemyCount()) / target)) : 0.0f;
 }
 
 void WaveUI::Draw()
 {
-    
-    if (m_waveText)
-        m_waveText->Draw();
+    if (!m_context || !m_waveText || !m_timeText || !m_killText) return;
+    D3D11_VIEWPORT vp = {};
+    UINT count = 1;
+    m_context->RSGetViewports(&count, &vp);
+    if (!count || vp.Width <= 0 || vp.Height <= 0) return;
 
-    if (m_timeText)
-        m_timeText->Draw();
+    const float u = vp.Height / 1080.0f;
+    const float center = vp.TopLeftX + vp.Width * 0.5f;
+    const bool warning = m_remaining <= WARNING_SECONDS;
+    // Pop once per countdown second, then smoothly settle. Quantize
+    // animation to reduce unnecessary TextObject mesh rebuilds.
+    float pulse = 0.0f;
+    if (warning && m_remaining > 0.0f)
+    {
+        const float elapsed = std::ceil(m_remaining) - m_remaining;
+        const float decay = (std::max)(0.0f, 1.0f - elapsed / 0.38f);
+        pulse = std::round(decay * decay * 12.0f) / 12.0f;
+    }
+    const float timerScale =
+        (warning ? WARNING_SCALE * (1.0f + TIMER_PULSE * pulse)
+                 : TIMER_SCALE) * u;
+    const float r = warning ? 1.0f : 0.30f;
+    const float g = warning ? 0.25f : 0.85f;
+    const float b = warning ? 0.20f : 1.0f;
 
-    if (m_killText)
-        m_killText->Draw();
+    // Only a thin kill-progress gauge; leave the playing field uncovered.
+    const float w = (std::min)(260.0f*u, vp.Width*0.65f);
+    const float x = center - w*0.5f;
+    const float y = vp.TopLeftY + 164.0f*u;
+    m_rect.Draw(m_context,x,y,w,5*u,0.015f,0.04f,0.06f,0.9f);
+    if (m_ratio > 0.0f)
+        m_rect.Draw(m_context,x,y,w*m_ratio,5*u,r,g,b,1.0f);
+
+    CenterText(*m_waveText,0.0f,25*u,0.22f*u,0.73f,0.88f,0.98f,u);
+    CenterText(*m_timeText,0.0f,83*u,timerScale,1.0f,
+        warning ? 0.24f + 0.28f*pulse : 1.0f,
+        warning ? 0.22f + 0.20f*pulse : 1.0f,u);
+    CenterText(*m_killText,0.0f,143*u,0.22f*u,0.73f,0.88f,0.98f,u);
 }
 
 void WaveUI::Finalize()
 {
-    
     m_waveText.reset();
     m_timeText.reset();
     m_killText.reset();
-    m_lastWaveText.clear();
-    m_lastTimeText.clear();
-    m_lastKillText.clear();
+    m_rect.Finalize();
+    m_context = nullptr;
 }

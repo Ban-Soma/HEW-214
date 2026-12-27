@@ -5,6 +5,7 @@
 #include "CombatSystem.h"
 #include "GameTime.h"
 #include "Profiler.h"
+#include "Geometory.h"
 #include <cmath>
 
 Explosion::Explosion()
@@ -16,7 +17,7 @@ Explosion::Explosion()
 	, m_segmentT(0.0f)
 	, m_speed(40.0f)
 	, m_effectScale(0.4f)
-	, m_effectSpeed(3.0f)
+	, m_effectSpeed(1.4f)
 {
 
 }
@@ -52,13 +53,16 @@ void Explosion::Update(Player* player,CombatSystem* combatSystem,EffekseerManage
     pos.y = a.y + (b.y - a.y) * m_segmentT;
     pos.z = a.z + (b.z - a.z) * m_segmentT;
 
-    // エフェクトは開始時に1回だけ生成
-    if (m_explosionEffectHandle < 0)
+    // Only one living effect. Recreate when a finite effect naturally ends.
+    m_visualTime += GameTime::UnScaleDeltaTime();
+    m_retryTimer -= GameTime::UnScaleDeltaTime();
+    if (!effekseer->IsPlaying(m_explosionEffectHandle) && m_retryTimer <= 0.0f)
     {
         auto effectPos = pos;
         effectPos.y += 0.5f;
 
         m_explosionEffectHandle =effekseer->PlayExploEffect(effectPos,m_effectScale,m_effectSpeed);
+        m_retryTimer = 0.10f;
     }
 
     const float dt = GameTime::DeltaTime();
@@ -120,6 +124,7 @@ void Explosion::Update(Player* player,CombatSystem* combatSystem,EffekseerManage
         }
     }
 
+    m_visualPos = pos;
     // 既存のエフェクトを移動
     if (m_explosionEffectHandle >= 0)
     {
@@ -151,7 +156,22 @@ void Explosion::Update(Player* player,CombatSystem* combatSystem,EffekseerManage
 
 void Explosion::Draw()
 {
-
+    if (!m_isActive) return;
+    // Always-visible moving electric vortex, even if a particle asset ends.
+    auto c=m_visualPos; c.y=0.15f;
+    const float t=m_visualTime;
+    for (int k=0;k<3;++k)
+    {
+        float r=0.38f+k*0.29f+0.035f*std::sin(t*12.0f+k);
+        Geometory::AddRing(c,r,0.035f,{0.15f,0.75f,2.2f,0.55f},36);
+        for (int i=0;i<6;++i)
+        {
+            float a=t*(6.0f+k)+i*DirectX::XM_2PI/6;
+            DirectX::XMFLOAT3 x{c.x+std::cos(a)*r,c.y+0.12f,c.z+std::sin(a)*r};
+            DirectX::XMFLOAT3 y{c.x+std::cos(a+0.35f)*(r+0.16f),c.y+0.22f,c.z+std::sin(a+0.35f)*(r+0.16f)};
+            Geometory::AddRibbon(x,y,0.07f,{0.55f,1.4f,3.0f,1.0f});
+        }
+    }
 }
 
 void Explosion::Start(const std::vector<DirectX::XMFLOAT3> points)
@@ -167,6 +187,9 @@ void Explosion::Start(const std::vector<DirectX::XMFLOAT3> points)
 	m_segmentT = 0.0f;
 
 	m_timer = 0.0f;
+    m_visualPos = points.front();
+    m_visualTime = 0.0f;
+    m_retryTimer = 0.0f;
 
 	m_hitEnemies.clear();
 
@@ -203,4 +226,10 @@ void Explosion::CheckStart(Player* player)
 bool Explosion::IsActive() const
 {
 	return m_isActive;
+}
+
+void Explosion::Cancel(EffekseerManager* effekseer)
+{
+    if(effekseer && m_explosionEffectHandle>=0)effekseer->Stop(m_explosionEffectHandle);
+    m_explosionEffectHandle=-1;m_isActive=false;m_points.clear();m_hitEnemies.clear();
 }

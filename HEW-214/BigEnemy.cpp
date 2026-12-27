@@ -3,8 +3,9 @@ BigEnemy::BigEnemy(EnemyManager* enemyManager)
 	: BulletEnemy(enemyManager)
 {
 	m_moveSpeed = 1.0f; // BigEnemy‚ÍˆÚ“®‘¬“x‚ª’x
-	m_EnemyLife = 5; // BigEnemy‚Í‘Ì—Í‚ª‚‚¢
-	m_colision = 3.0f;
+	m_maxEnemyLife = 2;
+	m_EnemyLife = m_maxEnemyLife; // BigEnemy HP = 2
+	m_colision = 2.25f;
 }
 
 BigEnemy::~BigEnemy()

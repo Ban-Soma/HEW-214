@@ -257,6 +257,8 @@ EffekseerRendererDX11d.lib;%(AdditionalDependencies)</AdditionalDependencies>
     <ClInclude Include="Camera.h" />
     <ClInclude Include="CameraDebug.h" />
     <ClInclude Include="ChargeEnemy.h" />
+    <ClInclude Include="ChargeVisualProfile.h" />
+    <ClInclude Include="CombatHUDLayout.h" />
     <ClInclude Include="CombatSystem.h" />
     <ClInclude Include="Combo.h" />
     <ClInclude Include="ComboUI.h" />
@@ -268,6 +270,8 @@ EffekseerRendererDX11d.lib;%(AdditionalDependencies)</AdditionalDependencies>
     <ClInclude Include="EffekseerManager.h" />
     <ClInclude Include="ElectricEffectManager.h" />
     <ClInclude Include="ElectricLightManager.h" />
+    <ClInclude Include="ElectricPalette.h" />
+    <ClInclude Include="ElectricVisual.h" />
     <ClInclude Include="Energy.h" />
     <ClInclude Include="Enemy.h" />
     <ClInclude Include="EnemyManager.h" />
@@ -312,6 +316,7 @@ EffekseerRendererDX11d.lib;%(AdditionalDependencies)</AdditionalDependencies>
     <ClInclude Include="ImpactParticleManager.h" />
     <ClInclude Include="ImpactParticleRenderer.h" />
     <ClInclude Include="Input.h" />
+    <ClInclude Include="KillVisualBudget.h" />
     <ClInclude Include="LifeCoreUI.h" />
     <ClInclude Include="LightningArc.h" />
     <ClInclude Include="LightningRenderer.h" />

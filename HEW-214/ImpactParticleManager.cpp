@@ -65,7 +65,7 @@ void ImpactParticleManager::SpawnImpact(const XMFLOAT3& pos, float floorY)
         const float speed = Random(0.5f, 2.4f);
         const XMFLOAT3 vel(std::cos(angle) * speed, Random(0.25f, 1.15f), std::sin(angle) * speed);
         const XMFLOAT3 at(origin.x + Random(-0.12f, 0.12f), origin.y, origin.z + Random(-0.12f, 0.12f));
-        AcquireDust().Start(at, vel, Random(8.5f, 16.5f), Random(0.5f, 1.3f), Random(0.4f, 0.7f), floorY + 0.02f);
+        AcquireDust().Start(at, vel, Random(0.30f, 0.55f), Random(0.5f, 1.3f), Random(0.4f, 0.7f), floorY + 0.02f);
     }
     for (int i = 0;i < 30;++i)
     {
@@ -73,7 +73,7 @@ void ImpactParticleManager::SpawnImpact(const XMFLOAT3& pos, float floorY)
         const float speed = Random(2.0f, 7.0f);
         const XMFLOAT3 vel(std::cos(angle) * speed, Random(1.5f, 5.0f), std::sin(angle) * speed);
         const SparkColorType type = (i % 3 == 0) ? SparkColorType::MetalWarm : SparkColorType::ElectricBlue;
-        AcquireSpark().Start(origin, vel, Random(50.0f, 130.0f), Random(0.02f, 0.048f), type);
+        AcquireSpark().Start(origin, vel, Random(0.25f, 0.55f), Random(0.02f, 0.048f), type);
     }
 }
 

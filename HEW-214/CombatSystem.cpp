@@ -17,6 +17,8 @@
 #include "Defines.h"
 #include "EffekseerManager.h"
 #include "Profiler.h"
+
+namespace { constexpr bool LIMIT_KILL_VISUALS = true; }
 CombatSystem::CombatSystem()
     :m_pPlayer(nullptr)
     ,m_pEnemyManager(nullptr)
@@ -47,7 +49,7 @@ void CombatSystem::Update()
     
     const float dt = GameTime::UnScaleDeltaTime();
     m_ShockwaveManager.Update();
-    m_ElectricEffectManager.Update(GameTime::UnScaleDeltaTime());
+    { PROFILE_SCOPE("Combat.Electric.Update"); m_ElectricEffectManager.Update(dt); }
     if (m_damageCooldown > 0.0f)
     {
         m_damageCooldown = (std::max)(0.0f,m_damageCooldown - dt);
@@ -400,8 +402,8 @@ void CombatSystem::OnEnemyKilled(Enemy* enemy)
     result.maxCombo = (std::max)(result.maxCombo, combo);
     
 
-    const int effectTier = (combo >= 30) ? 3 :
-        (combo >= 15) ? 2 :
+    const int effectTier = (combo >= 20) ? 3 :
+        (combo >= 10) ? 2 :
         (combo >= 5) ? 1 : 0;
 
     // エネルギー回復
@@ -417,7 +419,10 @@ void CombatSystem::OnEnemyKilled(Enemy* enemy)
     }
 
     // 電撃ライト
-    if (m_pElectricLights != nullptr)
+    PROFILE_SCOPE("Combat.KillVFX");
+    const int visualIndex = m_killBudget.NextKill();
+    const bool full = !LIMIT_KILL_VISUALS || visualIndex < KillVisualBudget::MaxFullEffects;
+    if (full && m_pElectricLights != nullptr)
     {
         DirectX::XMFLOAT3 lightPos = enemyPos;
         lightPos.y = 1.5f;
@@ -429,35 +434,46 @@ void CombatSystem::OnEnemyKilled(Enemy* enemy)
     }
 
     // 衝撃波
-    m_ShockwaveManager.Spawn(enemyPos);
+    if (full) m_ShockwaveManager.Spawn(enemyPos);
 
     // 雷エフェクト
     LightningSettings settings;
 
-    settings.width = 0.02f + 0.0025f * effectTier;;
-    settings.jitter = 0.12f;
-    settings.segments = 24;
+    settings.width = 0.035f + 0.006f * effectTier;
+    settings.jitter = 0.20f + 0.01f*effectTier;
+    settings.segments = 12;
     settings.lifetime = 0.30f;
-    settings.refreshInterval = 0.035f;
-    settings.branchProbability = 0.25f+0.04*effectTier;
-    settings.branchLength = 0.60f;
-    settings.maxBranches = 12 + 0.001f * effectTier;;
+    settings.refreshInterval = 1.0f/24.0f;
+    settings.branchProbability = 0.22f+0.03f*effectTier;
+    settings.branchLength = 0.38f;
+    settings.maxBranches = 3;
+    if (LIMIT_KILL_VISUALS && visualIndex > 0)
+    {
+        settings.segments = 8;
+        settings.maxBranches = 2;
+    }
 
     DirectX::XMFLOAT3 effectPos = enemyPos;
     effectPos.y = 0.5f;
 
     // 撃破音
-    g_sound.PlaySe(SeCue::Kaminari);
+    if (!LIMIT_KILL_VISUALS || visualIndex < KillVisualBudget::MaxSounds)
+        g_sound.PlaySe(SeCue::Kaminari);
 
-    const int arcCount = 12 + 2 * effectTier;
-    const float arcRadius = 5.2f + 0.2f * effectTier;
-    m_ElectricEffectManager.SpawnRadial(effectPos, arcCount, 0.7f, arcRadius, settings);
+    int arcCount = 8 + 2 * effectTier;
+    if (LIMIT_KILL_VISUALS)
+        arcCount = m_killBudget.AllowedArcs(arcCount,
+            static_cast<int>(m_ElectricEffectManager.ActiveCount()));
+    const float arcRadius = 3.4f + 0.3f * effectTier;
+    if (arcCount > 0)
+        m_killBudget.RecordArcs(m_ElectricEffectManager.SpawnRadial(
+            effectPos, arcCount, 0.7f, arcRadius, settings));
     
 
     // 撃破時のスロー
     GameTime::Killslow();
     // カメラシェイク
-    if (m_pCamera != nullptr)
+    if (full && m_pCamera != nullptr)
     {
              const float shakeStrength = 0.5f + 0.25f * effectTier;
         m_pCamera->StartShake(shakeStrength, 0.12f);
@@ -618,8 +634,10 @@ void CombatSystem::SpawnWallReflectionEffect(
 void CombatSystem::Draw(Camera* camera,BloomEffect* bloom)
 {
     
-	m_ShockwaveManager.Draw(camera,bloom);
-	m_ElectricEffectManager.Draw(camera->GetPos(), camera->GetViewMatrix(), camera->GetProjectionMatrix());
+    { PROFILE_SCOPE("Combat.Shockwave.Draw"); m_ShockwaveManager.Draw(camera,bloom); }
+    { PROFILE_SCOPE("Combat.Electric.Draw");
+        m_ElectricEffectManager.Draw(camera->GetPos(), camera->GetViewMatrix(), camera->GetProjectionMatrix());
+    }
 }
 void CombatSystem::SetWaveManager(WaveManager* manager)
 {

@@ -32,7 +32,7 @@ private:
         DirectX::XMFLOAT2 uv; // x: í∑Ç≥ï˚å¸, y: -1Å`+1
         float age;
         float width;
-        float kind; // 0: ñ{ëÃ, 1: ï˙ìd
+        float kind; // 0: ground glow, 1: spark, 2: raised plasma
     };
 
     struct VSConstants
@@ -40,7 +40,10 @@ private:
         DirectX::XMFLOAT4X4 view;
         DirectX::XMFLOAT4X4 projection;
         DirectX::XMFLOAT4 parameters;
+        DirectX::XMFLOAT4 parametersHeight;
     };
+
+    static_assert(sizeof(VSConstants)==160,"TrailVS cbuffer layout");
 
     struct PSConstants
     {
@@ -57,6 +60,9 @@ private:
         float kind,
         float u0,
         float u1);
+    void AddRibbonJoined(const DirectX::XMFLOAT3& a, const DirectX::XMFLOAT3& b,
+        DirectX::XMFLOAT2 perpA, DirectX::XMFLOAT2 perpB, float ageA, float ageB,
+        float width, float kind, float u0, float u1);
     void AddSparks(const std::vector<DirectX::XMFLOAT3>& points,
         const std::vector<float>& pointTimes,
         size_t firstSegment,
@@ -64,7 +70,7 @@ private:
 
     static const UINT kMaxSegments = 2048;
     static const UINT kMaxSparkSegments = 900; // ç≈ëÂ300ñ{Å~3ê¸ï™
-    static const UINT kMaxVertices = (kMaxSegments + kMaxSparkSegments) * 6;
+    static const UINT kMaxVertices = (2 * kMaxSegments + kMaxSparkSegments) * 6;
 
     VertexShader m_vs;
     PixelShader m_ps;
@@ -77,5 +83,5 @@ private:
     bool m_attempted = false;
     float m_width = 0.22f;
     float m_sparkIntensity = 1.0f;
-    float m_sparkSpacing = 0.80f;
+    float m_sparkSpacing = 0.65f;
 };

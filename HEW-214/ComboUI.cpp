@@ -2,12 +2,15 @@
 #include "Font/FontSystem.h"
 #include "Rect2DRenderer.h"
 #include <algorithm>
+#include <cmath>
 #include <string>
 #include "Defines.h"
 void ComboUI::Init(FontSystem& fontsystem)
 {
     m_comboText.reset(new TextObject(fontsystem));
     m_rankText.reset(new TextObject(fontsystem));
+    m_labelText.reset(new TextObject(fontsystem));
+    m_labelText->SetText("COMBO");
 
 	m_comboCount = 0;
 	m_rank = Rank::NORMAL;
@@ -17,7 +20,7 @@ void ComboUI::Init(FontSystem& fontsystem)
     m_comboText->SetText("0");
     m_comboText->SetScale(0.2f);
 
-    m_rankText->SetText("Normal");
+    m_rankText->SetText("NORMAL");
     m_rankText->SetScale(0.18f);
 }
 ComboUI::Rank ComboUI::CalculateRank(int comboCount)const
@@ -56,6 +59,7 @@ const char* ComboUI::GetRankName() const
 
 void ComboUI::Update(int comboCount, float timeRatio,float deltaTime)
 {
+    if (!m_comboText || !m_rankText || !m_labelText) return;
     comboCount = (std::max)(0, comboCount);
     deltaTime = (std::max)(0.0f, deltaTime);
 
@@ -95,132 +99,75 @@ void ComboUI::Update(int comboCount, float timeRatio,float deltaTime)
 
 }
 
+
+namespace
+{
+    void DrawCenteredText(TextObject& text, float x, float centerY, float scale,
+                          float r, float g, float b, float alpha, float u)
+    {
+        text.SetScale(scale);
+        const float y = centerY - 72.0f * scale;
+        text.SetPosition(x + 2*u,y + 3*u);
+        text.SetColor(0.015f,0.025f,0.035f,0.85f*alpha);
+        text.Draw();
+        text.SetPosition(x,y);
+        text.SetColor(r,g,b,alpha);
+        text.Draw();
+    }
+}
+
 void ComboUI::Draw(ID3D11DeviceContext* context, Rect2DRenderer& renderer)
 {
-    if (!context || !m_comboText || !m_rankText)
-        return;
+    if (!context || !m_comboText || !m_rankText || !m_labelText ||
+        m_comboCount <= 0) return;
 
-    // コンボ0なら非表示
-    
-    float alpha = 1.0f;
-    if (m_comboCount > 0) {
-        const float remainingTime = m_timeRatio * COMBO_DURATION;
-
-        alpha = (std::max)(0.0f, (std::min)(1.0f, remainingTime));
-    }
-    D3D11_VIEWPORT viewport = {};
+    D3D11_VIEWPORT vp = {};
     UINT count = 1;
+    context->RSGetViewports(&count, &vp);
+    if (!count || vp.Width <= 0.0f || vp.Height <= 0.0f) return;
 
-    context->RSGetViewports(&count, &viewport);
+    const float u = vp.Height / 1080.0f;
+    // Large numeral, independent of rank. No opaque panel.
+    const float margin = (std::min)(178*u, vp.Width*0.25f);
+    const float xOffset = vp.Width*0.5f - margin;
+    const float centerX = vp.TopLeftX + vp.Width - margin;
+    const float numberY = vp.Height * 0.285f;
 
-    if (count == 0 ||
-        viewport.Width <= 0.0f ||
-        viewport.Height <= 0.0f)
-        return;
-
-    // ランク別カラー
-    float r = 0.30f;
-    float g = 0.80f;
-    float b = 1.00f;
-
+    float r = 0.35f, g = 0.86f, b = 1.0f;
     switch (m_rank)
     {
-    case Rank::NORMAL:
-        r = 0.30f; g = 0.80f; b = 1.00f;
-        break;
-
-    case Rank::RUSH:
-        r = 0.30f; g = 1.00f; b = 0.70f;
-        break;
-
-    case Rank::FRENZY:
-        r = 1.00f; g = 0.55f; b = 0.20f;
-        break;
-
-    case Rank::BERSERK:
-        r = 1.00f; g = 0.80f; b = 0.30f;
-        break;
+    case Rank::RUSH:    r=0.30f; g=1.00f; b=0.70f; break;
+    case Rank::FRENZY:  r=1.00f; g=0.55f; b=0.20f; break;
+    case Rank::BERSERK: r=1.00f; g=0.82f; b=0.28f; break;
+    default: break;
     }
 
-    // ビューポートの右側に固定
-    const float right =
-        viewport.TopLeftX + viewport.Width;
+    const float alpha = (std::min)(1.0f, m_timeRatio * COMBO_DURATION);
+    const float p = m_popTimer / POP_DURATION;
+    const float pop = std::round(p*p*12.0f)/12.0f;
+    const float rankPop = std::round(m_rankPopTimer/0.3f*8.0f)/8.0f;
+    const float baseScale = 0.88f + 0.025f*static_cast<int>(m_rank);
+    // Keep multi-digit combos inside the right-side safe area.
+    const float digits = static_cast<float>(std::to_string(m_comboCount).size());
+    const float maxScale = (margin*1.70f)/(80.0f*digits);
+    const float scale = (std::min)(maxScale,baseScale*(1.0f+0.28f*pop)*u);
+    const float barW = (std::min)(204*u,margin*1.55f);
+    const float barY = vp.TopLeftY + numberY + 97*u;
 
-    const float centerY =
-        viewport.TopLeftY + viewport.Height * 0.5f;
+    // Thin chain timer under the number; original combo decay unchanged.
+    renderer.Draw(context,centerX-barW*0.5f,barY,barW,5*u,
+        0.025f,0.06f,0.08f,0.92f*alpha);
+    if (m_timeRatio > 0.0f)
+        renderer.Draw(context,centerX-barW*0.5f,barY,barW*m_timeRatio,5*u,
+            r,g,b,alpha);
 
-    const float panelX = right - 210.0f;
-
-    // 数字のポップ演出
-    const float pop = m_popTimer / POP_DURATION;
-
-    const float numberScale =
-        0.2f * (1.0f + 0.30f * pop * pop);
-
-    m_comboText->SetScale(numberScale);
-    m_comboText->SetPosition(
-        SCREEN_WIDTH/2 - 100.0f,
-        centerY - 35.0f);
-
-    m_comboText->SetColor(r, g, b, alpha);
-
-    // ランクアップ時の拡大
-    const float rankPop =
-        m_rankPopTimer / 0.3f;
-
-    const float rankScale =
-        0.18f * (1.0f + 0.25f * rankPop);
-
-    m_rankText->SetScale(rankScale);
-    m_rankText->SetPosition(
-        SCREEN_WIDTH/2-100.0f,
-        centerY - 75.0f);
-
-    m_rankText->SetColor(r, g, b, alpha);
-
-    // =====================================
-    // コンボ継続時間メーター
-    // =====================================
-
-    const float meterWidth = 210.0f;
-    const float meterHeight = 9.0f;
-
-    // 右中央のコンボ表示の下
-    const float meterX = right - meterWidth;
-    const float meterY = centerY + 48.0f;
-
-    // メーター背景
-    renderer.Draw(
-        context,
-        meterX,
-        meterY,
-        meterWidth,
-        meterHeight,
-        0.12f, 0.18f, 0.23f, 0.85f
-    );
-
-    // 残り時間の割合で幅を決める
-    const float fillWidth = m_comboCount>0?
-        meterWidth * m_timeRatio:0.0f;
-
-    if (fillWidth > 0.0f)
-    {
-        renderer.Draw(
-            context,
-            meterX,
-            meterY,
-            fillWidth,
-            meterHeight,
-            r, g, b, 1.0f
-        );
-    }
-
-   
-
-    // 文字はゲージの後に描画
-    m_comboText->Draw();
-    if (m_comboCount > 0)
-    {
-        m_rankText->Draw();
-    }
+    DrawCenteredText(*m_rankText,xOffset,numberY-77*u,
+        (0.20f+0.045f*rankPop)*u,r,g,b,alpha,u);
+    // Nearly white body, colored by rank; flash white on hit.
+    const float tint = 0.35f*(1.0f-pop);
+    DrawCenteredText(*m_comboText,xOffset,numberY,scale,
+        1.0f-(1.0f-r)*tint,1.0f-(1.0f-g)*tint,
+        1.0f-(1.0f-b)*tint,alpha,u);
+    DrawCenteredText(*m_labelText,xOffset,numberY+72*u,
+        0.24f*u,r,g,b,alpha,u);
 }

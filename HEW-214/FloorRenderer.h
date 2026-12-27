@@ -39,6 +39,8 @@ public:
     void SetBaseLighting(float directionalStrength, float ambientStrength);
     // ä»à’ä¬ã´îΩéÀÅBé¿ç€ÇÃïóåiÇÃâfÇËçûÇ›Ç≈ÇÕÇ»Ç¢ÅB
     void SetReflection(float ambientSpecular, float stripIntensity);
+    // Cheap ambient-only contact darkening for this square arena.
+    void SetWallContact(float innerHalfExtent, float width);
     // IBL: reflection probe is owned by SceneGame, not by FloorRenderer.
     void SetReflectionProbe(const RoomReflectionProbe* probe);
     void SetIBLStrength(float diffuseStrength, float specularStrength);
@@ -63,7 +65,7 @@ private:
         DirectX::XMFLOAT4 cameraPos;
         DirectX::XMFLOAT4 lightDirection; // xyz points FROM surface TO light
         DirectX::XMFLOAT4 lightColor;
-        DirectX::XMFLOAT4 reflection; // x: ambient specular, y: strip intensity
+        DirectX::XMFLOAT4 reflection; // x: ambient specular, y: strip intensity, z: inner extent, w: contact width
         DirectX::XMFLOAT4 ibl; // x diffuse strength, y spec strength, z max mip, w enabled
         DirectX::XMFLOAT4 probeCenter;
         DirectX::XMFLOAT4 probeMin;

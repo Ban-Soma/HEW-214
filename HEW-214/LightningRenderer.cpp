@@ -1,5 +1,6 @@
 
 #include "LightningRenderer.h"
+#include "ElectricPalette.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -148,28 +149,38 @@ void LightningRenderer::Add(const LightningArc& arc, const XMFLOAT3& cameraPos)
     if (points.size() < 2) return;
     float alpha = arc.GetAlpha();
     XMFLOAT3 base = arc.GetColor();
-    XMFLOAT4 glow(base.x * 1.8f, base.y * 1.8f, base.z * 1.8f, 0.15f * alpha);
-    XMFLOAT4 core(1.2f, 3.5f, 8.0f, 0.85f * alpha);
+    XMFLOAT4 glow=ElectricPalette::Halo(alpha);
+    // Default arc color uses exactly the same halo as the player's electricity.
+    // Preserve any explicitly configured custom tint relative to the default.
+    glow.x *= base.x/0.25f;
+    glow.y *= base.y/0.85f;
+    glow.z *= base.z;
+    const XMFLOAT4 core=ElectricPalette::Core(alpha);
     for (size_t i = 1; i < points.size(); ++i)
     {
+        const float t = static_cast<float>(i)/static_cast<float>(points.size()-1);
+        const float width = arc.GetWidth()*(1.0f-0.25f*t);
         AppendSegment(m_glow, points[i - 1], points[i], cameraPos,
-            arc.GetWidth() * 5.0f, glow);
+            width * ElectricPalette::HaloWidth, glow);
         AppendSegment(m_core, points[i - 1], points[i], cameraPos,
-            arc.GetWidth(), core);
+            width, core);
     }
 
     // Thin secondary discharges branching off the main lightning.
     const float branchWidth = arc.GetWidth() * arc.GetBranchWidthScale();
-    XMFLOAT4 branchGlow(base.x * 1.6f, base.y * 1.6f, base.z * 1.6f, 0.10f * alpha);
-    XMFLOAT4 branchCore(2.7f, 3.0f, 3.6f, 0.60f * alpha);
+    XMFLOAT4 branchGlow=glow;
+    branchGlow.w *= 0.72f;
+    XMFLOAT4 branchCore=ElectricPalette::Core(alpha*0.72f);
     for (const auto& branch : arc.GetBranches())
     {
         for (size_t i = 1; i < branch.size(); ++i)
         {
+            const float t=static_cast<float>(i)/static_cast<float>(branch.size()-1);
+            const float width=branchWidth*(1.0f-0.5f*t);
             AppendSegment(m_glow, branch[i - 1], branch[i], cameraPos,
-                branchWidth * 4.0f, branchGlow);
+                width*ElectricPalette::HaloWidth, branchGlow);
             AppendSegment(m_core, branch[i - 1], branch[i], cameraPos,
-                branchWidth, branchCore);
+                width, branchCore);
         }
     }
 }

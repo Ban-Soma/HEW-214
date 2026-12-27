@@ -11,6 +11,8 @@
 #include <Windows.h>
 #include "GameTime.h"
 #include "Profiler.h"
+#include "Geometory.h"
+#include "ElectricVisual.h"
 #include "CollisionManager.h"
 #include "Defines.h"
 #include "BulletModelShared.h"
@@ -122,7 +124,7 @@ void EnemyManager::InitEnemyManager(Player* player)
         }
         else {
             m_pEnemy[i] = new BigEnemy(this);
-            m_pEnemy[i]->SetScale(0.20f, 0.20f, 0.20f);
+            m_pEnemy[i]->SetScale(0.15f, 0.15f, 0.15f);
             if (!createInstance(m_pEnemy[i], bigSource, "Assets/Model/teki kyodai idou.fbx"))
             {
                 SAFE_DELETE(m_pEnemy[i]);
@@ -172,6 +174,7 @@ void EnemyManager::UpdateEnemyManager()
     if (m_pPlayer == nullptr) return;
     // 敵の生成・削除・再利用
     UpdateEnemyPopulation();
+    m_markerTime += GameTime::UnScaleDeltaTime();
     
     // 敵の更新
     for(int i = 0; i < MAX_ENEMY; i++)
@@ -186,27 +189,8 @@ void EnemyManager::UpdateEnemyManager()
             continue;
         }
         enemy->Update();
-        // 敵が非アクティブ、または回復アイテムを持っていない
-        if (!enemy->IsActive() || !enemy->HasHealDrop())
-        {
-            StopHealEffect(enemy);
-            continue;
-        }
-
-        // エフェクトが未生成なら再生
-        if (enemy->GetHandle() < 0)
-        {
-            enemy->SetHandle(m_pEffekseer->PlayHealEffect(enemy->GetPos(),0.5f * enemy->GetColision(),1.0f));
-        }
-
-        // 毎フレーム敵の位置に追従
-        if (enemy->GetHandle() >= 0)
-        {
-            m_pEffekseer->SetLocation(
-                enemy->GetHandle(),
-                enemy->GetPos()
-            );
-        }
+        // Recovery enemies use a batched world marker instead of a looping particle emitter.
+        if (enemy->GetHandle() >= 0) StopHealEffect(enemy);
 	}
     
     for (int i = 0; i < MAX_ENEMY; i++)
@@ -231,6 +215,7 @@ void EnemyManager::SetEffekseerManager(EffekseerManager* manager)
 void EnemyManager::DrawEnemyManager()
 {
     PROFILE_SCOPE("DrawEnemyManager");
+    if (!m_pCamera) return;
     const auto cameraPos = m_pCamera->GetPos();
     constexpr float DRAW_DISTANCE = 50.0f;
     constexpr float DRAW_DISTANCE_SQ = DRAW_DISTANCE * DRAW_DISTANCE;
@@ -244,7 +229,41 @@ void EnemyManager::DrawEnemyManager()
         if (dx * dx + dz * dz > DRAW_DISTANCE_SQ)continue;
 
         enemy->Draw();
+        if (!enemy->IsAlive()) continue;
+        if (enemy->HasHealDrop())
+        {
+            // Readable emerald diamond/cross above the target and a thin ground marker.
+            const float radius=0.60f*enemy->GetColision();
+            auto mark=pos; mark.y=0.13f;
+            const float pulse=0.75f+0.25f*std::sin(m_markerTime*4.0f);
+            Geometory::AddRing(mark,radius,0.055f,{0.15f,1.45f,0.40f,pulse},24);
+            mark.y=pos.y+1.55f+0.4f*enemy->GetColision()+0.12f*std::sin(m_markerTime*3.0f);
+            const auto front=ElectricVisual::Normal(ElectricVisual::Sub(cameraPos,mark));
+            auto right=ElectricVisual::Normal(ElectricVisual::Cross({0,1,0},front));
+            if(ElectricVisual::LengthSq(right)<1e-8f)right={1,0,0};
+            auto up=ElectricVisual::Normal(ElectricVisual::Cross(front,right));
+            if(ElectricVisual::LengthSq(up)<1e-8f)up={0,0,1};
+            ElectricVisual::Diamond(mark,cameraPos,0.29f,{0.09f,0.85f,0.25f,0.44f});
+            const auto c=ElectricVisual::Add(mark,ElectricVisual::Mul(front,0.015f));
+            ElectricVisual::Segment(ElectricVisual::Sub(c,ElectricVisual::Mul(right,0.13f)),
+                ElectricVisual::Add(c,ElectricVisual::Mul(right,0.13f)),cameraPos,0.075f,{0.8f,2.4f,1.1f,pulse});
+            ElectricVisual::Segment(ElectricVisual::Sub(c,ElectricVisual::Mul(up,0.13f)),
+                ElectricVisual::Add(c,ElectricVisual::Mul(up,0.13f)),cameraPos,0.075f,{0.8f,2.4f,1.1f,pulse});
+        }
+        if (enemy->IsWounded())
+        {
+            // Fixed budget of short, flickering sparks on wounded large enemies.
+            for (int k = 0; k < 4; ++k)
+            {
+                float a = m_markerTime * 7.0f + k * 2.4f;
+                float r = 0.32f + 0.16f * std::sin(a * 1.7f);
+                DirectX::XMFLOAT3 start{pos.x + std::cos(a)*r,pos.y+0.8f,pos.z+std::sin(a)*r};
+                DirectX::XMFLOAT3 end{start.x+std::cos(a)*0.38f,start.y+0.18f,start.z+std::sin(a)*0.38f};
+                Geometory::AddRibbon(start,end,0.035f,{2.0f,0.55f,0.10f,0.9f});
+            }
+        }
     }
+    Geometory::DrawEffectTriangles(m_pCamera->GetViewMatrix(),m_pCamera->GetProjectionMatrix());
     SetBulletModelCamera(m_pCamera);
     m_BulletPool.Draw();
 }
@@ -283,6 +302,11 @@ void EnemyManager::CreateEnemy(int slot, float x, float z)
 
 
     enemy->SetPos(x, 0.2f, z);
+    if (m_pPlayer)
+    {
+        const auto target = m_pPlayer->GetPos();
+        enemy->SetRotation(0.0f, std::atan2(target.x - x, target.z - z), 0.0f);
+    }
 
     enemy->SetActive(true);
 

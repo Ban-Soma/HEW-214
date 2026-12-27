@@ -6,6 +6,7 @@
 #include <unordered_set>
 #include <cstdint>
 #include "WaveManager.h"
+#include "KillVisualBudget.h"
 class Player;
 class EnemyManager;
 class Enemy;
@@ -19,6 +20,7 @@ public:
 	~CombatSystem();
 	void Register(Player* player, EnemyManager* enemyManager);
 	void Update();
+    void BeginFrameVisuals() { m_killBudget.BeginFrame(); }
 	void Draw(Camera* camera,BloomEffect* bloom);
 	void SetElectricLightManager(ElectricLightManager* manager)
 	{
@@ -61,6 +63,7 @@ private:
 	EnemyManager* m_pEnemyManager;
 	ShockwaveManager m_ShockwaveManager;
 	ElectricEffectManager m_ElectricEffectManager;
+    KillVisualBudget m_killBudget;
 	ElectricLightManager* m_pElectricLights = nullptr;
 	Camera* m_pCamera = nullptr;
 	WaveManager* m_pWaveManager;

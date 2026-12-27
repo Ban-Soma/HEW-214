@@ -17,6 +17,8 @@ public:
         float r, float g, float b, float a
     );
 
+    struct Triangle { float x[3],y[3]; float r,g,b,a; };
+    void DrawTriangles(ID3D11DeviceContext* context,const Triangle* triangles,UINT count);
 private:
     struct Vertex
     {
@@ -24,6 +26,7 @@ private:
         float r, g, b, a;
     };
 
+    void DrawVertices(ID3D11DeviceContext* context,const Vertex* vertices,UINT count);
     Microsoft::WRL::ComPtr<ID3D11VertexShader> m_vs;
     Microsoft::WRL::ComPtr<ID3D11PixelShader> m_ps;
     Microsoft::WRL::ComPtr<ID3D11InputLayout> m_layout;

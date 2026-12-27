@@ -59,7 +59,8 @@ private:
 	
 	std::array<Bullet, BulletPool::MAX_BULLETS>* m_bullet;
 	//現在使用している位置 -1の場合は未使用
-	EffekseerManager* m_pEffekseer;
+	EffekseerManager* m_pEffekseer = nullptr;
+    float m_markerTime = 0.0f;
 	
     
 

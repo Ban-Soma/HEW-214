@@ -28,8 +28,9 @@ bool SpotShadowMap::Init(unsigned resolution)
     rd.FillMode = D3D11_FILL_SOLID;
     rd.CullMode = D3D11_CULL_BACK;
     rd.DepthClipEnable = TRUE;
-    rd.DepthBias = 400;
-    rd.SlopeScaledDepthBias = 1.5f;
+    // Receiver bias is also applied by FloorRenderer. Excess bias detaches shadows.
+    rd.DepthBias = 100;
+    rd.SlopeScaledDepthBias = 1.0f;
     if (FAILED(GetDevice()->CreateRasterizerState(&rd, &m_shadowRaster))) { Uninit(); return false; }
     D3D11_DEPTH_STENCIL_DESC depthDesc = {};
     depthDesc.DepthEnable = TRUE;

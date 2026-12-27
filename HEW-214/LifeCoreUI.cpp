@@ -1,5 +1,6 @@
 
 #include "LifeCoreUI.h"
+#include "CombatHUDLayout.h"
 #include "Sprite.h"
 
 #include <DirectXMath.h>
@@ -105,7 +106,11 @@ void LifeCoreUI::Update(int hp, float deltaTime)
         m_damageEvent = true;
     }
 
+    if (hp < m_currentHP) m_shardTimer=0.85f;
+    if (hp > m_currentHP) m_healTimer=0.65f;
     m_currentHP = hp;
+    m_shardTimer=(std::max)(0.0f,m_shardTimer-deltaTime);
+    m_healTimer=(std::max)(0.0f,m_healTimer-deltaTime);
 
     if (m_damageTimer > 0.0f)
     {
@@ -163,7 +168,7 @@ void LifeCoreUI::DrawTexture(
     Texture* texture,
     float x, float y,
     float size,
-    float alpha)
+    float alpha,float r,float g,float b)
 {
     if (!texture)
         return;
@@ -185,14 +190,14 @@ void LifeCoreUI::DrawTexture(
     Sprite::SetUVScale({ 1.0f, 1.0f });
 
     Sprite::SetColor({
-        1.0f, 1.0f, 1.0f, alpha
+        r, g, b, alpha
         });
 
     Sprite::SetTexture(texture);
     Sprite::Draw();
 }
 
-void LifeCoreUI::Draw(ID3D11DeviceContext* context)
+void LifeCoreUI::Draw(ID3D11DeviceContext* context,Rect2DRenderer& renderer)
 {
     if (!context )return;
 
@@ -277,16 +282,11 @@ void LifeCoreUI::Draw(ID3D11DeviceContext* context)
     Sprite::SetVertexShader(nullptr);
     Sprite::SetPixelShader(nullptr);
 
-    // 左下固定
-    const float coreSize = 162.0f;
-    const float margin = 15.0f;
-
-    const float x =
-        viewport.TopLeftX + margin + coreSize * 0.5f;
-
-    const float y =
-        viewport.TopLeftY + viewport.Height
-        - margin - coreSize * 0.5f;
+    // Compact resource group: life core sits to the left of the gauges.
+    const auto hud=CombatHUD::Get(viewport);
+    const float coreSize=hud.coreSize;
+    const float x=hud.coreX;
+    const float y=hud.coreY;
 
     float size = coreSize;
     float alpha = 1.0f;
@@ -315,12 +315,12 @@ void LifeCoreUI::Draw(ID3D11DeviceContext* context)
 
     // HPに対応する画像を表示
     Texture* core =
-        &m_coreTextures[m_currentHP - 1];
+        &m_coreTextures[(std::max)(0,m_currentHP - 1)];
     if (m_currentHP <= 0)
     {
         core = &m_coreTextures[m_currentHP];
     }
-    DrawTexture(core, x, y, size, alpha);
+    DrawTexture(core, x-viewport.TopLeftX, y-viewport.TopLeftY, size, alpha);
 
     // HP1：不規則な電流を重ねる
     if (m_currentHP == 1 &&
@@ -328,9 +328,37 @@ void LifeCoreUI::Draw(ID3D11DeviceContext* context)
     {
         DrawTexture(
             &m_electricTexture,
-            x, y,
+            x-viewport.TopLeftX, y-viewport.TopLeftY,
             coreSize,
             0.9f);
+    }
+
+    if(m_healTimer>0)
+    {
+        float t=m_healTimer/0.65f;
+        DrawTexture(&m_electricTexture,x-viewport.TopLeftX,y-viewport.TopLeftY,coreSize*(1.0f+0.35f*t),t,0.2f,1.0f,0.35f);
+    }
+    if(m_shardTimer>0)
+    {
+        Rect2DRenderer::Triangle shards[12]={};
+        float time=0.85f-m_shardTimer;
+        const float shardScale=coreSize/158.0f;
+        for(int i=0;i<12;++i)
+        {
+            float a=i*2.39996f;
+            float cx=x+(std::cos(a)*32.0f+std::cos(a)*150.0f*time)*shardScale;
+            float cy=y+(std::sin(a)*28.0f-110.0f*time+410.0f*time*time)*shardScale;
+            float angle=a+time*(i%2?7.0f:-8.0f);
+            float sz=(6.0f+i%4*3.0f)*shardScale;
+            for(int j=0;j<3;++j)
+            {
+                float k=angle+j*2.094395f;
+                shards[i].x[j]=cx+std::cos(k)*sz;
+                shards[i].y[j]=cy+std::sin(k)*sz*(j==1?1.7f:1.0f);
+            }
+            shards[i].r=0.55f;shards[i].g=0.9f;shards[i].b=1.0f;shards[i].a=m_shardTimer/0.85f;
+        }
+        renderer.DrawTriangles(context,shards,12);
     }
 
     // 描画ステートを戻す

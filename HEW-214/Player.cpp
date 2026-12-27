@@ -3,6 +3,8 @@
 #include <DirectXMath.h>
 #include <ShaderList.h>
 #include "Geometory.h"
+#include "ElectricVisual.h"
+#include "ChargeVisualProfile.h"
 #include "SceneGame.h"
 #include "Input.h"
 #include "EnemyManager.h"
@@ -19,6 +21,11 @@
 #pragma comment(lib, "Xinput.lib")
 
 // Dehines.hに追加したいけどのちにコンフリクト起きそうだからここに仮置き
+// Set true only when testing the legacy continuous lightning.efk.
+constexpr bool USE_LEGACY_DASH_EFFECT = false;
+constexpr float BODY_ARC_RADIUS = 0.48f;
+constexpr float BODY_ARC_WIDTH = 0.035f;
+constexpr float LIFE_HEAL_DURATION = 0.65f;
 constexpr float DASH_START_SPEED = 8.0f;   // ダッシュ開始時の速度
 constexpr float DASH_MAX_SPEED = 35.0f;     // ダッシュの最高速度
 constexpr float DASH_ACCELERATION = 100.0f; // ダッシュの加速度
@@ -67,6 +74,8 @@ Player::Player()
 Player::~Player()
 {
 	StopEffectHandle(m_forceEffectHandle);
+    StopEffectHandle(m_dashEffectHandle);
+    StopEffectHandle(m_overHeatEffectHandle);
 	SAFE_DELETE(m_trajectory);
 	SAFE_DELETE(m_pEnergy);
 	SAFE_DELETE(m_pCombo);
@@ -97,7 +106,10 @@ void Player::Update()
 	}
 
 	m_pEnergy->Update(dt);
-	m_energyOrb.Update(dt);
+	m_energyOrb.Update(GameTime::UnScaleDeltaTime());
+    m_visualTime += GameTime::UnScaleDeltaTime();
+    m_dashEffectRetry=(std::max)(0.0f,m_dashEffectRetry-GameTime::UnScaleDeltaTime());
+    m_lifeHealFlash = (std::max)(0.0f,m_lifeHealFlash-GameTime::UnScaleDeltaTime());
 	// オーバーヒート演出更新
 	OverheatEffect::Update(IsOverHeated(),GameTime::UnScaleDeltaTime());
 	//残像エフェクトの更新
@@ -197,7 +209,7 @@ void Player::Draw()
 			m_pModel->Draw(i);
 		}
 	}
-	if (m_pEnergy && m_pCamera)
+	if (m_pEnergy && m_pCamera && m_Life>0)
 	{
 		m_energyOrb.Draw(
 			*m_pEnergy,
@@ -205,56 +217,87 @@ void Player::Draw()
 			m_pos
 		);
 	}
+    if (m_pCamera) Geometory::DrawEffectTriangles(m_pCamera->GetViewMatrix(),m_pCamera->GetProjectionMatrix());
 	// 軌跡の描画
 	m_trajectory->Draw(m_pCamera);
-	//矢印の描画
-	if (m_showDashPreview && m_pModel && m_pCamera)
-	{
-		DirectX::XMFLOAT3 lineStart = m_pos;
-		DirectX::XMFLOAT3 lineEnd = m_dashPreviewPos;
-		// 線の方向
-		const float dx = lineEnd.x - lineStart.x;
-		const float dz = lineEnd.z - lineStart.z;
-
-		const float length = sqrtf(dx * dx + dz * dz);
-
-		if (length > 0.0001f)
-		{
-			// 線に対して垂直な方向
-			const float nx = -dz / length;
-			const float nz = dx / length;
-
-			// 予測線の幅
-			const float lineWidth = 0.15f;
-
-			// 並べる線の本数
-			const int lineCount = 9;
-
-			for (int i = 0; i < lineCount; ++i)
-			{
-				const float offset = (static_cast<float>(i) / (lineCount - 1) - 0.5f) * lineWidth;
-
-				DirectX::XMFLOAT3 start = lineStart;
-				DirectX::XMFLOAT3 end = lineEnd;
-
-				start.x += nx * offset;
-				start.z += nz * offset;
-
-				end.x += nx * offset;
-				end.z += nz * offset;
-
-				DirectX::XMFLOAT4X4 lineWorld;
-				DirectX::XMStoreFloat4x4(&lineWorld, DirectX::XMMatrixTranspose(DirectX::XMMatrixIdentity()));
-				Geometory::SetWorld(lineWorld);
-				Geometory::SetView(m_pCamera->GetViewMatrix());
-				Geometory::SetProjection(m_pCamera->GetProjectionMatrix());
-				Geometory::AddLine(start, end, DirectX::XMFLOAT4(0.9f, 0.35f, 0.35f, 1.0f));
-			}
-			Geometory::DrawLines();
-
-			m_afterimage.DrawPreview(m_pModel, m_pCamera, m_scale, m_dashPreviewPos, m_dashPreviewRotation);
-		}
-	}
+    // Solid ground preview: no overlapping parallel raster lines or preview clone.
+    if (m_showDashPreview && m_pCamera)
+    {
+        DirectX::XMFLOAT3 start=m_pos, end=m_dashPreviewPos;
+        start.y=end.y=0.13f;
+        Geometory::AddRibbon(start,end,0.10f,{0.9f,0.22f,0.12f,0.85f});
+        Geometory::AddRing(end,0.42f,0.06f,{1.0f,0.4f,0.12f,1.0f},40);
+        Geometory::AddRing(end,0.27f,0.025f,{1.0f,0.65f,0.3f,0.55f},32);
+        Geometory::DrawEffectTriangles(m_pCamera->GetViewMatrix(),m_pCamera->GetProjectionMatrix(),false);
+    }
+    if (m_pCamera && m_Life > 0)
+    {
+        // Jagged blue-white discharges, kept near the body at all times.
+        // Short, irregular bolts replace the previous symmetric thin spirals.
+        const auto eye=m_pCamera->GetPos();
+        const bool dash=IsDashing();
+        const bool fever=IsFever();
+        const int combo=m_pCombo?m_pCombo->GetCombo():0;
+        const auto charge=ChargeVisual::GetProfile(combo,m_state==State::MOVE,dash,fever,IsOverHeated());
+        const int arcs=charge.arcs;
+        const std::uint32_t tick=ElectricVisual::Tick(m_visualTime);
+        for(int j=0;j<arcs;++j)
+        {
+            const std::uint32_t seed=tick*139u+std::uint32_t(j)*971u+11u;
+            const float angle=ElectricVisual::Random(seed)*DirectX::XM_2PI;
+            const float endAngle=angle+(ElectricVisual::Random(seed+2u)>0.5f?1.0f:-1.0f)*(0.65f+ElectricVisual::Random(seed+3u)*0.9f);
+            const float r=BODY_ARC_RADIUS*charge.radiusScale;
+            const float h=0.16f+ElectricVisual::Random(seed+5u)*0.46f;
+            DirectX::XMFLOAT3 a{m_pos.x+std::cos(angle)*r,m_pos.y+h,m_pos.z+std::sin(angle)*r};
+            DirectX::XMFLOAT3 b{m_pos.x+std::cos(endAngle)*r,m_pos.y+h+0.50f+ElectricVisual::Random(seed+6u)*0.28f,m_pos.z+std::sin(endAngle)*r};
+            const float alpha=(dash||fever?0.92f:0.61f)*(0.68f+0.32f*ElectricVisual::Random(seed+7u));
+            ElectricVisual::Bolt(a,b,eye,seed,6,(dash||fever?0.22f:0.14f)*(1.0f+0.12f*charge.tier),
+                BODY_ARC_WIDTH*charge.widthScale,alpha,false,true);
+        }
+        if(charge.streaks>0)
+        {
+            // Tapered irregular discharges flowing backward along the actual dash direction.
+            // These follow the player, not independently spawned Effekseer emitters.
+            for(int j=0;j<charge.streaks;++j)
+            {
+                const std::uint32_t seed=tick*179u+std::uint32_t(j)*334u+31u;
+                const float side=(j-(charge.streaks-1)*0.5f)*0.25f;
+                const float length=(0.95f+ElectricVisual::Random(seed)*0.68f)*(1.0f+0.15f*charge.tier);
+                DirectX::XMFLOAT3 a{m_pos.x+m_dashDirZ*side,m_pos.y+0.35f+0.22f*j,m_pos.z-m_dashDirX*side};
+                DirectX::XMFLOAT3 b{a.x-m_dashDirX*length,a.y-0.18f,a.z-m_dashDirZ*length};
+                ElectricVisual::Bolt(a,b,eye,seed,5,0.21f,0.045f*(1.0f+0.12f*charge.tier),0.90f,false,j==1);
+            }
+        }
+        if (m_fever.CanActivate())
+        {
+            auto c=m_pos;c.y=0.14f;
+            float pulse=0.55f+0.35f*std::sin(m_visualTime*7.0f);
+            Geometory::AddRing(c,0.72f,0.055f,{2.0f,1.2f,0.12f,pulse},32);
+        }
+        if (m_lifeHealFlash > 0.0f)
+        {
+            // Life recovery: emerald energy converges, then rises in a short burst.
+            const float t=1.0f-m_lifeHealFlash/LIFE_HEAL_DURATION;
+            const float gather=(std::max)(0.0f,1.0f-t/0.55f);
+            const float lifeFade=1.0f-t;
+            const auto eye=m_pCamera->GetPos();
+            const auto tick=ElectricVisual::Tick(m_visualTime,20.0f);
+            auto c=m_pos; c.y+=0.08f;
+            Geometory::AddRing(c,0.42f+0.80f*t,0.05f,
+                {0.12f,1.6f,0.43f,lifeFade*0.80f},32);
+            for(int j=0;j<7;++j)
+            {
+                const float angle=j*DirectX::XM_2PI/7.0f+m_visualTime*1.8f;
+                const float r=0.24f+0.84f*gather;
+                const float y=0.26f+(j%3)*0.27f+0.95f*t;
+                DirectX::XMFLOAT3 a{m_pos.x+std::cos(angle)*r,m_pos.y+y,m_pos.z+std::sin(angle)*r};
+                DirectX::XMFLOAT3 b{m_pos.x+std::cos(angle+0.36f)*0.20f,m_pos.y+y+0.18f,m_pos.z+std::sin(angle+0.36f)*0.20f};
+                ElectricVisual::Bolt(a,b,eye,tick*239u+std::uint32_t(j)*13u,4,0.11f,0.035f,lifeFade,true,false);
+                ElectricVisual::Diamond(a,eye,0.048f+0.04f*lifeFade,{0.3f,2.1f,0.7f,lifeFade});
+            }
+        }
+        Geometory::DrawEffectTriangles(m_pCamera->GetViewMatrix(),m_pCamera->GetProjectionMatrix());
+    }
 }
 
 void Player::DrawShadow(
@@ -498,7 +541,10 @@ void Player::SetInputDirection(float dirX, float dirZ)
 void Player::SetState(State state)
 {
 	if (m_state == State::DASH && state != State::DASH)
-		StopEffectHandle(m_dashEffectHandle);
+    {
+        StopEffectHandle(m_dashEffectHandle);
+        StopEffectHandle(m_forceEffectHandle);
+    }
 
 	m_state = state;
 }
@@ -510,10 +556,11 @@ Player::State Player::GetState()
 
 void Player::Heal(int amount)
 {
-	if (amount <= 0 || m_Life >= PLAYER_LIFE)
+	if (amount <= 0 || m_Life <= 0 || m_Life >= PLAYER_LIFE)
 		return;
 
 	m_Life = (std::min)(PLAYER_LIFE, m_Life + amount);
+    m_lifeHealFlash = LIFE_HEAL_DURATION;
 }
 
 // ========================================
@@ -749,13 +796,14 @@ void Player::StartDash(float dirX, float dirZ)
 	}
 	// ダッシュ継続エフェクト（既存の開始時ソニックブームとは別）
 	StopEffectHandle(m_dashEffectHandle);
-	if (m_pEffekseer)
+	if (USE_LEGACY_DASH_EFFECT && m_pEffekseer && !IsOverHeated())
 	{
 		DirectX::XMFLOAT3 effectPos = m_pos;
 		effectPos.y += 0.5f;
 		m_dashEffectHandle = m_pEffekseer->PlayDashEffect(
-			effectPos, 2.0f, 1.0f);
+			effectPos, 0.25f, 1.0f);
 
+        m_dashEffectRetry=0.15f;
 		UpdateDashEffectPosition();
 	}
 
@@ -964,19 +1012,8 @@ void Player::EndDash()
 	m_pEnergy->OnDashEnd();
 	m_trajectory->AddPoint(m_pos);
 
-	// ========================================
-	// ブリンク終了時の電撃衝撃波
-	// ========================================
-	if (m_pEffekseer != nullptr)
-	{
-		DirectX::XMFLOAT3 effectPos = m_pos;
-
-		// 足元の高さに調整
-		effectPos.y += 0.05f;
-
-		
-	}
-
+    // Dash-end ring disabled: keep the dash state, timing and hit logic unchanged.
+    // DashEnd.efk remains loaded so it can be enabled again later.
 
 	// ***** 状態変更 *****
 	// ダッシュエフェクト停止
@@ -1155,6 +1192,7 @@ void Player::UpdateAutoDash()
 		// プレイヤーと同じ位置
 		DirectX::XMFLOAT3 effectPos = m_pos;
 
+        StopEffectHandle(m_forceEffectHandle);
 		m_forceEffectHandle =
 			m_pEffekseer->PlayForceEffect(
 				effectPos, 0.1f, 3.0f);
@@ -1434,7 +1472,15 @@ void Player::UpdateDashEffectPosition()
 	
 
 	// 通常ダッシュエフェクト
-	if (m_dashEffectHandle >= 0)
+	if (IsOverHeated()) StopEffectHandle(m_dashEffectHandle);
+    if (USE_LEGACY_DASH_EFFECT && !IsOverHeated() && m_dashEffectRetry<=0.0f && !m_pEffekseer->IsPlaying(m_dashEffectHandle))
+    {
+        DirectX::XMFLOAT3 pos = m_pos;
+        pos.y += 0.5f;
+        m_dashEffectHandle = m_pEffekseer->PlayDashEffect(pos,0.25f,1.0f);
+        m_dashEffectRetry=0.15f;
+    }
+    if (m_dashEffectHandle >= 0)
 	{
 		DirectX::XMFLOAT3 pos = m_pos;
 		pos.y += 0.5f;
@@ -1450,7 +1496,8 @@ void Player::UpdateDashEffectPosition()
 	// 強制ダッシュエフェクト
 	if (m_forceEffectHandle >= 0)
 	{
-		
+        auto pos=m_pos; pos.y+=0.5f;
+        m_pEffekseer->SetPosition(m_forceEffectHandle,pos);
 		m_pEffekseer->SetRotation(
 			m_forceEffectHandle,
 			0.0f, angle+DirectX::XM_PI, 0.0f);
@@ -1487,18 +1534,7 @@ void Player::UpdateDamageEffect()
 	DirectX::XMFLOAT3 effectPos = m_pos;
 	effectPos.y += 0.5f;
 
-	const Effekseer::Handle handle =
-		m_pEffekseer->PlayDamageEffect(
-			effectPos,
-			m_pos.y + 0.5f,
-			m_pos.z
-		);
-
-	m_pEffekseer->PlayDamageEffect(
-		effectPos,
-		0.25,
-		1.0f
-	);
+    m_pEffekseer->PlayDamageEffect(effectPos,0.25f,1.0f);
 }
 
 void Player::SetEffekseerManager(

@@ -4,6 +4,7 @@
 #include <random>
 
 #include "Texture.h"
+#include "Rect2DRenderer.h"
 
 class LifeCoreUI
 {
@@ -11,7 +12,7 @@ public:
     bool Initialize(ID3D11Device* device);
     void Finalize();
     void Update(int hp, float deltaTime);
-    void Draw(ID3D11DeviceContext* context);
+    void Draw(ID3D11DeviceContext* context,Rect2DRenderer& renderer);
 
     // 被弾SEを一度だけ再生するための通知
     bool ConsumeDamageEvent();
@@ -21,7 +22,7 @@ private:
         Texture* texture,
         float x, float y,
         float size,
-        float alpha);
+        float alpha, float r=1.0f, float g=1.0f, float b=1.0f);
 
 private:
     static constexpr int MAX_HP = 3;
@@ -36,6 +37,7 @@ private:
 
     // 被弾演出
     float m_damageTimer = 0.0f;
+    float m_shardTimer=0.0f,m_healTimer=0.0f;
 
     // HP1の演出
     float m_pulseTimer = 0.0f;

@@ -8,7 +8,7 @@ Wall::Wall(const DirectX::XMFLOAT3& pos,const DirectX::XMFLOAT3& size)
 
 {
     m_pTexture = std::make_shared<Texture>();
-    HRESULT hr = m_pTexture->Create("Assets/Texture/kari_WallTexture.png");
+    HRESULT hr = m_pTexture->Create("Assets/Texture/kari_WallTexture.png", true);
     if (FAILED(hr))
     {
         MessageBox(NULL, "Walltexture", "Texture Load Error", MB_OK | MB_ICONERROR);
@@ -76,5 +76,6 @@ void Wall::Draw() const
     Geometory::SetTexture(m_pTexture ? m_pTexture->GetResource() : nullptr);
 
     // ’¼•û‘Ì‚ð•`‰æ
-    Geometory::DrawBox();
+    Geometory::DrawWall();
+    Geometory::SetTexture(nullptr);
 }

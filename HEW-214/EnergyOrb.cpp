@@ -2,6 +2,8 @@
 #include "Energy.h"
 #include "Camera.h"
 #include "DirectX.h"
+#include "Geometory.h"
+#include "ElectricVisual.h"
 #include <algorithm>
 #include <cmath>
 #include <vector>
@@ -71,14 +73,39 @@ bool EnergyOrb::Initialize()
 void EnergyOrb::Update(float dt)
 {
     m_orbitTime += (std::max)(0.0f, dt);
+    for(size_t i=0;i<m_spent.size();++i)
+    {
+        if(m_spent[i]>0.0f)m_spent[i]=(std::max)(0.0f,m_spent[i]-dt);
+        else m_gained[i]=(std::max)(0.0f,m_gained[i]-dt);
+    }
 }
 
+void EnergyOrb::Sync(const Energy& energy)
+{
+    const int count=energy.GetLampCapacity();
+    const int lit=energy.GetLitLampCount();
+    if(m_lit<0 || static_cast<int>(m_spent.size())!=count)
+    {
+        m_spent.assign(count,0.0f); m_gained.assign(count,0.0f);
+        m_spendSerial.resize(count);m_gainSerial.resize(count);
+        for(int i=0;i<count;++i){m_spendSerial[i]=energy.GetSpendSerial(i);m_gainSerial[i]=energy.GetGainSerial(i);}
+        m_lit=lit;return;
+    }
+    for(int i=0;i<count;++i)
+    {
+        if(m_spendSerial[i]!=energy.GetSpendSerial(i)){m_spent[i]=0.22f;m_gained[i]=0.0f;}
+        if(m_gainSerial[i]!=energy.GetGainSerial(i) && i<lit && !energy.IsOverheated())m_gained[i]=0.36f;
+        m_spendSerial[i]=energy.GetSpendSerial(i);m_gainSerial[i]=energy.GetGainSerial(i);
+    }
+    m_lit=lit;
+}
 void EnergyOrb::Draw(const Energy& energy, Camera& camera,
     const DirectX::XMFLOAT3& playerPos)
 {
     if (!m_vs || !m_ps || !m_sphere) return;
     const int count = energy.GetLampCapacity();
     if (count <= 0) return;
+    if (m_lit < 0) Sync(energy);
     const int lit = energy.GetLitLampCount();
     const bool overheat = energy.IsOverheated();
     const float blink = energy.GetOverheatBlink();
@@ -97,21 +124,45 @@ void EnergyOrb::Draw(const Energy& energy, Camera& camera,
     matrices[2] = camera.GetProjectionMatrix();
     for (int i = 0; i < count; ++i)
     {
-        const float angle = m_orbitTime * 1.4f + DirectX::XM_2PI * i / count;
-        const float x = playerPos.x + cosf(angle) * 0.60f;
-        const float y = playerPos.y + 1.35f + 0.07f * sinf(m_orbitTime * 2.0f + i);
-        const float z = playerPos.z + sinf(angle) * 0.60f;
-        // Player scale does not affect orb size.
-        const auto S = DirectX::XMMatrixScaling(0.105f, 0.105f, 0.105f);
-        const auto T = DirectX::XMMatrixTranslation(x, y, z);
-        DirectX::XMStoreFloat4x4(&matrices[0], DirectX::XMMatrixTranspose(S * T));
-        DirectX::XMFLOAT4 tint;
-        if (overheat)
-            tint = { 1.3f * blink, 0.14f * blink, 0.1f * blink, 1.0f };
-        else if (i < lit)
-            tint = { 0.35f, 1.25f, 1.75f, 1.0f };
-        else
-            tint = { 0.17f, 0.21f, 0.24f, 1.0f };
+        const float spend=m_spent[i]/0.22f, gain=spend>0?0.0f:m_gained[i]/0.36f;
+        if (i>=lit && spend<=0.0f && !overheat) continue;
+        // Fixed X positions: only vertical bobbing, no revolution.
+        const float x=playerPos.x+(i-(count-1)*0.5f)*0.65f;
+        const float y=playerPos.y+1.28f+0.15f*sinf(m_orbitTime*3.2f+i*1.5f);
+        const float z=playerPos.z+0.05f;
+        float size=0.12f;
+        DirectX::XMFLOAT4 tint={0.35f,1.25f,1.75f,1.0f};
+        if (overheat) { tint={1.3f*blink,0.14f*blink,0.1f*blink,1.0f}; }
+        else if (spend>0.0f)
+        {
+            size*=0.7f+1.6f*spend;
+            tint={2.6f*spend,3.5f*spend,4.0f*spend,1.0f};
+        }
+        else if (gain>0.0f)
+        {
+            const float t=1.0f-gain;
+            const float flash=(std::max)(0.0f,1.0f-std::abs(t-0.78f)/0.22f);
+            size*=0.30f+0.70f*t+0.35f*flash;
+            tint={0.35f+1.2f*flash,1.25f+1.5f*flash,1.75f+1.65f*flash,1.0f};
+        }
+        if (gain>0.0f || spend>0.0f)
+        {
+            // Charge gain gathers irregular blue-white bolts into the orb.
+            const float radius=gain>0.0f?0.12f+0.68f*gain:0.16f+0.58f*(1.0f-spend);
+            const float alpha=gain>0.0f?(std::min)(1.0f,gain*2.0f):spend;
+            const auto eye=camera.GetPos();
+            const auto tick=ElectricVisual::Tick(m_orbitTime);
+            for(int j=0;j<5;++j)
+            {
+                const float a=j*DirectX::XM_2PI/5 + m_orbitTime*3.0f;
+                const DirectX::XMFLOAT3 q{x+cosf(a)*radius,y+0.30f*sinf(a*2.0f)*radius,z+sinf(a)*radius};
+                const DirectX::XMFLOAT3 v{x+cosf(a+0.15f)*0.10f,y,z+sinf(a+0.15f)*0.10f};
+                ElectricVisual::Bolt(q,v,eye,tick*389u+std::uint32_t(j)*71u,4,0.12f,0.028f,alpha,false,false);
+            }
+        }
+        const auto S=DirectX::XMMatrixScaling(size,size,size);
+        const auto T=DirectX::XMMatrixTranslation(x,y,z);
+        DirectX::XMStoreFloat4x4(&matrices[0],DirectX::XMMatrixTranspose(S*T));
         m_vs->WriteBuffer(0, matrices);
         m_ps->WriteBuffer(0, &tint);
         m_vs->Bind();
@@ -126,6 +177,7 @@ void EnergyOrb::Draw(const Energy& energy, Camera& camera,
 
 void EnergyOrb::Shutdown()
 {
+    m_lit=-1; m_spent.clear(); m_gained.clear();
     m_sphere.reset();
     m_ps.reset();
     m_vs.reset();

@@ -41,6 +41,7 @@ private:
 protected:
 	float m_moveSpeed; //的の移動スピード
 	int m_EnemyCount; //フィールドに生成されてる敵の数
+	int m_maxEnemyLife = 1;
 	int m_EnemyLife; //敵のHP
 	float m_DeadTimer;
 	float m_colision;
@@ -75,6 +76,8 @@ public:
 	void SetPlayerPos(Player* pPlayer);
 	void TakeDamage(int damage);
 	bool IsAlive() const;
+	int GetLife() const { return m_EnemyLife; }
+	bool IsWounded() const { return m_maxEnemyLife > 1 && m_EnemyLife == 1; }
 
 
 	//カメラの処理

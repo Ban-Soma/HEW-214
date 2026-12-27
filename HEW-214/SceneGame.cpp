@@ -2,6 +2,8 @@
 #include "ResultData.h"
 #include "Defines.h"
 #include "Geometory.h"
+#include "ShaderList.h"
+#include "ChargeVisualProfile.h"
 #include "CameraDebug.h"
 #include "EnemyManager.h"
 #include "CombatSystem.h"
@@ -12,6 +14,40 @@
 #include "Profiler.h"
 #include "SoundManager.h"
 #include <wrl/client.h>
+#include <algorithm>
+
+namespace
+{
+    // Change to false to compare with Integrated V3 + HUD Revision.
+    constexpr bool CINEMATIC_LIGHTING = true;
+    constexpr bool SHARED_MODEL_LIGHTING = true;
+    constexpr bool PLAYER_CHARGE_LIGHT = true;
+    constexpr bool LINEAR_HDR = true;
+    constexpr float HDR_EXPOSURE = 0.60f;
+    constexpr float HDR_BLOOM_THRESHOLD = 1.10f;
+    constexpr float HDR_BLOOM_STRENGTH = 0.38f;
+    // Stage-only material/ambient controls. Character and postprocess stay unchanged.
+    constexpr float FLOOR_AMBIENT = 0.95f;
+    constexpr float FLOOR_DIRECT = 0.22f;
+    constexpr float FLOOR_IBL_DIFFUSE = 0.40f;
+    constexpr float FLOOR_IBL_SPECULAR = 0.35f;
+    constexpr float WALL_ALBEDO_TINT = 0.50f;
+    constexpr float WALL_AMBIENT = 0.40f;
+    constexpr float WALL_CONTACT_WIDTH = 2.5f;
+    // Shadow quality controls. Keep the original shadow map resolution by default.
+    constexpr unsigned SHADOW_MAP_RESOLUTION = 1024;
+    constexpr bool ACTOR_CONTACT_SHADOWS = true;
+    constexpr float CONTACT_SHADOW_OPACITY = 0.58f;
+    constexpr float CONTACT_SHADOW_SIZE = 1.05f;
+    constexpr float CONTACT_SHADOW_Y = 0.115f; // floor is 0.10
+    constexpr bool PLAYER_ACCENT_LIGHT = true;
+    constexpr float PLAYER_FILL = 0.22f;
+    constexpr float PLAYER_RIM = 0.30f;
+    constexpr float PLAYER_RIM_COMBO = 0.15f;
+    constexpr bool COLOR_GRADING = true;
+    constexpr float COLOR_GRADE_STRENGTH = 0.65f;
+    constexpr float COLOR_GRADE_VIGNETTE = 0.12f;
+}
 
 SceneGame::SceneGame()
 	:m_pGround(nullptr)
@@ -34,7 +70,9 @@ SceneGame::SceneGame()
 
 	srand((unsigned int)time(NULL));
 
-	m_fontsystem.Initialize(GetDevice(), GetContext(), ASSETFONT,128);
+	// Use the existing, game-specific angular font for HUD/countdown only.
+    if (!m_fontsystem.Initialize(GetDevice(), GetContext(), "Assets/Fonts/DejaVuSansCondensed-Bold.ttf",128))
+        m_fontsystem.Initialize(GetDevice(), GetContext(), ASSETFONT,128);
 	if (!m_bloom.Initialize(GetDefaultRTV()->GetWidth(), GetDefaultRTV()->GetHeight()))
 	{
 		DebugBreak();
@@ -70,26 +108,40 @@ SceneGame::SceneGame()
 	);
 
 	
-	m_floorRenderer.SetIBLStrength(
-		1.0f, 
-		0.00f 
-	);
-
-	
-	m_floorRenderer.SetReflection(0.0f, 0.0f);
-	m_floorRenderer.SetMaterial(1.0f, 1.0f);
-	
-	m_sceneLights.Clear();
-			m_sceneLights.AddSpotLight(
-				{ 0.0f, 8.0f, 0.0f },   // 光源のワールド座標
-				{ 0.0f, -1.0f, 0.0f },  // 照射方向（真下）
-				120.0f,                 // 光の届く半径
-				100.0f,                 // 光の強さ
-				18.0f,                 // 内側の角度
-				80.0f,                 // 外側の角度
-				{ 1.0f, 0.96f, 0.88f } // 光の色
-			);
-	if (!m_sceneShadows.Init(1024))
+    m_floorRenderer.SetReflection(0.0f, 0.0f);
+    m_floorRenderer.SetMaterial(1.10f, 0.68f);
+    // Walls are centered at +/-40 with thickness 1: inside face is +/-39.5.
+    m_floorRenderer.SetWallContact(39.5f, WALL_CONTACT_WIDTH);
+    m_sceneLights.Clear();
+    if (CINEMATIC_LIGHTING)
+    {
+        // Start with one cold rear/side key light. Same shadow pass count.
+        // Camera initially looks from -Z, so positive Z is the rear.
+        m_floorRenderer.SetIBLStrength(FLOOR_IBL_DIFFUSE, FLOOR_IBL_SPECULAR);
+        m_floorRenderer.SetBaseLighting(FLOOR_DIRECT, FLOOR_AMBIENT);
+        m_sceneLights.AddSpotLight(
+            {-8.0f, 13.0f, 12.0f},
+            { 8.0f,-13.0f,-12.0f},
+            120.0f,
+            380.0f,
+            35.0f,
+            65.0f,
+            {0.68f,0.83f,1.0f}
+        );
+        // Model shaders currently use a separate directional light.
+        // Align its direction approximately with the same rear key light.
+        ShaderList::SetLight({0.78f,0.94f,1.18f,1.0f},{8.0f,-13.0f,-12.0f});
+    }
+    else
+    {
+        m_floorRenderer.SetIBLStrength(1.0f, 0.0f);
+        m_floorRenderer.SetBaseLighting(1.0f, 1.0f);
+        m_sceneLights.AddSpotLight(
+            {0.0f,8.0f,0.0f},{0.0f,-1.0f,0.0f},
+            120.0f,100.0f,18.0f,80.0f,{1.0f,0.96f,0.88f});
+        ShaderList::SetLight({1.0f,1.0f,1.0f,1.0f},{-1.0f,-1.0f,1.0f});
+    }
+	if (!m_sceneShadows.Init(SHADOW_MAP_RESOLUTION))
 	{
 		DebugBreak();
 	}
@@ -102,9 +154,10 @@ SceneGame::SceneGame()
 	m_floorRenderer.SetSceneShadows(&m_sceneShadows);
 
 	m_wallManager.Init("Assets/Texture/Shadow1.png");
-	m_bloom.SetThreshold(BLOOM_THRESHOLD);
-	m_bloom.SetStrength(BLOOM_STRENGTH);
-	m_bloom.SetExposure(BLOOM_EXPOSURE);
+    m_bloom.SetLinearHDR(LINEAR_HDR);
+    m_bloom.SetThreshold(LINEAR_HDR ? HDR_BLOOM_THRESHOLD : BLOOM_THRESHOLD);
+    m_bloom.SetStrength(LINEAR_HDR ? HDR_BLOOM_STRENGTH : BLOOM_STRENGTH);
+    m_bloom.SetExposure(LINEAR_HDR ? HDR_EXPOSURE : BLOOM_EXPOSURE);
 	m_bloom.SetToneMapping(true);
 
 	m_floorRenderer.SetTileSize(TITLE_SIZE);
@@ -177,7 +230,7 @@ SceneGame::SceneGame()
 	{
 		OutputDebugStringA("Damage effect load failed\n");
 	}
-	if (!m_effekseer.LoadDashEffect(u"Assets/Effekseer/Lightning.efk"))
+	if (!m_effekseer.LoadDashEffect(u"Assets/Effekseer/lightning.efk"))
 	{
 		OutputDebugStringA("Damage effect load failed\n");
 	}
@@ -213,11 +266,15 @@ SceneGame::SceneGame()
 		DebugBreak();
 	}
 	m_uiManager.Initialize(GetDevice(), *m_pPlayer,m_fontsystem);
+    m_pPlayer->SyncEnergyVisual();
 	g_sound.PlayBgm(BgmCue::Game);
 }
 
 SceneGame::~SceneGame()
 {
+    ShaderList::SetSceneModelLighting({0.0f,0.0f,0.0f},nullptr,nullptr,0,false);
+    Geometory::SetWallLighting(m_sceneLights, nullptr, 0, false, 1.0f, 1.0f);
+    ShaderList::SetLight({1.0f,1.0f,1.0f,1.0f},{-1.0f,-1.0f,1.0f});
 	SAFE_DELETE(m_combatSystem);
 	SAFE_DELETE(m_pWaveManager);
 	SAFE_DELETE(m_pEnemyManager);
@@ -240,6 +297,7 @@ SceneGame::~SceneGame()
 void SceneGame::Update()
 {	
 	PROFILE_SCOPE("SceneGame.Update");
+    if (m_combatSystem) m_combatSystem->BeginFrameVisuals();
 
 	if (GetAsyncKeyState(VK_F6) & 1)
 		m_bloom.SetFXAAEnabled(!m_bloom.IsFXAAEnabled());
@@ -283,6 +341,7 @@ void SceneGame::Update()
 	{
 		m_DeadAnimeTimer -= GameTime::UnScaleDeltaTime();//一秒ずつカウントダウン
 		m_pPlayer->Update();//プレイヤーのアニメーションのため更新する
+        m_uiManager.Update(*m_pPlayer,GameTime::UnScaleDeltaTime());
 		m_pCamera->UpdateResultCamera(GameTime::UnScaleDeltaTime()); // 演出用カメラ更新
 		m_wallManager.UpdateOcclusion(m_pCamera->GetPos(), m_pPlayer->GetPos());
 		m_effekseer.Update(GameTime::UnScaleDeltaTime());
@@ -321,6 +380,8 @@ void SceneGame::Update()
 	if (m_pPlayer->GetLife() <= 0)
 	{
 		m_GameOverState = GameOverState::DeadAnime;
+        m_explosion.Cancel(&m_effekseer);
+        m_pPlayer->SetBurningTrail({},0,m_pPlayer->GetPos());
 		// 敵のエフェクトを停止
 		m_pEnemyManager->StopAllEnemyEffects();
 		// 終了演出用カメラの開始
@@ -368,6 +429,7 @@ void SceneGame::Update()
 	}
 	//デバッグ用数値の更新
 	m_debugInfo.Update();
+	m_pPlayer->SyncEnergyVisual();
 	m_uiManager.Update(*m_pPlayer, GameTime::UnScaleDeltaTime());
 
 	m_effekseer.Update(GameTime::UnScaleDeltaTime());
@@ -406,29 +468,88 @@ void SceneGame::Draw()
 	);
 
 
-	m_bloom.BeginScene(GetDefaultDSV()->GetView());
+    const bool hdrSceneReady = m_bloom.BeginScene(GetDefaultDSV()->GetView());
 
 	//m_pGround->Draw();
-	ElectricLightGPU lights[ElectricLightManager::MaxShaderLights] = {};
-
-	size_t count = m_electricLights.GetLights(
-		lights,
-		ElectricLightManager::MaxShaderLights
-	);
-	
-	// 床に光源データを渡す
+    // One reserved, body-following charge light. No new shadow map or
+    // temporary light/emitter allocation; stops immediately during overheat.
+    ElectricLightGPU lights[ElectricLightManager::MaxShaderLights] = {};
+    std::size_t count=0;
+    if(PLAYER_CHARGE_LIGHT && m_pPlayer && m_pPlayer->GetLife()>0 &&
+        !m_pPlayer->IsOverHeated())
+    {
+        const int combo=m_pPlayer->GetCombo()?m_pPlayer->GetCombo()->GetCombo():0;
+        const auto charge=ChargeVisual::GetProfile(combo,false,
+            m_pPlayer->IsDashing(),m_pPlayer->IsFever(),false);
+        const auto pos=m_pPlayer->GetPos();
+        lights[0].positionRadius={pos.x,pos.y+1.55f,pos.z,charge.lightRadius};
+        lights[0].colorIntensity={0.24f,0.65f,1.0f,charge.lightPower};
+        count=1;
+    }
+    // Fill the remaining slots with the strongest existing impact flashes.
+    count+=m_electricLights.GetLights(lights+count,
+        ElectricLightManager::MaxShaderLights-count);
+    // Models share the same key and first four electric light slots.
+    ShaderList::SetSceneModelLighting(m_pCamera->GetPos(),&m_sceneLights,
+        lights,count,SHARED_MODEL_LIGHTING,LINEAR_HDR && hdrSceneReady);
 	m_floorRenderer.SetElectricLights(lights, count);
 	m_floorRenderer.SetSceneLights(m_sceneLights);
-	m_floorRenderer.Draw(m_pCamera->GetViewMatrix(), m_pCamera->GetProjectionMatrix(),m_pCamera->GetPos());
+    m_floorRenderer.Draw(m_pCamera->GetViewMatrix(), m_pCamera->GetProjectionMatrix(),m_pCamera->GetPos());
+    if (ACTOR_CONTACT_SHADOWS)
+    {
+        PROFILE_SCOPE("ContactShadows");
+        if (m_pPlayer && m_pPlayer->GetLife() > 0)
+        {
+            auto p = m_pPlayer->GetPos();
+            p.y = CONTACT_SHADOW_Y;
+            Geometory::AddContactShadow(p, 0.65f * CONTACT_SHADOW_SIZE,
+                0.85f * CONTACT_SHADOW_SIZE, m_pPlayer->GetRotationY(), CONTACT_SHADOW_OPACITY);
+        }
+        if (m_pEnemyManager && m_GameOverState == GameOverState::NowPlay)
+        {
+            auto enemies = m_pEnemyManager->GetEnemies();
+            const auto eye = m_pCamera->GetPos();
+            for (int i = 0; i < MAX_ENEMY; ++i)
+            {
+                Enemy* enemy = enemies[i];
+                if (!enemy || !enemy->IsActive() || !enemy->IsAlive()) continue;
+                auto p = enemy->GetPos();
+                const float dx = p.x - eye.x, dz = p.z - eye.z;
+                if (dx*dx + dz*dz > 50.0f*50.0f) continue;
+                p.y = CONTACT_SHADOW_Y;
+                const float r = enemy->GetColision() * CONTACT_SHADOW_SIZE;
+                Geometory::AddContactShadow(p, r, r*1.10f,
+                    enemy->GetRotation().y, CONTACT_SHADOW_OPACITY);
+            }
+        }
+        Geometory::DrawContactShadows(m_pCamera->GetViewMatrix(), m_pCamera->GetProjectionMatrix());
+    }
 	SetDepthTest(DEPTH_ENABLE);
-	m_wallManager.DrawOpaque();
+    Geometory::SetWallLighting(m_sceneLights, lights, count, LINEAR_HDR && hdrSceneReady,
+        WALL_ALBEDO_TINT, WALL_AMBIENT);
+    m_wallManager.DrawOpaque();
 	//m_pGoal->Draw();
-	m_pPlayer->Draw();	
+	SetSamplerState(SAMPLER_ANISOTROPIC);
+    // Only Player::Draw uses the additional PBR accent; enemies retain their lighting.
+    const int visualCombo = m_pPlayer->GetCombo() ? m_pPlayer->GetCombo()->GetCombo() : 0;
+    const float comboEnergy = (std::max)(0.0f,(std::min)(1.0f,visualCombo/20.0f));
+    const bool charged = m_pPlayer->GetLife() > 0 && !m_pPlayer->IsOverHeated();
+    const float chargeEnergy = charged ? (m_pPlayer->IsFever() ? 1.0f : comboEnergy) : 0.0f;
+    if (PLAYER_ACCENT_LIGHT && m_pPlayer->GetLife() > 0)
+        ShaderList::SetPlayerAccent(PLAYER_FILL,
+            charged ? PLAYER_RIM + PLAYER_RIM_COMBO*chargeEnergy : 0.0f);
+    else ShaderList::SetPlayerAccent(0.0f,0.0f);
+    m_pPlayer->Draw();
+    ShaderList::SetPlayerAccent(0.0f,0.0f);
 	m_wallManager.DrawOccluded();
 	if (m_GameOverState == GameOverState::NowPlay) // 通常プレイ中のみ描画
 	{
+		SetSamplerState(SAMPLER_ANISOTROPIC);
 		m_pEnemyManager->DrawEnemyManager();
 	}
+    SetSamplerState(SAMPLER_LINEAR);
+    m_explosion.Draw();
+    Geometory::DrawEffectTriangles(m_pCamera->GetViewMatrix(), m_pCamera->GetProjectionMatrix());
 	m_combatSystem->Draw(m_pCamera,&m_bloom);
 	// Effekseer
 	m_effekseer.Draw(m_pCamera);
@@ -438,7 +559,11 @@ void SceneGame::Draw()
 	);
 
 	m_autoDashGauge.Draw(GetContext(), *m_pPlayer, *m_pCamera);
-	m_bloom.EndScene(GetDefaultRTV()->GetView());
+    m_bloom.SetColorGrade(COLOR_GRADING ? COLOR_GRADE_STRENGTH : 0.0f,
+        chargeEnergy, COLOR_GRADING ? COLOR_GRADE_VIGNETTE : 0.0f);
+    m_bloom.EndScene(GetDefaultRTV()->GetView());
+    // Restore legacy model output before drawing any display-space HUD.
+    ShaderList::SetSceneModelLighting({0.0f,0.0f,0.0f},nullptr,nullptr,0,false);
 
 	auto* ctx = GetContext();
 	Microsoft::WRL::ComPtr<ID3D11BlendState> oldBlend;

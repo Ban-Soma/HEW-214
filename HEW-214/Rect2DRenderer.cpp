@@ -93,7 +93,7 @@ bool Rect2DRenderer::Initialize(ID3D11Device* device)
         return false;
 
     D3D11_BUFFER_DESC vb = {};
-    vb.ByteWidth = sizeof(Vertex) * 6;
+    vb.ByteWidth = sizeof(Vertex) * 96;
     vb.Usage = D3D11_USAGE_DYNAMIC;
     vb.BindFlags = D3D11_BIND_VERTEX_BUFFER;
     vb.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
@@ -177,6 +177,26 @@ void Rect2DRenderer::Draw(
         {right, bottom, r, g, b, a}
     };
 
+    DrawVertices(context,vertices,6);
+}
+
+void Rect2DRenderer::DrawTriangles(ID3D11DeviceContext* context,const Triangle* triangles,UINT count)
+{
+    if(!context || !triangles || !count)return;
+    D3D11_VIEWPORT vp={};UINT n=1;context->RSGetViewports(&n,&vp);
+    if(!n || vp.Width<=0 || vp.Height<=0)return;
+    Vertex vertices[96];count=count>32?32:count;
+    for(UINT i=0;i<count;++i)for(UINT j=0;j<3;++j)
+    {
+        const Triangle& t=triangles[i];
+        vertices[i*3+j]={(t.x[j]-vp.TopLeftX)/vp.Width*2-1,
+            1-(t.y[j]-vp.TopLeftY)/vp.Height*2,t.r,t.g,t.b,t.a};
+    }
+    DrawVertices(context,vertices,count*3);
+}
+void Rect2DRenderer::DrawVertices(ID3D11DeviceContext* context,const Vertex* vertices,UINT vertexCount)
+{
+    if(!context || !m_vertexBuffer || !vertexCount || vertexCount>96)return;
     D3D11_MAPPED_SUBRESOURCE mapped = {};
 
     if (FAILED(context->Map(
@@ -185,7 +205,7 @@ void Rect2DRenderer::Draw(
         0, &mapped)))
         return;
 
-    memcpy(mapped.pData, vertices, sizeof(vertices));
+    memcpy(mapped.pData, vertices, sizeof(Vertex)*vertexCount);
     context->Unmap(m_vertexBuffer.Get(), 0);
 
     // 使用中の描画ステートを保存
@@ -239,7 +259,7 @@ void Rect2DRenderer::Draw(
         m_blend.Get(), factor, 0xffffffff);
     context->OMSetDepthStencilState(m_depth.Get(), 0);
 
-    context->Draw(6, 0);
+    context->Draw(vertexCount, 0);
 
     // 元の描画ステートに戻す
     context->IASetInputLayout(oldLayout.Get());

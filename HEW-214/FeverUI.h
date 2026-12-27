@@ -1,19 +1,15 @@
 #pragma once
 #include <d3d11.h>
-
-class Fever;
-class Rect2DRenderer;
-
+#include <memory>
+#include "Font/TextObject.h"
+class Fever; class FontSystem; class Rect2DRenderer;
 class FeverUI
 {
 public:
-	void Update(const Fever& fever);
-
-	void Draw(ID3D11DeviceContext* context, Rect2DRenderer& renderer);
-
+    void Init(FontSystem& font);
+    void Update(const Fever& fever,float dt);
+    void Draw(ID3D11DeviceContext* context,Rect2DRenderer& renderer);
 private:
-
-	float m_ratio = 0.0f;
-	bool m_isActive = false;
-	bool m_canActive = false;
+    float m_ratio=0,m_phase=0; bool m_isActive=false,m_canActive=false;
+    std::unique_ptr<TextObject> m_label;
 };

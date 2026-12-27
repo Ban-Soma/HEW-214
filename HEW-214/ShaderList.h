@@ -3,6 +3,9 @@
 
 #include "Shader.h"
 #include "Model.h"
+#include <cstddef>
+class SceneLightManager;
+struct ElectricLightGPU;
 
 
 class ShaderList
@@ -47,8 +50,12 @@ public:
 	static void SetMaterial(const Model::Material& material);
 	static void SetLight(DirectX::XMFLOAT4 color, DirectX::XMFLOAT3 dir);
 	static void SetCameraPos(const DirectX::XMFLOAT3 pos);
+    static void SetSceneModelLighting(const DirectX::XMFLOAT3& cameraPos,
+        const SceneLightManager* scene, const ElectricLightGPU* electric,
+        std::size_t count, bool enabled, bool linearOutput = false);
 	static void SetFog(DirectX::XMFLOAT4 color, float start, float range);
 	static void SetPBRMaterial(float metallic, float roughness);
+    static void SetPlayerAccent(float fillStrength, float rimStrength);
 	
 private:
 	static void MakeWorldVS();

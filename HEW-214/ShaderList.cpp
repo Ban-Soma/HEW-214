@@ -1,9 +1,56 @@
 #include "ShaderList.h"
 #include <algorithm>
+#include "SceneLightManager.h"
+#include "ElectricLightManager.h"
 
 VertexShader* ShaderList::m_pVS[VS_KIND_MAX];
 PixelShader* ShaderList::m_pPS[PS_KIND_MAX];
 DirectX::XMFLOAT4X4 ShaderList::m_wvp[3];
+
+namespace
+{
+    constexpr std::size_t MODEL_ELECTRIC_LIGHT_LIMIT = 4;
+    struct alignas(16) ModelLightBuffer
+    {
+        DirectX::XMFLOAT4 settings; // x: enabled, y: electric count, z: key present, w: linear HDR output
+        DirectX::XMFLOAT4 camera;
+        SceneLightGPU key;
+        ElectricLightGPU electric[MODEL_ELECTRIC_LIGHT_LIMIT];
+    };
+    static_assert(sizeof(ElectricLightGPU)==32,"ElectricLightGPU layout");
+    static_assert(sizeof(ModelLightBuffer)==224,"ModelLights HLSL layout");
+}
+
+void ShaderList::SetSceneModelLighting(const DirectX::XMFLOAT3& cameraPos,
+    const SceneLightManager* scene,const ElectricLightGPU* electric,
+    std::size_t count,bool enabled,bool linearOutput)
+{
+    ModelLightBuffer data={};
+    data.settings.x=enabled?1.0f:0.0f;
+    data.settings.w=linearOutput?1.0f:0.0f;
+    data.camera={cameraPos.x,cameraPos.y,cameraPos.z,1.0f};
+    if(enabled && scene && scene->GetCount()>0)
+    {
+        data.settings.z=1.0f;
+        data.key=scene->GetBuffer().lights[0];
+    }
+    if(enabled && electric)
+    {
+        count=(std::min)(count,MODEL_ELECTRIC_LIGHT_LIMIT);
+        data.settings.y=static_cast<float>(count);
+        for(std::size_t i=0;i<count;++i)data.electric[i]=electric[i];
+    }
+    if(m_pPS[PS_UNLIT])m_pPS[PS_UNLIT]->WriteBuffer(4,&data);
+    if(m_pPS[PS_LAMBERT])m_pPS[PS_LAMBERT]->WriteBuffer(4,&data);
+    if(m_pPS[PS_PBR])m_pPS[PS_PBR]->WriteBuffer(4,&data);
+}
+
+
+void ShaderList::SetPlayerAccent(float fillStrength,float rimStrength)
+{
+    DirectX::XMFLOAT4 accent(fillStrength, rimStrength, 0.0f, 0.0f);
+    if (m_pPS[PS_PBR]) m_pPS[PS_PBR]->WriteBuffer(5,&accent);
+}
 
 ShaderList::ShaderList()
 {
@@ -44,6 +91,8 @@ void ShaderList::Init()
 	SetCameraPos(DirectX::XMFLOAT3(0.0f, 1.0f, -2.0f));
 	SetFog(DirectX::XMFLOAT4(1.0f, 1.0f, 1.0f, 1.0f), 50.0f, 50.0f);
 	SetPBRMaterial(0.0f, 0.5f);
+    SetSceneModelLighting({0.0f,1.0f,-2.0f},nullptr,nullptr,0,false);
+    SetPlayerAccent(0.0f,0.0f);
 }
 
 void ShaderList::Uninit()
@@ -250,6 +299,7 @@ cbuffer Material : register(b0)
 	float4 objAmbient;
 	float4 objSpecular;
 };
+cbuffer ModelOutput : register(b4) { float4 modelLightSettings; };
 Texture2D tex : register(t0);
 SamplerState samp : register(s0);
 float4 main(PS_IN pin) : SV_TARGET
@@ -259,6 +309,8 @@ float4 main(PS_IN pin) : SV_TARGET
 		color = tex.Sample(samp, pin.uv);
 	float3 diffuse = objDiffuse.rgb;
 	color.rgb *= diffuse;
+if (modelLightSettings.w < 0.5f)
+{
 float3 low = color.rgb * 12.92f;
 float3 high = 1.055f * pow(max(color.rgb, 0.0f), 1.0f / 2.4f) - 0.055f;
 
@@ -267,6 +319,8 @@ color.rgb = lerp(
     high,
     step(0.0031308f, color.rgb)
 );
+}
+else color.rgb = max(color.rgb, 0.0f);
 	return color;
 })EOT";
 	m_pPS[PS_UNLIT] = new PixelShader();
@@ -275,6 +329,177 @@ color.rgb = lerp(
 void ShaderList::MakeLambertPS()
 {
 	const char* code = R"EOT(
+struct PS_IN
+{
+    float4 pos    : SV_POSITION;
+    float3 normal : NORMAL0;
+    float2 uv     : TEXCOORD0;
+    float4 color  : COLOR0;
+    float4 wPos   : POSITION0;
+};
+
+cbuffer Material : register(b0)
+{
+    float4 objDiffuse;
+    float4 objAmbient;
+    float4 objSpecular;
+};
+
+cbuffer Light : register(b1)
+{
+    float4 lightDiffuse;
+    float4 lightDir;
+};
+
+// Scene key and a maximum of four already-selected electric point lights.
+// Same positions, colors, attenuation and radius conventions as FloorRenderer.
+struct ModelPointLight
+{
+    float4 positionRadius;
+    float4 colorIntensity;
+};
+struct ModelKeyLight
+{
+    float4 positionRadius;
+    float4 colorIntensity;
+    float4 directionInner;
+    float4 outerType;
+};
+cbuffer ModelLights : register(b4)
+{
+    float4 modelLightSettings;
+    float4 modelCamera;
+    ModelKeyLight modelKey;
+    ModelPointLight modelElectric[4];
+};
+
+float3 SafeModelNormal(float3 v)
+{
+    return v * rsqrt(max(dot(v,v), 1e-8f));
+}
+void EvaluateModelKey(float3 worldPos, out float3 L, out float3 radiance)
+{
+    L=SafeModelNormal(-lightDir.xyz);
+    radiance=lightDiffuse.rgb;
+    if(modelLightSettings.x<0.5f || modelLightSettings.z<0.5f) return;
+    float3 delta=modelKey.positionRadius.xyz-worldPos;
+    float d2=dot(delta,delta);
+    float d=sqrt(max(d2,1e-6f));
+    L=delta/d;
+    float radius=max(modelKey.positionRadius.w,0.001f);
+    float falloff=saturate(1.0f-d2/(radius*radius));
+    float angular=1.0f;
+    if(modelKey.outerType.y>0.5f)
+    {
+        angular=saturate((dot(-L,modelKey.directionInner.xyz)-modelKey.outerType.x)
+            /max(modelKey.directionInner.w-modelKey.outerType.x,1e-4f));
+        angular=angular*angular*(3.0f-2.0f*angular);
+    }
+    radiance=modelKey.colorIntensity.rgb*modelKey.colorIntensity.w
+        *falloff*falloff*angular/(1.0f+d2);
+}
+void EvaluateModelElectric(float3 worldPos,float3 N,float3 V,float rough,
+                           out float3 diffuseLight,out float3 specLight)
+{
+    diffuseLight=0.0f;
+    specLight=0.0f;
+    if(modelLightSettings.x<0.5f) return;
+    [loop]
+    for(int i=0;i<min((int)modelLightSettings.y,4);++i)
+    {
+        float3 delta=modelElectric[i].positionRadius.xyz-worldPos;
+        float d2=dot(delta,delta);
+        float radius=modelElectric[i].positionRadius.w;
+        if(radius<=0.0f || d2>=radius*radius)continue;
+        float3 L=delta*rsqrt(max(d2,1e-6f));
+        float cosine=saturate(dot(N,L));
+        if(cosine<=0.0f)continue;
+        float fade=saturate(1.0f-d2/(radius*radius));
+        // Floor flashes can be very strong at short range. Limit model
+        // response to preserve visible surfaces and the blue-white VFX core.
+        float power=min(2.4f,modelElectric[i].colorIntensity.w*fade*fade/(1.0f+d2)*0.28f);
+        float3 radiance=modelElectric[i].colorIntensity.rgb*power;
+        float3 H=SafeModelNormal(V+L);
+        float gloss=lerp(40.0f,8.0f,saturate(rough));
+        diffuseLight+=radiance*cosine;
+        specLight+=radiance*pow(saturate(dot(N,H)),gloss)*cosine;
+    }
+    diffuseLight=min(diffuseLight,float3(2.6f,2.6f,2.6f));
+    specLight=min(specLight,float3(2.6f,2.6f,2.6f));
+}
+
+Texture2D tex : register(t0);
+SamplerState samp : register(s0);
+
+float3 LinearToSRGB(float3 c)
+{
+    c = max(c, 0.0f);
+
+    float3 low = c * 12.92f;
+    float3 high =
+        1.055f * pow(c, 1.0f / 2.4f) - 0.055f;
+
+    return lerp(
+        low,
+        high,
+        step(0.0031308f, c)
+    );
+}
+
+float4 main(PS_IN pin) : SV_TARGET
+{
+    float4 color = float4(1, 1, 1, 1);
+
+    if (objAmbient.a >= 1.0f)
+    {
+        color = tex.Sample(samp, pin.uv);
+    }
+
+    // 法線と光源方向
+    float3 N = normalize(pin.normal);
+    float3 L;
+    float3 keyRadiance;
+    EvaluateModelKey(pin.wPos.xyz,L,keyRadiance);
+
+    float dotNL = saturate(dot(N, L));
+
+    // 環境光 + 拡散光
+    float3 ambient = modelLightSettings.x>0.5f ? float3(0.23f,0.25f,0.29f) : float3(0.35f,0.35f,0.35f);
+    float3 diffuse = keyRadiance * dotNL;
+
+    float3 lighting = ambient + diffuse;
+
+    // FBXマテリアルカラー
+    float3 baseColor = color.rgb * objDiffuse.rgb;
+
+    // ライティング
+    float3 result = baseColor * lighting;
+    if(modelLightSettings.x>0.5f)
+    {
+        float3 V=SafeModelNormal(modelCamera.xyz-pin.wPos.xyz);
+        float3 electricDiffuse,electricSpec;
+        EvaluateModelElectric(pin.wPos.xyz,N,V,0.55f,electricDiffuse,electricSpec);
+        result+=baseColor*electricDiffuse+electricSpec*0.16f;
+        float3 H=SafeModelNormal(V+L);
+        result+=keyRadiance*pow(saturate(dot(N,H)),20.0f)*dotNL*0.12f;
+        float rim=pow(1.0f-saturate(dot(N,V)),3.0f);
+        result+=float3(0.24f,0.44f,0.68f)*rim*(0.045f+0.16f*dotNL);
+    }
+
+    // 診断用：リニアからsRGBへ
+    color.rgb = modelLightSettings.w > 0.5f ? max(result, 0.0f) : LinearToSRGB(result);
+
+    return color;
+}
+
+)EOT";
+	m_pPS[PS_LAMBERT] = new PixelShader();
+    if(FAILED(m_pPS[PS_LAMBERT]->Compile(code)))
+    {
+        OutputDebugStringA("Model-lighting Lambert compile failed; previous shader fallback.\n");
+        delete m_pPS[PS_LAMBERT];
+        m_pPS[PS_LAMBERT]=new PixelShader();
+        const char* fallback=R"EOT(
 struct PS_IN
 {
     float4 pos    : SV_POSITION;
@@ -296,6 +521,7 @@ cbuffer Light : register(b1)
     float4 lightDir;
 };
 
+cbuffer ModelOutput : register(b4) { float4 modelLightSettings; };
 Texture2D tex : register(t0);
 SamplerState samp : register(s0);
 
@@ -342,14 +568,14 @@ float4 main(PS_IN pin) : SV_TARGET
     float3 result = baseColor * lighting;
 
     // 診断用：リニアからsRGBへ
-    color.rgb = LinearToSRGB(result);
+    color.rgb = modelLightSettings.w > 0.5f ? max(result, 0.0f) : LinearToSRGB(result);
 
     return color;
 }
 
 )EOT";
-	m_pPS[PS_LAMBERT] = new PixelShader();
-	m_pPS[PS_LAMBERT]->Compile(code);
+        m_pPS[PS_LAMBERT]->Compile(fallback);
+    }
 }
 void ShaderList::MakeSpecularPS()
 {
@@ -548,6 +774,7 @@ cbuffer Camera : register(b2)
 };
 
 // PBR専用パラメータ
+cbuffer PlayerAccent : register(b5) { float4 playerAccent; };
 cbuffer PBRParams : register(b3)
 {
     float4 pbrParams;
@@ -555,6 +782,345 @@ cbuffer PBRParams : register(b3)
     // y : roughness
 };
 
+// Scene key and a maximum of four already-selected electric point lights.
+// Same positions, colors, attenuation and radius conventions as FloorRenderer.
+struct ModelPointLight
+{
+    float4 positionRadius;
+    float4 colorIntensity;
+};
+struct ModelKeyLight
+{
+    float4 positionRadius;
+    float4 colorIntensity;
+    float4 directionInner;
+    float4 outerType;
+};
+cbuffer ModelLights : register(b4)
+{
+    float4 modelLightSettings;
+    float4 modelCamera;
+    ModelKeyLight modelKey;
+    ModelPointLight modelElectric[4];
+};
+
+float3 SafeModelNormal(float3 v)
+{
+    return v * rsqrt(max(dot(v,v), 1e-8f));
+}
+void EvaluateModelKey(float3 worldPos, out float3 L, out float3 radiance)
+{
+    L=SafeModelNormal(-lightDir.xyz);
+    radiance=lightDiffuse.rgb;
+    if(modelLightSettings.x<0.5f || modelLightSettings.z<0.5f) return;
+    float3 delta=modelKey.positionRadius.xyz-worldPos;
+    float d2=dot(delta,delta);
+    float d=sqrt(max(d2,1e-6f));
+    L=delta/d;
+    float radius=max(modelKey.positionRadius.w,0.001f);
+    float falloff=saturate(1.0f-d2/(radius*radius));
+    float angular=1.0f;
+    if(modelKey.outerType.y>0.5f)
+    {
+        angular=saturate((dot(-L,modelKey.directionInner.xyz)-modelKey.outerType.x)
+            /max(modelKey.directionInner.w-modelKey.outerType.x,1e-4f));
+        angular=angular*angular*(3.0f-2.0f*angular);
+    }
+    radiance=modelKey.colorIntensity.rgb*modelKey.colorIntensity.w
+        *falloff*falloff*angular/(1.0f+d2);
+}
+void EvaluateModelElectric(float3 worldPos,float3 N,float3 V,float rough,
+                           out float3 diffuseLight,out float3 specLight)
+{
+    diffuseLight=0.0f;
+    specLight=0.0f;
+    if(modelLightSettings.x<0.5f) return;
+    [loop]
+    for(int i=0;i<min((int)modelLightSettings.y,4);++i)
+    {
+        float3 delta=modelElectric[i].positionRadius.xyz-worldPos;
+        float d2=dot(delta,delta);
+        float radius=modelElectric[i].positionRadius.w;
+        if(radius<=0.0f || d2>=radius*radius)continue;
+        float3 L=delta*rsqrt(max(d2,1e-6f));
+        float cosine=saturate(dot(N,L));
+        if(cosine<=0.0f)continue;
+        float fade=saturate(1.0f-d2/(radius*radius));
+        // Floor flashes can be very strong at short range. Limit model
+        // response to preserve visible surfaces and the blue-white VFX core.
+        float power=min(2.4f,modelElectric[i].colorIntensity.w*fade*fade/(1.0f+d2)*0.28f);
+        float3 radiance=modelElectric[i].colorIntensity.rgb*power;
+        float3 H=SafeModelNormal(V+L);
+        float gloss=lerp(40.0f,8.0f,saturate(rough));
+        diffuseLight+=radiance*cosine;
+        specLight+=radiance*pow(saturate(dot(N,H)),gloss)*cosine;
+    }
+    diffuseLight=min(diffuseLight,float3(2.6f,2.6f,2.6f));
+    specLight=min(specLight,float3(2.6f,2.6f,2.6f));
+}
+
+Texture2D tex : register(t0);
+SamplerState samp : register(s0);
+
+// GGX法線分布関数
+float DistributionGGX(
+    float NdotH,
+    float roughness)
+{
+    float a = roughness * roughness;
+    float a2 = a * a;
+
+    float NdotH2 = NdotH * NdotH;
+
+    float denominator =
+        NdotH2 * (a2 - 1.0f) + 1.0f;
+
+    return a2 / max(
+        PI * denominator * denominator,
+        0.00001f
+    );
+}
+
+// Smith幾何減衰の近似
+float GeometrySchlickGGX(
+    float NdotV,
+    float roughness)
+{
+    float r = roughness + 1.0f;
+    float k = (r * r) / 8.0f;
+
+    return NdotV / max(
+        NdotV * (1.0f - k) + k,
+        0.00001f
+    );
+}
+
+float GeometrySmith(
+    float NdotV,
+    float NdotL,
+    float roughness)
+{
+    float ggxV =
+        GeometrySchlickGGX(NdotV, roughness);
+
+    float ggxL =
+        GeometrySchlickGGX(NdotL, roughness);
+
+    return ggxV * ggxL;
+}
+
+// Schlickフレネル反射
+float3 FresnelSchlick(
+    float cosTheta,
+    float3 F0)
+{
+    return F0 +
+        (1.0f - F0) *
+        pow(1.0f - cosTheta, 5.0f);
+}
+
+// 既存Lambertと同じ手動sRGB変換
+float3 LinearToSRGB(float3 c)
+{
+    c = max(c, 0.0f);
+
+    float3 low = c * 12.92f;
+
+    float3 high =
+        1.055f * pow(c, 1.0f / 2.4f)
+        - 0.055f;
+
+    return lerp(
+        low,
+        high,
+        step(0.0031308f, c)
+    );
+}
+
+float4 main(PS_IN pin) : SV_TARGET
+{
+    // ===================================
+    // 1. Base Color
+    // ===================================
+    float4 textureColor = float4(1, 1, 1, 1);
+
+    // 既存のテクスチャ有無フラグ
+    if (objAmbient.a >= 1.0f)
+    {
+        textureColor = tex.Sample(samp, pin.uv);
+    }
+
+    float3 albedo = textureColor.rgb;
+        
+
+    // ===================================
+    // 2. Metallic / Roughness
+    // ===================================
+    float metallic = saturate(pbrParams.x);
+
+    float roughness = clamp(
+        pbrParams.y, 0.08f, 1.0f
+    );
+
+    // ===================================
+    // 3. 法線・光源・視線方向
+    // ===================================
+    float3 N = normalize(pin.normal);
+
+    float3 L;
+    float3 keyRadiance;
+    EvaluateModelKey(pin.wPos.xyz,L,keyRadiance);
+
+    float3 V = normalize(
+        cameraPos.xyz - pin.wPos.xyz
+    );
+
+    float3 H = normalize(V + L);
+
+    float NdotL = saturate(dot(N, L));
+    float NdotV = max(dot(N, V), 0.001f);
+    float NdotH = saturate(dot(N, H));
+    float VdotH = saturate(dot(V, H));
+
+    // ===================================
+    // 4. フレネルの基本反射率
+    // ===================================
+    float3 F0 = lerp(
+        float3(0.04f, 0.04f, 0.04f),
+        albedo,
+        metallic
+    );
+
+    // ===================================
+    // 5. Cook-Torrance BRDF
+    // ===================================
+    float D = DistributionGGX(
+        NdotH, roughness
+    );
+
+    float G = GeometrySmith(
+        NdotV, NdotL, roughness
+    );
+
+    float3 F = FresnelSchlick(
+        VdotH, F0
+    );
+
+    float3 numerator = D * G * F;
+
+    float denominator = max(
+        4.0f * NdotV * NdotL,
+        0.001f
+    );
+
+    float3 specular =
+        numerator / denominator;
+
+    // 拡散反射
+    float3 kD = (1.0f - F)
+              * (1.0f - metallic);
+
+    float3 diffuse = kD * albedo / PI;
+
+    // ===================================
+    // 6. 直接光
+    // ===================================
+    float3 directLight =
+        (diffuse + specular)
+        * keyRadiance
+        * NdotL;
+
+    // ===================================
+    // 7. 仮の環境光
+    // ===================================
+    // 次のSTEPでIBLに置き換える
+    float3 ambient =
+        albedo * (modelLightSettings.x>0.5f?0.28f:0.22f) * (1.0f - metallic);
+
+    // Camera-facing rim for player visibility in the dark arena.
+    // Tune strength to 0.0f to disable, without another rendering pass.
+    const float rimStrength = modelLightSettings.x>0.5f?0.35f:0.18f;
+    const float rimPower = 3.0f;
+    const float3 rimColor = float3(0.12f, 0.55f, 0.85f);
+    float edge = 1.0f - saturate(dot(N, V));
+    float rim = pow(edge, rimPower);
+    float3 result = ambient + directLight + rimColor * rim * rimStrength;
+    // Scoped to the player draw: neutral front fill and cool silhouette.
+    float facing = saturate(dot(N,V));
+    result += albedo * float3(0.86f,0.95f,1.0f) * playerAccent.x * (0.35f+0.65f*facing);
+    result += float3(0.16f,0.56f,1.0f) * playerAccent.y * pow(1.0f-facing,2.35f);
+    if(modelLightSettings.x>0.5f)
+    {
+        float3 electricDiffuse,electricSpec;
+        EvaluateModelElectric(pin.wPos.xyz,N,V,roughness,electricDiffuse,electricSpec);
+        result += albedo * (1.0f-metallic) * electricDiffuse * 0.65f;
+        result += F0 * electricSpec * 0.85f;
+    }
+
+    // ===================================
+    // 8. 最終出力
+    // ===================================
+    return float4(
+        modelLightSettings.w > 0.5f ? max(result, 0.0f) : LinearToSRGB(result),
+        textureColor.a * objDiffuse.a
+    );
+}
+
+)EOT";
+
+	m_pPS[PS_PBR] = new PixelShader();
+
+	HRESULT hr = m_pPS[PS_PBR]->Compile(code);
+
+	if (FAILED(hr))
+	{
+        OutputDebugStringA("Model-lighting PBR compile failed; previous shader fallback.\n");
+        delete m_pPS[PS_PBR];
+        m_pPS[PS_PBR]=new PixelShader();
+        const char* fallback=R"EOT(
+
+static const float PI = 3.14159265359f;
+
+struct PS_IN
+{
+    float4 pos    : SV_POSITION;
+    float3 normal : NORMAL0;
+    float2 uv     : TEXCOORD0;
+    float4 color  : COLOR0;
+    float4 wPos   : POSITION0;
+};
+
+// 既存のMaterialと同じ構造
+cbuffer Material : register(b0)
+{
+    float4 objDiffuse;
+    float4 objAmbient;
+    float4 objSpecular;
+};
+
+// 既存のLightと同じ構造
+cbuffer Light : register(b1)
+{
+    float4 lightDiffuse;
+    float4 lightDir;
+};
+
+// カメラ位置
+cbuffer Camera : register(b2)
+{
+    float4 cameraPos;
+};
+
+// PBR専用パラメータ
+cbuffer PlayerAccent : register(b5) { float4 playerAccent; };
+cbuffer PBRParams : register(b3)
+{
+    float4 pbrParams;
+    // x : metallic
+    // y : roughness
+};
+
+cbuffer ModelOutput : register(b4) { float4 modelLightSettings; };
 Texture2D tex : register(t0);
 SamplerState samp : register(s0);
 
@@ -731,33 +1297,30 @@ float4 main(PS_IN pin) : SV_TARGET
     float3 ambient =
         albedo * 0.22f * (1.0f - metallic);
 
-    const float rimStrength = 0.5f;
-    const float rimPower = 5.0f;
+    // Camera-facing rim for player visibility in the dark arena.
+    // Tune strength to 0.0f to disable, without another rendering pass.
+    const float rimStrength = 0.18f;
+    const float rimPower = 3.0f;
     const float3 rimColor = float3(0.12f, 0.55f, 0.85f);
     float edge = 1.0f - saturate(dot(N, V));
     float rim = pow(edge, rimPower);
     float3 result = ambient + directLight + rimColor * rim * rimStrength;
+    // Scoped to the player draw: neutral front fill and cool silhouette.
+    float facing = saturate(dot(N,V));
+    result += albedo * float3(0.86f,0.95f,1.0f) * playerAccent.x * (0.35f+0.65f*facing);
+    result += float3(0.16f,0.56f,1.0f) * playerAccent.y * pow(1.0f-facing,2.35f);
 
     // ===================================
     // 8. 最終出力
     // ===================================
     return float4(
-        LinearToSRGB(result),
+        modelLightSettings.w > 0.5f ? max(result, 0.0f) : LinearToSRGB(result),
         textureColor.a * objDiffuse.a
     );
 }
 
 )EOT";
-
-	m_pPS[PS_PBR] = new PixelShader();
-
-	HRESULT hr = m_pPS[PS_PBR]->Compile(code);
-
-	if (FAILED(hr))
-	{
-		OutputDebugStringA(
-			"PS_PBR compile failed.\n"
-		);
+        m_pPS[PS_PBR]->Compile(fallback);
 	}
 }
 

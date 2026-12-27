@@ -34,6 +34,10 @@ namespace
             float toneMapEnabled;
             float desaturation;
             float overheatAmount;
+            float linearHDR;
+            float gradeStrength;
+            float comboEnergy;
+            float vignetteStrength;
         };
         Texture2D source0 : register(t0);
         Texture2D source1 : register(t1);
@@ -45,6 +49,16 @@ namespace
         {
             float3 c = source0.Sample(linearSampler, i.uv).rgb;
             float luma = dot(c, float3(0.2126, 0.7152, 0.0722));
+            if (linearHDR > 0.5f)
+            {
+                c = max(c, 0.0f);
+                luma = dot(c, float3(0.2126, 0.7152, 0.0722));
+                float knee = max(threshold * 0.45f, 0.001f);
+                float soft = clamp(luma - threshold + knee, 0.0f, 2.0f * knee);
+                soft = soft * soft / (4.0f * knee);
+                float weight = max(luma - threshold, soft) / max(luma, 0.0001f);
+                return float4(c * saturate(weight), 1.0f);
+            }
             float factor = saturate((luma - threshold) / 0.25);
             return float4(c * factor, 1.0);
         }
@@ -74,6 +88,18 @@ namespace
         }
     )";
     const char* kComposite = R"(
+float3 FilmicToneMap(float3 x)
+{
+    x = clamp(x, 0.0f, 64.0f);
+    return saturate((x * (2.51f * x + 0.03f)) /
+        (x * (2.43f * x + 0.59f) + 0.14f));
+}
+float3 DisplaySRGB(float3 c)
+{
+    c = saturate(c);
+    return lerp(c * 12.92f, 1.055f * pow(c, 1.0f / 2.4f) - 0.055f,
+        step(0.0031308f, c));
+}
         
 float4 main(Input i) : SV_TARGET
 {
@@ -91,7 +117,10 @@ float4 main(Input i) : SV_TARGET
     if (toneMapEnabled > 0.5f)
     {
         // トーンマッピングのみ
-        c=1.0f - exp(-c * exposure);
+        if (linearHDR > 0.5f)
+            c = FilmicToneMap(c * exposure);
+        else
+            c = 1.0f - exp(-c * exposure);
     }
     else
     {
@@ -114,10 +143,38 @@ float4 main(Input i) : SV_TARGET
         saturate(desaturation)
     );
 
-    // Overheat: red vignette near screen edges, strongest in corners.
-    float2 edgePos = abs(i.uv - 0.5f) * 2.0f;
-    float edge = smoothstep(0.45f, 1.0f, length(edgePos));
-    float intensity = edge * saturate(overheatAmount) * 0.55f;
+    // Subtle grading in display-linear space, before the existing sRGB conversion.
+    // Neutral highlights stay neutral; lift the blue component of dark midtones.
+    if (linearHDR > 0.5f)
+    {
+        float luma = dot(c, float3(0.2126f,0.7152f,0.0722f));
+        float shadows = 1.0f - smoothstep(0.025f,0.38f,luma);
+        float midtones = smoothstep(0.015f,0.11f,luma) * (1.0f-smoothstep(0.55f,0.95f,luma));
+        float3 tint = c * (1.0f + shadows * float3(-0.065f,0.008f,0.105f));
+        float sat = 1.0f + midtones * (0.075f + comboEnergy * 0.12f);
+        float3 graded = lerp(luma.xxx,tint,sat);
+        // Recombine luminance to preserve the stage exposure; protect near black.
+        graded += luma - dot(graded,float3(0.2126f,0.7152f,0.0722f));
+        float gradeAmount = saturate(gradeStrength)*(1.0f-saturate(desaturation));
+        c = saturate(lerp(c,graded,gradeAmount));
+        float edgeDistance = length((i.uv-0.5f)*2.0f);
+        float vignette = smoothstep(0.60f,1.36f,edgeDistance);
+        c *= 1.0f - vignette * saturate(vignetteStrength) * (0.8f+0.2f*comboEnergy);
+    }
+
+    // World only: encode once for the existing UNORM display target.
+    if (linearHDR > 0.5f) c = DisplaySRGB(c);
+
+    // Original red warning, confined to a narrow soft screen-edge vignette.
+    // Screen-height units keep the border width consistent at any aspect ratio.
+    const float overheatEdgeWidth = 0.075f;
+    const float overheatEdgeStrength = 0.55f;
+    float aspect = invHeight / max(invWidth, 0.000001f);
+    float2 edgeUV = min(i.uv, 1.0f - i.uv);
+    float2 edgeDistance = edgeUV * float2(aspect, 1.0f);
+    float distanceToEdge = min(edgeDistance.x, edgeDistance.y);
+    float edge = 1.0f - smoothstep(0.0f, overheatEdgeWidth, distanceToEdge);
+    float intensity = edge * saturate(overheatAmount) * overheatEdgeStrength;
     c = lerp(c, float3(0.9f, 0.015f, 0.025f), intensity);
 
     return float4(c, 1.0f);
@@ -125,7 +182,7 @@ float4 main(Input i) : SV_TARGET
 
     )";
 
-	// FXAAを用いた軽量な輝度エッジフィルタ。ワールドにのみ適用される。
+    // Lightweight luminance-edge FXAA-style filter, applied only to the world.
     const char* kFXAA = R"(
         float Luma(float3 c)
         {
@@ -179,7 +236,7 @@ float4 main(Input i) : SV_TARGET
     }
 }
 
-bool BloomEffect::CreateTarget(Target& t, UINT w, UINT h,DXGI_FORMAT format)
+bool BloomEffect::CreateTarget(Target& t, UINT w, UINT h, DXGI_FORMAT format)
 {
     D3D11_TEXTURE2D_DESC desc = {};
     desc.Width = w;
@@ -217,15 +274,16 @@ bool BloomEffect::CreateShaders()
         if (FAILED(hr)) return false;
     }
 
-    
+    // Optional shader; the original Bloom path remains usable if it fails.
     const std::string fxaaSource = std::string(kPSCommon) + kFXAA;
     if (SUCCEEDED(Compile(fxaaSource.c_str(), "ps_5_0", &blob)))
     {
         if (FAILED(dev->CreatePixelShader(blob->GetBufferPointer(),
-            blob->GetBufferSize(), nullptr, &m_fxaaPS)))
+                blob->GetBufferSize(), nullptr, &m_fxaaPS)))
             Release(m_fxaaPS);
     }
     Release(blob);
+
     D3D11_BUFFER_DESC cb = {};
     cb.ByteWidth = sizeof(Parameters);
     cb.Usage = D3D11_USAGE_DEFAULT;
@@ -272,8 +330,9 @@ bool BloomEffect::Initialize(UINT width, UINT height)
         return false;
     }
 
+    // The back buffer is R8G8B8A8_UNORM in DirectX.cpp.
     if (m_fxaaPS && !CreateTarget(m_final, width, height,
-        DXGI_FORMAT_R8G8B8A8_UNORM))
+            DXGI_FORMAT_R8G8B8A8_UNORM))
     {
         Release(m_final.srv);
         Release(m_final.rtv);
@@ -306,7 +365,7 @@ void BloomEffect::ReleaseShaders()
     Release(m_blurHPS);
     Release(m_blurVPS);
     Release(m_compositePS);
-	Release(m_fxaaPS);
+    Release(m_fxaaPS);
     Release(m_params);
     Release(m_sampler);
     Release(m_noDepth);
@@ -351,6 +410,13 @@ bool BloomEffect::BeginScene(ID3D11DepthStencilView* sceneDepth)
     m_begun = true;
     return true;
 }
+void BloomEffect::SetColorGrade(float strength, float comboEnergy, float vignette)
+{
+    m_gradeStrength = (std::max)(0.0f,(std::min)(1.0f,strength));
+    m_comboEnergy = (std::max)(0.0f,(std::min)(1.0f,comboEnergy));
+    m_vignetteStrength = (std::max)(0.0f,(std::min)(1.0f,vignette));
+}
+
 void BloomEffect::SetDesaturation(float value)
 {
     m_desaturation = (std::max)(
@@ -386,7 +452,7 @@ void BloomEffect::DrawPass(ID3D11PixelShader* shader, ID3D11RenderTargetView* ds
 
 void BloomEffect::EndScene(ID3D11RenderTargetView* backBuffer)
 {
-	PROFILE_SCOPE("Bloom.EndScene");
+    PROFILE_SCOPE("Bloom.EndScene");
     
     if (!m_begun || !backBuffer) return;
     m_begun = false;
@@ -398,16 +464,17 @@ void BloomEffect::EndScene(ID3D11RenderTargetView* backBuffer)
 
 
     const float overheat = OverheatEffect::GetAmount();
-    const float desaturation = (std::max)(m_desaturation, overheat * 0.7f);
+    // Keep reflection desaturation; overheating itself no longer makes the world gray.
+    const float desaturation = m_desaturation;
 
     const Parameters bright = { m_threshold, m_strength,
         1.0f / m_halfWidth, 1.0f / m_halfHeight,
-        m_exposure, m_toneMapping ? 1.0f : 0.0f, desaturation, overheat };
+        m_exposure, m_toneMapping ? 1.0f : 0.0f, desaturation, overheat,
+        m_linearHDR ? 1.0f : 0.0f, m_gradeStrength, m_comboEnergy, m_vignetteStrength };
     DrawPass(m_brightPS, m_ping.rtv, m_scene.srv, nullptr, m_halfWidth, m_halfHeight, bright);
     DrawPass(m_blurHPS, m_pong.rtv, m_ping.srv, nullptr, m_halfWidth, m_halfHeight, bright);
     DrawPass(m_blurVPS, m_ping.rtv, m_pong.srv, nullptr, m_halfWidth, m_halfHeight, bright);
 
-    DrawPass(m_compositePS, backBuffer, m_scene.srv, m_ping.srv, m_width, m_height, bright);
     if (IsFXAAEnabled())
     {
         DrawPass(m_compositePS, m_final.rtv, m_scene.srv, m_ping.srv,

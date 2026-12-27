@@ -56,6 +56,8 @@ public:
 
     // エフェクトの停止
     void Stop(Effekseer::Handle handle);
+    bool IsPlaying(Effekseer::Handle handle) const
+    { return handle >= 0 && m_manager.Get() != nullptr && m_manager->Exists(handle); }
 
     // エフェクトの更新
     void Update(float deltaTime);

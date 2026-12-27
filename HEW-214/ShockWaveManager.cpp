@@ -40,8 +40,9 @@ void ShockwaveManager::Update()
 	for (auto& wave : m_Shockwaves)
 	{
 		wave.Update();
-        m_particles.Update(uDt);
 	}
+    // Particle manager is shared, not one per wave. Update exactly once.
+    m_particles.Update(uDt);
 }
 
 void ShockwaveManager::Draw(Camera* camera,BloomEffect* bloom)
@@ -81,7 +82,13 @@ void ShockwaveManager::Draw(Camera* camera,BloomEffect* bloom)
  //           false
  //       );
 	//}
-    m_distortion.Begin(bloom->GetSceneTexture(),bloom->GetSceneRTV(), GetDefaultDSV()->GetView(), view, projection);
+    // Avoid copying the full HDR scene if no shockwave will sample it.
+    bool active = false;
+    for (auto& wave : m_Shockwaves)
+        if (wave.IsActive()) { active = true; break; }
+    if (!active || !bloom) return;
+    if (!m_distortion.Begin(bloom->GetSceneTexture(),bloom->GetSceneRTV(),
+        GetDefaultDSV()->GetView(), view, projection)) return;
     for (auto& wave : m_Shockwaves)
     {
         if (!wave.IsActive())continue;

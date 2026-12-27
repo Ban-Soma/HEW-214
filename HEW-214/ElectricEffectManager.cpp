@@ -98,8 +98,8 @@ int ElectricEffectManager::SpawnRadial(const XMFLOAT3& center,
 
 
         LightningSettings radialSettings = settings;
-        radialSettings.jitter = (std::min)(settings.jitter, 0.08f);
-        radialSettings.branchLength = (std::min)(settings.branchLength, 0.30f);
+        radialSettings.jitter = (std::min)(settings.jitter, 0.24f);
+        radialSettings.branchLength = (std::min)(settings.branchLength, 0.44f);
 
         if (SpawnArc(start, end, radialSettings))
             ++spawned;

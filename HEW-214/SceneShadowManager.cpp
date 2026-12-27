@@ -44,7 +44,10 @@ bool SceneShadowManager::SyncFromLights(const SceneLightManager& lights)
         const DirectX::XMFLOAT3 d(l.directionInner.x, l.directionInner.y, l.directionInner.z);
         const float cosOuter = (std::max)(-1.0f, (std::min)(1.0f, l.outerType.x));
         const float outerDegrees = std::acos(cosOuter) * (180.0f / DirectX::XM_PI);
-        m_shadows[i]->Configure(p, d, outerDegrees, 0.1f, l.positionRadius.w);
+        // A wider near plane improves perspective depth precision at the floor.
+        // For short-range lights, retain a suitably small near plane.
+        const float nearZ = (std::max)(0.1f, (std::min)(1.0f, l.positionRadius.w * 0.05f));
+        m_shadows[i]->Configure(p, d, outerDegrees, nearZ, l.positionRadius.w);
         m_strength[i] = 1.0f;
     }
     return true;
