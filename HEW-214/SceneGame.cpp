@@ -71,7 +71,7 @@ SceneGame::SceneGame()
 	srand((unsigned int)time(NULL));
 
 	// Use the existing, game-specific angular font for HUD/countdown only.
-    if (!m_fontsystem.Initialize(GetDevice(), GetContext(), "Assets/Fonts/DejaVuSansCondensed-Bold.ttf",128))
+    if (!m_fontsystem.Initialize(GetDevice(), GetContext(), ASSETFONT,128))
         m_fontsystem.Initialize(GetDevice(), GetContext(), ASSETFONT,128);
 	if (!m_bloom.Initialize(GetDefaultRTV()->GetWidth(), GetDefaultRTV()->GetHeight()))
 	{

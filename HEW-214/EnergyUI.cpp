@@ -43,7 +43,7 @@ bool EnergyUI::Initialize(const Energy& energy,FontSystem* font)
     m_blink = energy.GetOverheatBlink();
     m_ratio = energy.GetEnergyRatio();
     m_blinkLabel.reset(font ? new TextObject(*font) : nullptr);
-    if (m_blinkLabel) m_blinkLabel->SetText("BLINK");
+    if (m_blinkLabel) m_blinkLabel->SetText("");
     m_consumeFlash.assign(m_capacity, 0.0f);
     m_recoveryFlash.assign(m_capacity, 0.0f);
     m_spendSerial.resize(m_capacity);m_gainSerial.resize(m_capacity);

@@ -13,7 +13,7 @@ void FeverUI::Update(const Fever& fever,float dt)
     m_ratio=(std::max)(0.0f,(std::min)(1.0f,fever.GetFeverRatio()));
     m_isActive=fever.IsActive();m_canActive=fever.CanActivate();
     m_phase+=dt;
-    if(m_label)m_label->SetText(m_isActive?"FEVER ACTIVE":m_canActive?"FEVER READY   F / Y":"FEVER");
+    if(m_label)m_label->SetText(m_isActive?"FEVER ACTIVE":m_canActive?"FEVER READY   Y":"FEVER");
 }
 void FeverUI::Draw(ID3D11DeviceContext* context, Rect2DRenderer& renderer)
 {

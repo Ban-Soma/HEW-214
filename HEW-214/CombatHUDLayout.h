@@ -22,9 +22,9 @@ namespace CombatHUD
         l.left=vp.TopLeftX+32.0f*u;
         l.right=vp.TopLeftX+vp.Width-32.0f*u;
         l.bottom=vp.TopLeftY+vp.Height-28.0f*u;
-        l.coreSize=100.0f*u;
+        l.coreSize=200.0f*u;
         l.coreX=l.left+l.coreSize*0.5f;
-        l.coreY=l.bottom-53.0f*u;
+        l.coreY=l.bottom-l.coreSize*0.5f;
         l.contentCenter=vp.TopLeftX+vp.Width*0.5f;
         l.contentW=229.0f*u;
         l.contentX=l.contentCenter-l.contentW*0.5f;
