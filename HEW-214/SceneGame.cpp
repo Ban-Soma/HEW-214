@@ -129,6 +129,7 @@ SceneGame::SceneGame()
 	m_pEnemyManager = new EnemyManager();
 	m_pEnemyManager->SetEnemyCamera(m_pCamera);
 	m_pEnemyManager->SetWaveManager(m_pWaveManager);
+	m_pEnemyManager->SetFever(m_pPlayer->GetFever());
 	
 	m_pEnemyManager->InitEnemyManager(m_pPlayer);
 
@@ -168,6 +169,10 @@ SceneGame::SceneGame()
 		OutputDebugStringA("Damage effect load failed\n");
 	}
 	if (!m_effekseer.LoadHealEffect(u"Assets/Effekseer/recovery.efk"))
+	{
+		OutputDebugStringA("Damage effect load failed\n");
+	}
+	if (!m_effekseer.LoadFeverEffect(u"Assets/Effekseer/recovery.efk"))
 	{
 		OutputDebugStringA("Damage effect load failed\n");
 	}

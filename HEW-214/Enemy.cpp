@@ -152,6 +152,26 @@ bool Enemy::HasHealDrop() const
 	return m_hasHealDrop;;
 }
 
+//“G‚ð“|‚µ‚½‚çƒtƒB[ƒo[ƒQ[ƒW‚Ì‰ÁŽZ
+void Enemy::AddFeverGauge(Fever* fever)
+{
+	if (fever == nullptr)
+		return;
+
+	fever->AddFever(5.0f);
+}
+
+void Enemy::SetFeverDrop(bool enabled)
+{
+	m_hasFeverDrop = enabled;
+}
+
+bool Enemy::HasFeverDrop() const
+{
+	return m_hasFeverDrop;
+}
+
+
 void Enemy::Draw()
 {
 

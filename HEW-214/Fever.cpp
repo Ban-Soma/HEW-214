@@ -63,12 +63,12 @@ float Fever::GetFever() const
 float Fever::GetFeverRatio() const
 {
 	// 発動中は残り時間の割合を返す
-	if (m_isActive)
-	{
-		return m_remainingTime / FEVER_TIME;
-	}
+	float ratio = m_isActive
+		? m_remainingTime / static_cast<float>(FEVER_TIME)
+		: m_fever / static_cast<float>(MAX_FEVER);
 
-	return m_fever / MAX_FEVER;
+	return (ratio > 1.0f) ? 1.0f :
+		(ratio < 0.0f) ? 0.0f : ratio;
 }
 
 // 残り時間取得
@@ -87,4 +87,14 @@ bool Fever::CanActivate() const
 bool Fever::IsActive() const
 {
 	return m_isActive;
+}
+
+//フィーバーゲージの加算倒した際
+float Fever::AddFever(float feverGauge)
+{
+	m_fever = (m_fever + feverGauge >= MAX_FEVER)
+		? static_cast<float>(MAX_FEVER)
+		: m_fever + feverGauge;
+
+	return m_fever;
 }

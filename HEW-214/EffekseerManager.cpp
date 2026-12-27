@@ -215,6 +215,16 @@ bool EffekseerManager::LoadHealEffect(const char16_t* path)
     return m_HealEffect.Get() != nullptr;
 }
 
+bool EffekseerManager::LoadFeverEffect(const char16_t* path)
+{
+    if (m_manager.Get() == nullptr || path == nullptr)
+        return false;
+
+    m_FeverEffect = Effekseer::Effect::Create(m_manager, path);
+
+    return m_HealEffect.Get() != nullptr;
+}
+
 bool EffekseerManager::LoadOverHeatEffect(const char16_t* path)
 {
     if (m_manager.Get() == nullptr || path == nullptr)
@@ -420,6 +430,23 @@ Effekseer::Handle EffekseerManager::PlayHealEffect(const DirectX::XMFLOAT3& pos,
     }
 
     const Effekseer::Handle handle = m_manager->Play(m_HealEffect,pos.x,pos.y,pos.z);
+
+    if (handle < 0)
+        return -1;
+
+    SetScale(handle, scale);
+    SetSpeed(handle, speed);
+
+    return RegisterDebugEffect(handle, __FUNCTION__);
+}
+Effekseer::Handle EffekseerManager::PlayFeverEffect(const DirectX::XMFLOAT3& pos, float scale, float speed)
+{
+    if (m_manager.Get() == nullptr || m_HealEffect.Get() == nullptr)
+    {
+        return -1;
+    }
+
+    const Effekseer::Handle handle = m_manager->Play(m_HealEffect, pos.x, pos.y, pos.z);
 
     if (handle < 0)
         return -1;

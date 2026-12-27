@@ -10,6 +10,7 @@
 
 //クラスの前方宣言　不要なヘッダのインクルードを減らせる。
 class Player;
+class Fever;
 class BulletPool;
 
 
@@ -29,6 +30,7 @@ public:
 private:
 	Enemy** m_pEnemy;
 	Camera* m_pCamera;
+	Fever* m_pFiver;
 
 	Model::AnimeNo m_idleAnime = Model::ANIME_NONE;
 	Model::AnimeNo m_moveAnime = Model::ANIME_NONE;
@@ -113,6 +115,16 @@ public:
 	void SetHealDrop(bool enabled);
 	bool HasHealDrop() const;
 	void AddPlayerHeal(Player* player);
+
+	//倒したらフィーバーゲージを増やす
+	// public に追加
+	void AddFeverGauge(Fever* fever);
+	void SetFeverDrop(bool enabled);
+	bool HasFeverDrop() const;
+
+	
+
 private:
 	bool m_hasHealDrop = false;
+	bool m_hasFeverDrop = false;
 };

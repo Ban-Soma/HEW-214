@@ -26,6 +26,7 @@ EnemyManager::EnemyManager()
     : m_pEnemy{ nullptr }
     , m_pCamera(nullptr)
     , m_pWaveManager(nullptr)
+    , m_pFever(nullptr)
     , m_DeadEnemyCount(0)
     , m_spawnTimer(0.0f)
 {
@@ -183,6 +184,7 @@ void EnemyManager::UpdateEnemyManager()
         if (!enemy->IsActive())
         {
             StopHealEffect(enemy);
+            StopFeverEffect(enemy);
             continue;
         }
         enemy->Update();
@@ -197,6 +199,17 @@ void EnemyManager::UpdateEnemyManager()
         if (enemy->GetHandle() < 0)
         {
             enemy->SetHandle(m_pEffekseer->PlayHealEffect(enemy->GetPos(),0.5f * enemy->GetColision(),1.0f));
+        }
+
+        //敵が非アクティブ、またはゲージ増加をもってない
+        if (!enemy->IsActive() || !enemy->HasFeverDrop()) {
+            StopFeverEffect(enemy);
+            continue;
+        }
+        // エフェクトが未生成なら再生
+        if (enemy->GetHandle() < 0)
+        {
+            enemy->SetHandle(m_pEffekseer->PlayFeverEffect(enemy->GetPos(), 0.5f * enemy->GetColision(), 1.0f));
         }
 
         // 毎フレーム敵の位置に追従
@@ -281,6 +294,14 @@ void EnemyManager::CreateEnemy(int slot, float x, float z)
 
     enemy->SetHealDrop(hasHealDrop);
 
+
+    // 20%の確率でフィーバー能力を付ける
+    constexpr int FEVER_DROP_CHANCE_PERCENT = 20;
+
+    const bool hasFeverDrop =
+        (rand() % 100) < FEVER_DROP_CHANCE_PERCENT;
+
+    enemy->SetFeverDrop(hasFeverDrop);
 
     enemy->SetPos(x, 0.2f, z);
 
@@ -376,6 +397,7 @@ void EnemyManager::UpdateEnemyPopulation()
 
         // 十分遠く、画面外の敵だけ消す
         StopHealEffect(enemy);
+        StopFeverEffect(enemy);
         enemy->SetActive(false);
     }
 
@@ -493,6 +515,7 @@ void EnemyManager::DeadEnemy()
         if (enemy->GetState() == Enemy::DEADEND)
         {
             StopHealEffect(enemy);
+            StopFeverEffect(enemy);
             enemy->SetActive(false);
 
 
@@ -507,8 +530,14 @@ void EnemyManager::DeadEnemy()
         {
             enemy->AddPlayerHeal(m_pPlayer);
             enemy->SetHealDrop(false);
-            StopHealEffect(enemy);
-            
+            StopHealEffect(enemy); 
+        }
+
+        //フィーバー敵ならゲージを増やす
+        if (enemy->HasFeverDrop()) {
+            enemy->AddFeverGauge(m_pFever);
+            enemy->SetFeverDrop(false);
+            StopFeverEffect(enemy);
         }
 
         enemy->SetState(Enemy::DEAD);
@@ -931,8 +960,30 @@ bool EnemyManager::WaveCreateEnemy(int slot) const
         return false;
     }
 }
+
+//フィーバー
+void EnemyManager::SetFever(Fever* fever)
+{
+    m_pFever = fever;
+}
+
+
 //エフェクトストップ
 void EnemyManager::StopHealEffect(Enemy* enemy)
+{
+    if (enemy == nullptr)
+        return;
+
+    if (enemy->GetHandle() >= 0)
+    {
+        if (m_pEffekseer != nullptr)
+            m_pEffekseer->Stop(enemy->GetHandle());
+
+        enemy->SetHandle(-1);
+    }
+}
+
+void EnemyManager::StopFeverEffect(Enemy* enemy)
 {
     if (enemy == nullptr)
         return;

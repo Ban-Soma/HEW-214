@@ -24,6 +24,7 @@ public:
     bool LoadEnemyDeathEffect(const char16_t* path);
     bool LoadTrajectoryExplosionEffect(const char16_t* path);
     bool LoadHealEffect(const char16_t* path);
+    bool LoadFeverEffect(const char16_t* path);
     bool LoadOverHeatEffect(const char16_t* path);
     bool LoadDashEffect(const char16_t* path);
     bool LoadExploEffect(const char16_t* path);
@@ -45,6 +46,7 @@ public:
     Effekseer::Handle PlayTrajectoryExplosionEffect(const DirectX::XMFLOAT3& pos, float scale = 0.5f, float speed = 1.0f);
     Effekseer::Handle PlayDamageEffect(const DirectX::XMFLOAT3& pos, float scale = 0.25f, float speed = 1.0f);
     Effekseer::Handle PlayHealEffect(const DirectX::XMFLOAT3& pos, float scale = 0.25f, float speed = 1.0f);
+    Effekseer::Handle PlayFeverEffect(const DirectX::XMFLOAT3& pos, float scale = 0.25f, float speed = 1.0f);
     Effekseer::Handle PlayOverHeatEffect(const DirectX::XMFLOAT3& pos, float scale = 0.25f, float speed = 1.0f);
     Effekseer::Handle PlayDashEffect(const DirectX::XMFLOAT3& pos, float scale = 0.25f, float speed = 1.0f);
     Effekseer::Handle PlayExploEffect(const DirectX::XMFLOAT3& pos, float scale = 0.25f, float speed = 1.0f);
@@ -78,6 +80,8 @@ private:
     Effekseer::EffectRef m_damageEffect;
     //敵回復エフェクト
     Effekseer::EffectRef m_HealEffect;
+    //フィーバーゲージエフェクト敵
+    Effekseer::EffectRef m_FeverEffect;
     //オーバーヒートエフェクト
     Effekseer::EffectRef m_OverHeatEffect;
     //ダッシュ中

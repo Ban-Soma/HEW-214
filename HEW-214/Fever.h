@@ -27,6 +27,8 @@ public:
 	// フィーバー中か
 	bool IsActive() const;
 
+	//フィーバーゲージの加算
+	float AddFever(float);
 private:
 	float m_fever = 0.0f;
 	float m_remainingTime = 0.0f;

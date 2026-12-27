@@ -2,6 +2,7 @@
 #include "Enemy.h"
 #include "Camera.h"
 #include "WaveManager.h"
+#include "Fever.h"
 #include "Defines.h"
 #include "BulletPool.h"
 #include <memory>
@@ -51,6 +52,7 @@ private:
 	Enemy* m_pEnemy[MAX_ENEMY];
 	Camera* m_pCamera;
 	WaveManager* m_pWaveManager;
+	Fever* m_pFever;
 	Player* m_pPlayer;
 	//enemyManagerに球のオブジェクトプールを持たせ
 	//Enemyがそのポインタから球を発射する設計に変更
@@ -86,6 +88,7 @@ private:
 	void SpawnInitialEnemies();
 	//エフェクト
 	void StopHealEffect(Enemy* enemy);
+	void StopFeverEffect(Enemy* enemy);
 public:
 	//コンストラクタ
 	EnemyManager();
@@ -104,6 +107,7 @@ public:
 		const DirectX::XMFLOAT4X4& lightView,
 		const DirectX::XMFLOAT4X4& lightProjection
 	);
+
 	//終了
 	void UnInitEnemyManager();
 
@@ -122,6 +126,9 @@ public:
 	bool WaveCreateEnemy(int slot) const;
 
 	void SetWaveManager(WaveManager* waveManager);
+
+	//フィーバーを設定
+	void SetFever(Fever* fever);
 
 	BulletPool* GetBulletPool();
 	std::array<Bullet, BulletPool::MAX_BULLETS>* Getbullets();
