@@ -1547,12 +1547,12 @@ int Player::HitPlayer(Enemy** Enemys)
 //プレイヤーが死んだとき倒れる
 void Player::DeadPlayerAction()
 {
-	const float dt = GameTime::DeltaTime();
+	const float dt = GameTime::UnScaleDeltaTime();
 
-	constexpr float targetAngle = DirectX::XM_PIDIV4; // 90度
+	constexpr float targetAngle = DirectX::XM_PIDIV2; // 90度
 	constexpr float fallSpeed = 2.5f;                  // ラジアン/秒
 
-	const float difference = targetAngle - m_rotation.z;
+	const float difference = targetAngle - m_rotation.x;
 	const float step = fallSpeed * dt;
 
 	// 目標角度を超えないように回転させる
@@ -1725,6 +1725,11 @@ void Player::SetBurningTrail(const std::vector<DirectX::XMFLOAT3>& points,size_t
 void Player::SetCamera(Camera* camera)
 {
 	m_pCamera = camera;
+}
+
+float Player::GetRotationY() const
+{
+	return m_rotation.y;
 }
 
 void Player::SetWallManager(WallManager* wallManager)

@@ -17,6 +17,24 @@ protected:
 	float m_shakePhase = 0.0f;
 	DirectX::XMFLOAT3 m_shakeOffset = { 0.0f, 0.0f, 0.0f };
 
+	// 終了演出用カメラ
+	bool m_isResultCamera = false;
+	// 演出時間
+	float m_resultCameraTimer = 0.0f;
+	float m_resultCameraDuration = 0.8f;
+	// 演出開始時のカメラ情報
+	float m_resultStartAngle  = 0.0f;
+	float m_resultStartRadius = 0.0f;
+	float m_resultStartHeight = 0.0f;
+	DirectX::XMFLOAT3 m_resultStartLook = {};
+	// 演出終了時のカメラ情報
+	float m_resultTargetAngle  = 0.0f;
+	float m_resultTargetRadius = 4.0f;
+	float m_resultTargetHeight = 2.0f;
+	DirectX::XMFLOAT3 m_resultPlayerPos = {};
+	DirectX::XMFLOAT3 m_resultTargetLook = {};
+	
+
 public:
 	//コンストラクタ
 	Camera();
@@ -40,4 +58,9 @@ public:
 
 	void StartShake(float intensity, float duration);
 	void UpdateShake(float deltaTime);
+
+	// 終了演出用カメラ　開始・更新・移動完了判定
+	void StartResultCamera(const DirectX::XMFLOAT3& playerPos,float playerRotationY);
+	void UpdateResultCamera(float deltaTime);
+	bool IsResultCameraFinished() const;
 };

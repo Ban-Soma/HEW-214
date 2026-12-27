@@ -982,6 +982,13 @@ void EnemyManager::StopHealEffect(Enemy* enemy)
         enemy->SetHandle(-1);
     }
 }
+void EnemyManager::StopAllEnemyEffects()
+{
+    for (int i = 0; i < MAX_ENEMY; ++i)
+    {
+        StopHealEffect(m_pEnemy[i]);
+    }
+}
 
 void EnemyManager::StopFeverEffect(Enemy* enemy)
 {

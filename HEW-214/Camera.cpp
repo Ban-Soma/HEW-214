@@ -110,3 +110,83 @@ void Camera::UpdateShake(float deltaTime)
 	m_shakeOffset.x = shakeX;
 	m_shakeOffset.y = shakeY;	
 }
+
+void Camera::StartResultCamera(const DirectX::XMFLOAT3& playerPos, float playerRotationY)
+{
+	using namespace DirectX;
+
+	m_isResultCamera = true;
+	m_resultCameraTimer = 0.0f;
+
+	// プレイヤーの座標を保存
+	m_resultPlayerPos = playerPos;
+	// 現在の注視点を保存
+	m_resultStartLook = m_look;
+	// プレイヤーから見た現在のカメラ位置
+	const float dx = m_pos.x - playerPos.x;
+	const float dz = m_pos.z - playerPos.z;
+	// 現在カメラの角度・距離・高さ
+	m_resultStartAngle = atan2f(dx, dz);
+	m_resultStartRadius = sqrtf(dx * dx + dz * dz);
+	m_resultStartHeight = m_pos.y - playerPos.y;
+	// プレイヤーの正面を目標角度にする
+	m_resultTargetAngle = playerRotationY;
+	// 最短方向に回り込むため角度補正
+	float angleDifference = m_resultTargetAngle - m_resultStartAngle;
+	angleDifference = XMScalarModAngle(angleDifference);
+	m_resultTargetAngle = m_resultStartAngle + angleDifference;
+	
+	// 演出終了時のカメラ位置設定
+	m_resultTargetRadius = METER(4.0f);
+	m_resultTargetHeight = METER(2.0f);
+	// プレイヤーの中心を注視
+	m_resultTargetLook = playerPos;
+	m_resultTargetLook.y += METER(0.8f);
+
+	// カメラシェイクを解除
+	m_shakeRemaining = 0.0f;
+	m_shakeIntensity = 0.0f;
+	m_shakeOffset = { 0.0f,0.0f,0.0f };
+}
+
+void Camera::UpdateResultCamera(float deltaTime)
+{
+	if (!m_isResultCamera)
+		return;
+
+	m_resultCameraTimer += deltaTime;
+
+	m_resultCameraTimer = (std::min)(m_resultCameraTimer, m_resultCameraDuration);
+	// 演出の進行度0.0-1.0
+	float t = m_resultCameraTimer / m_resultCameraDuration;
+	// SmmothStepによる補間
+	t = t * t * (3.0f - 2.0f * t);
+	// カメラの角度を補間
+	const float angle = m_resultStartAngle +
+		(m_resultTargetAngle - m_resultStartAngle) * t;
+	// カメラの距離を補間
+	const float radius = m_resultStartRadius +
+		(m_resultTargetRadius - m_resultStartRadius) * t;
+	// カメラの高さを補間
+	const float height = m_resultStartHeight +
+		(m_resultTargetHeight - m_resultStartHeight) * t;
+
+	// カメラの位置の計算
+	m_pos.x = m_resultPlayerPos.x + sinf(angle) * radius;
+	m_pos.y = m_resultPlayerPos.y + height;
+	m_pos.z = m_resultPlayerPos.z + cosf(angle) * radius;
+
+	// 注視点の補間
+	m_look.x = m_resultStartLook.x +
+		(m_resultTargetLook.x - m_resultStartLook.x) * t;
+	m_look.y = m_resultStartLook.y +
+		(m_resultTargetLook.y - m_resultStartLook.y) * t;
+	m_look.z = m_resultStartLook.z +
+		(m_resultTargetLook.z - m_resultStartLook.z) * t;
+
+}
+
+bool Camera::IsResultCameraFinished() const
+{
+	return m_isResultCamera && m_resultCameraTimer >= m_resultCameraDuration;
+}
