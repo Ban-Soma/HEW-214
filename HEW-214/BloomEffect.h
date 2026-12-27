@@ -21,6 +21,8 @@ public:
     void SetStrength(float strength) { m_strength = strength; }
     void SetToneMapping(bool enabled) { m_toneMapping = enabled; }
     void SetDesaturation(float value);
+    void SetFXAAEnabled(bool enabled) { m_fxaaEnabled = enabled; }
+    bool IsFXAAEnabled() const{return m_fxaaEnabled && m_fxaaPS && m_final.rtv && m_final.srv;}
     void SetExposure(float exposure) { if (exposure > 0.0f) m_exposure = exposure; }
     ID3D11Texture2D* GetSceneTexture();
     ID3D11RenderTargetView* GetSceneRTV();
@@ -46,7 +48,8 @@ private:
         float overheatAmount;
     };
 
-    bool CreateTarget(Target& t, UINT width, UINT height);
+    bool CreateTarget(Target& t, UINT width, UINT height,
+        DXGI_FORMAT format = DXGI_FORMAT_R16G16B16A16_FLOAT);
     bool CreateShaders();
     void ReleaseTargets();
     void ReleaseShaders();
@@ -64,6 +67,7 @@ private:
     float m_desaturation = 0.0f;
     bool m_toneMapping = false;
     bool m_begun = false;
+    bool m_fxaaEnabled = true;
     ID3D11BlendState* m_savedBlend = nullptr;
     ID3D11DepthStencilState* m_savedDepth = nullptr;
     ID3D11RasterizerState* m_savedRaster = nullptr;
@@ -75,11 +79,13 @@ private:
     Target m_scene;
     Target m_ping;
     Target m_pong;
+    Target m_final;
     ID3D11VertexShader* m_vs = nullptr;
     ID3D11PixelShader* m_brightPS = nullptr;
     ID3D11PixelShader* m_blurHPS = nullptr;
     ID3D11PixelShader* m_blurVPS = nullptr;
     ID3D11PixelShader* m_compositePS = nullptr;
+    ID3D11PixelShader* m_fxaaPS = nullptr;
     ID3D11Buffer* m_params = nullptr;
     ID3D11SamplerState* m_sampler = nullptr;
     ID3D11DepthStencilState* m_noDepth = nullptr;

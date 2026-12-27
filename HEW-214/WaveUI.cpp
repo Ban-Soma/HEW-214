@@ -73,6 +73,11 @@ void WaveUI::Update(const WaveManager& waveManager)
     // ==================================
     sprintf_s(buffer,"WAVE %02d / 03",waveManager.GetWaveNumber());
 
+    if (m_lastWaveText != buffer)
+    {
+        m_lastWaveText = buffer;
+        m_waveText->SetText(buffer);
+    }
     m_waveText->SetText(buffer);
 
     // ==================================
@@ -93,7 +98,11 @@ void WaveUI::Update(const WaveManager& waveManager)
         seconds
     );
 
-    m_timeText->SetText(buffer);
+    if (m_lastTimeText != buffer)
+    {
+        m_lastTimeText = buffer;
+        m_timeText->SetText(buffer);
+    }
 
     // écÇË10ïbà»â∫ÇÕê‘êF
     if (remaining <= 10.0f)
@@ -140,7 +149,11 @@ void WaveUI::Update(const WaveManager& waveManager)
         waveManager.GetTargetEnemyCount()
     );
 
-    m_killText->SetText(buffer);
+    if (m_lastKillText != buffer)
+    {
+        m_lastKillText = buffer;
+        m_killText->SetText(buffer);
+    }
 }
 
 void WaveUI::Draw()
@@ -162,4 +175,7 @@ void WaveUI::Finalize()
     m_waveText.reset();
     m_timeText.reset();
     m_killText.reset();
+    m_lastWaveText.clear();
+    m_lastTimeText.clear();
+    m_lastKillText.clear();
 }

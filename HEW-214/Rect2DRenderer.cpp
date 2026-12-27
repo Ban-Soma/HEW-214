@@ -155,14 +155,16 @@ void Rect2DRenderer::Draw(
         return;
 
     // ピクセル座標からNDCへ変換
+    const float localX = x - viewport.TopLeftX;
+    const float localY = y - viewport.TopLeftY;
     const float left =
-        x / viewport.Width * 2.0f - 1.0f;
+        localX / viewport.Width * 2.0f - 1.0f;
     const float right =
-        (x + width) / viewport.Width * 2.0f - 1.0f;
+        (localX + width) / viewport.Width * 2.0f - 1.0f;
     const float top =
-        1.0f - y / viewport.Height * 2.0f;
+        1.0f - localY / viewport.Height * 2.0f;
     const float bottom =
-        1.0f - (y + height) / viewport.Height * 2.0f;
+        1.0f - (localY + height) / viewport.Height * 2.0f;
 
     Vertex vertices[6] =
     {

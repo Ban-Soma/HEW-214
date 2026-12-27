@@ -7,7 +7,7 @@
 
 #define SAFE_DELETE(p)			do{if(p){delete p; p = nullptr;}}while(0)
 #define SAFE_DELETE_ARRAY(p)	do{if(p){delete[] p; p = nullptr;}}while(0)
-#define SAFE_RELEASE(p)			do{if(p){p->Release(); p = nullptr;}}while(0)
+#define SAFE_RELEASE(p)			do{if((p)){(p)->Release(); (p) = nullptr;}}while(0)
 
 class RenderTarget;
 class DepthStencil;
@@ -34,6 +34,7 @@ enum SamplerState
 {
 	SAMPLER_LINEAR,
 	SAMPLER_POINT,
+	SAMPLER_ANISOTROPIC,
 	SAMPLER_MAX
 };
 

@@ -125,6 +125,46 @@ float4 main(Input i) : SV_TARGET
 
     )";
 
+	// FXAAを用いた軽量な輝度エッジフィルタ。ワールドにのみ適用される。
+    const char* kFXAA = R"(
+        float Luma(float3 c)
+        {
+            return dot(c, float3(0.299, 0.587, 0.114));
+        }
+
+        float4 main(Input i) : SV_TARGET
+        {
+            float2 pixel = float2(invWidth, invHeight);
+            float3 center = source0.Sample(linearSampler, i.uv).rgb;
+            float nw = Luma(source0.Sample(linearSampler, i.uv + pixel * float2(-1,-1)).rgb);
+            float ne = Luma(source0.Sample(linearSampler, i.uv + pixel * float2( 1,-1)).rgb);
+            float sw = Luma(source0.Sample(linearSampler, i.uv + pixel * float2(-1, 1)).rgb);
+            float se = Luma(source0.Sample(linearSampler, i.uv + pixel * float2( 1, 1)).rgb);
+            float mid = Luma(center);
+            float low = min(mid, min(min(nw, ne), min(sw, se)));
+            float high = max(mid, max(max(nw, ne), max(sw, se)));
+
+            if (high - low < max(0.0312, high * 0.125))
+                return float4(center, 1.0);
+
+            float2 direction = float2(
+                -((nw + ne) - (sw + se)),
+                  (nw + sw) - (ne + se));
+            float reduce = max((nw + ne + sw + se) * 0.03125, 0.0078125);
+            float scale = 1.0 / (min(abs(direction.x), abs(direction.y)) + reduce);
+            direction = clamp(direction * scale, -8.0, 8.0) * pixel;
+
+            float3 a = 0.5 * (
+                source0.Sample(linearSampler, i.uv - direction / 6.0).rgb +
+                source0.Sample(linearSampler, i.uv + direction / 6.0).rgb);
+            float3 b = a * 0.5 + 0.25 * (
+                source0.Sample(linearSampler, i.uv - direction * 0.5).rgb +
+                source0.Sample(linearSampler, i.uv + direction * 0.5).rgb);
+            float bLuma = Luma(b);
+            return float4((bLuma < low || bLuma > high) ? a : b, 1.0);
+        }
+    )";
+
     HRESULT Compile(const char* src, const char* profile, ID3DBlob** blob)
     {
         ID3DBlob* errors = nullptr;
@@ -139,14 +179,14 @@ float4 main(Input i) : SV_TARGET
     }
 }
 
-bool BloomEffect::CreateTarget(Target& t, UINT w, UINT h)
+bool BloomEffect::CreateTarget(Target& t, UINT w, UINT h,DXGI_FORMAT format)
 {
     D3D11_TEXTURE2D_DESC desc = {};
     desc.Width = w;
     desc.Height = h;
     desc.MipLevels = 1;
     desc.ArraySize = 1;
-    desc.Format = DXGI_FORMAT_R16G16B16A16_FLOAT;
+    desc.Format = format;
     desc.SampleDesc.Count = 1;
     desc.Usage = D3D11_USAGE_DEFAULT;
     desc.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;
@@ -177,6 +217,15 @@ bool BloomEffect::CreateShaders()
         if (FAILED(hr)) return false;
     }
 
+    
+    const std::string fxaaSource = std::string(kPSCommon) + kFXAA;
+    if (SUCCEEDED(Compile(fxaaSource.c_str(), "ps_5_0", &blob)))
+    {
+        if (FAILED(dev->CreatePixelShader(blob->GetBufferPointer(),
+            blob->GetBufferSize(), nullptr, &m_fxaaPS)))
+            Release(m_fxaaPS);
+    }
+    Release(blob);
     D3D11_BUFFER_DESC cb = {};
     cb.ByteWidth = sizeof(Parameters);
     cb.Usage = D3D11_USAGE_DEFAULT;
@@ -222,6 +271,15 @@ bool BloomEffect::Initialize(UINT width, UINT height)
         Shutdown();
         return false;
     }
+
+    if (m_fxaaPS && !CreateTarget(m_final, width, height,
+        DXGI_FORMAT_R8G8B8A8_UNORM))
+    {
+        Release(m_final.srv);
+        Release(m_final.rtv);
+        Release(m_final.texture);
+    }
+
     return true;
 }
 
@@ -232,7 +290,7 @@ bool BloomEffect::Resize(UINT width, UINT height)
 
 void BloomEffect::ReleaseTargets()
 {
-    Target* list[] = { &m_scene, &m_ping, &m_pong };
+    Target* list[] = { &m_scene, &m_ping, &m_pong, &m_final };
     for (auto* t : list)
     {
         Release(t->srv);
@@ -248,6 +306,7 @@ void BloomEffect::ReleaseShaders()
     Release(m_blurHPS);
     Release(m_blurVPS);
     Release(m_compositePS);
+	Release(m_fxaaPS);
     Release(m_params);
     Release(m_sampler);
     Release(m_noDepth);
@@ -327,6 +386,7 @@ void BloomEffect::DrawPass(ID3D11PixelShader* shader, ID3D11RenderTargetView* ds
 
 void BloomEffect::EndScene(ID3D11RenderTargetView* backBuffer)
 {
+	PROFILE_SCOPE("Bloom.EndScene");
     
     if (!m_begun || !backBuffer) return;
     m_begun = false;
@@ -348,6 +408,26 @@ void BloomEffect::EndScene(ID3D11RenderTargetView* backBuffer)
     DrawPass(m_blurVPS, m_ping.rtv, m_pong.srv, nullptr, m_halfWidth, m_halfHeight, bright);
 
     DrawPass(m_compositePS, backBuffer, m_scene.srv, m_ping.srv, m_width, m_height, bright);
+    if (IsFXAAEnabled())
+    {
+        DrawPass(m_compositePS, m_final.rtv, m_scene.srv, m_ping.srv,
+            m_width, m_height, bright);
+
+        Parameters aa = bright;
+        aa.invWidth = 1.0f / m_width;
+        aa.invHeight = 1.0f / m_height;
+
+        {
+            PROFILE_SCOPE("Bloom.FXAA");
+            DrawPass(m_fxaaPS, backBuffer, m_final.srv, nullptr,
+                m_width, m_height, aa);
+        }
+    }
+    else
+    {
+        DrawPass(m_compositePS, backBuffer, m_scene.srv, m_ping.srv,
+            m_width, m_height, bright);
+    }
 
 
     ctx->OMSetBlendState(m_savedBlend, m_savedBlendFactor, m_savedSampleMask);

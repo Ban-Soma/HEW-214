@@ -11,6 +11,7 @@
 #include "GameTime.h"
 #include "Profiler.h"
 #include "SoundManager.h"
+#include <wrl/client.h>
 
 SceneGame::SceneGame()
 	:m_pGround(nullptr)
@@ -143,6 +144,7 @@ SceneGame::SceneGame()
 	{
 		OutputDebugStringA("Effekseer initialization failed/n");
 	}
+	m_effekseer.SetEnemyDeathLimits(12, 4);
 	if (!m_effekseer.LoadEffect(u"Assets/Effekseer/SonicBoomLightningblue.efk"))
 	{
 		OutputDebugStringA("Effekseer Load Failed\n");
@@ -238,6 +240,15 @@ SceneGame::~SceneGame()
 void SceneGame::Update()
 {	
 	PROFILE_SCOPE("SceneGame.Update");
+
+	if (GetAsyncKeyState(VK_F6) & 1)
+		m_bloom.SetFXAAEnabled(!m_bloom.IsFXAAEnabled());
+
+#ifdef _DEBUG
+	if (GetAsyncKeyState(VK_F4) & 1)
+		m_effekseer.SetDebugOutputEnabled(
+			!m_effekseer.IsDebugOutputEnabled());
+#endif
 
 	//スタートカウントダウンステートがフェード待機状態の処理
 	if (m_startCountdownState == StartCountdownState::WaitFadeIn)
@@ -429,8 +440,28 @@ void SceneGame::Draw()
 	m_autoDashGauge.Draw(GetContext(), *m_pPlayer, *m_pCamera);
 	m_bloom.EndScene(GetDefaultRTV()->GetView());
 
-	
-	m_waveUI.Draw();
+	auto* ctx = GetContext();
+	Microsoft::WRL::ComPtr<ID3D11BlendState> oldBlend;
+	Microsoft::WRL::ComPtr<ID3D11DepthStencilState> oldDepth;
+	Microsoft::WRL::ComPtr<ID3D11RasterizerState> oldRaster;
+	Microsoft::WRL::ComPtr<ID3D11SamplerState> oldSampler;
+	FLOAT oldBlendFactor[4] = {};
+	UINT oldSampleMask = 0, oldStencilRef = 0;
+	ctx->OMGetBlendState(oldBlend.GetAddressOf(), oldBlendFactor, &oldSampleMask);
+	ctx->OMGetDepthStencilState(oldDepth.GetAddressOf(), &oldStencilRef);
+	ctx->RSGetState(oldRaster.GetAddressOf());
+	ctx->PSGetSamplers(0, 1, oldSampler.GetAddressOf());
+
+	SetDepthTest(DEPTH_DISABLE);
+	SetBlendMode(BLEND_ALPHA);
+	SetCullingMode(D3D11_CULL_NONE);
+	SetSamplerState(SAMPLER_LINEAR);
+
+
+	{
+		PROFILE_SCOPE("HUD.Wave");
+		m_waveUI.Draw();
+	}
 	
 	//デバッグ用数値の描画
 	m_debugInfo.Draw();
@@ -442,4 +473,9 @@ void SceneGame::Draw()
 	{
 		m_countdownText.Draw();
 	}
+	ctx->OMSetBlendState(oldBlend.Get(), oldBlendFactor, oldSampleMask);
+	ctx->OMSetDepthStencilState(oldDepth.Get(), oldStencilRef);
+	ctx->RSSetState(oldRaster.Get());
+	ID3D11SamplerState* sampler = oldSampler.Get();
+	ctx->PSSetSamplers(0, 1, &sampler);
 }

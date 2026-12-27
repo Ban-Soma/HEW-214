@@ -9,15 +9,29 @@ namespace
 {
     enum { MapBase = 0, MapNormal = 1, MapRoughness = 2, MapMetallic = 3 };
 
-    bool LoadPngSRV(const wchar_t* path, ID3D11ShaderResourceView** out)
+    bool LoadPngSRV(const wchar_t* path, ID3D11ShaderResourceView** out, bool dataMap)
     {
         *out = nullptr;
         TexMetadata meta = {};
         ScratchImage scratch;
-        HRESULT hr = LoadFromWICFile(path, WIC_FLAGS_NONE, &meta, scratch);
+        // Preserve the existing base-color format; data maps are linear.
+        HRESULT hr = LoadFromWICFile(path,
+            dataMap ? WIC_FLAGS_IGNORE_SRGB : WIC_FLAGS_NONE, &meta, scratch);
         if (FAILED(hr)) return false;
+
+        ScratchImage mipChain;
+        if (meta.mipLevels == 1 && (meta.width > 1 || meta.height > 1) &&
+            SUCCEEDED(GenerateMipMaps(scratch.GetImages(), scratch.GetImageCount(),
+                meta, TEX_FILTER_DEFAULT, 0, mipChain)))
+        {
+            hr = CreateShaderResourceView(GetDevice(), mipChain.GetImages(),
+                mipChain.GetImageCount(), mipChain.GetMetadata(), out);
+            if (SUCCEEDED(hr)) return true;
+            SAFE_RELEASE(*out);
+        }
+
         hr = CreateShaderResourceView(GetDevice(), scratch.GetImages(),
-            scratch.GetImageCount(), meta, out);
+            scratch.GetImageCount(), scratch.GetMetadata(), out);
         return SUCCEEDED(hr);
     }
 
@@ -389,13 +403,19 @@ bool FloorRenderer::Init(float width, float depth, float floorY)
     }
 
     D3D11_SAMPLER_DESC smp = {};
-    smp.Filter = D3D11_FILTER_MIN_MAG_MIP_LINEAR;
+    // Anisotropic filtering for the four floor material maps.
+    smp.Filter = D3D11_FILTER_ANISOTROPIC;
+    smp.MaxAnisotropy = 8;
+    smp.ComparisonFunc = D3D11_COMPARISON_NEVER;
     smp.AddressU = smp.AddressV = smp.AddressW = D3D11_TEXTURE_ADDRESS_WRAP;
     smp.MaxLOD = D3D11_FLOAT32_MAX;
     if (FAILED(GetDevice()->CreateSamplerState(&smp, &m_sampler)))
     {
         Uninit(); return false;
     }
+    // Keep the reflection cube sampler independent.
+    smp.Filter = D3D11_FILTER_MIN_MAG_MIP_LINEAR;
+    smp.MaxAnisotropy = 1;
     smp.AddressU = smp.AddressV = smp.AddressW = D3D11_TEXTURE_ADDRESS_CLAMP;
     if (FAILED(GetDevice()->CreateSamplerState(&smp, &m_cubeSampler)))
     {
@@ -421,7 +441,7 @@ bool FloorRenderer::Init(float width, float depth, float floorY)
     };
     for (int i = 0; i < 4; ++i)
     {
-        if (!LoadPngSRV(paths[i], &m_maps[i]))
+        if (!LoadPngSRV(paths[i], &m_maps[i], i != MapBase))
         {
             Uninit(); return false;
         }
@@ -429,11 +449,11 @@ bool FloorRenderer::Init(float width, float depth, float floorY)
 
     m_params.baseColor = XMFLOAT4(1.0f, 1.0f, 1.0f, 1.0f);
     m_params.settings = XMFLOAT4(5.0f, 0.015f, 0.075f, 0.7f);
-    m_params.material = XMFLOAT4(1.0f, 1.0f, 1.0f, 1.0f); 
+    m_params.material = XMFLOAT4(1.0f, 1.0f, 1.0f, 1.0f);
     m_params.cameraPos = XMFLOAT4(0, 4, -5, 1);
     m_params.lightDirection = XMFLOAT4(-0.4f, 0.85f, -0.3f, 0);
     m_params.lightColor = XMFLOAT4(1.0f, 0.97f, 0.93f, 1);
-    m_params.reflection = XMFLOAT4(0.0f, 0.0f, 0, 0); 
+    m_params.reflection = XMFLOAT4(0.0f, 0.0f, 0, 0);
     m_params.ibl = XMFLOAT4(0.45f, 0.9f, 7.0f, 0.0f);
     for (size_t i = 0; i < 8; ++i)
     {
@@ -550,7 +570,7 @@ void FloorRenderer::SetSpotShadowMap(const SpotShadowMap* shadow, float strength
 void FloorRenderer::Draw(const XMFLOAT4X4& view, const XMFLOAT4X4& projection,
     const XMFLOAT3& cameraWorldPos)
 {
-    
+
     if (!m_vs || !m_ps || !m_vb || !m_sampler || !GetContext()) return;
     ID3D11DeviceContext* ctx = GetContext();
 

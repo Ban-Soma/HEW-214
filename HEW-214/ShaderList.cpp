@@ -731,7 +731,12 @@ float4 main(PS_IN pin) : SV_TARGET
     float3 ambient =
         albedo * 0.22f * (1.0f - metallic);
 
-    float3 result = ambient + directLight;
+    const float rimStrength = 0.5f;
+    const float rimPower = 5.0f;
+    const float3 rimColor = float3(0.12f, 0.55f, 0.85f);
+    float edge = 1.0f - saturate(dot(N, V));
+    float rim = pow(edge, rimPower);
+    float3 result = ambient + directLight + rimColor * rim * rimStrength;
 
     // ===================================
     // 8. ç≈èIèoóÕ

@@ -5,6 +5,8 @@
 #include <EffekseerRendererDX11.h>
 #include <DirectXMath.h>
 #include <unordered_map>
+#include <vector>
+#include <cstddef>
 class Camera;
 class EffekseerManager
 {
@@ -64,6 +66,14 @@ public:
     void SetLocation(  Effekseer::Handle handle,const DirectX::XMFLOAT3& pos);
     // エフェクトの描画
     void Draw(Camera* camera);
+
+    void SetEnemyDeathLimits(std::size_t maxConcurrent, std::size_t maxPerUpdate)
+    {
+        m_maxEnemyDeathHandles = maxConcurrent;
+        m_maxEnemyDeathsPerUpdate = maxPerUpdate;
+    }
+    void SetDebugOutputEnabled(bool enabled) { m_debugOutputEnabled = enabled; }
+    bool IsDebugOutputEnabled() const { return m_debugOutputEnabled; }
 private:
     // Effekseer本体
     Effekseer::ManagerRef m_manager;
@@ -96,6 +106,12 @@ private:
     Effekseer::EffectRef m_effect;
     float m_elapsedTime = 0.0f;
     float m_debugTimer = 0.0f;
+    bool m_debugOutputEnabled = false;
+
+    std::vector<Effekseer::Handle> m_enemyDeathHandles;
+    std::size_t m_enemyDeathsThisUpdate = 0;
+    std::size_t m_maxEnemyDeathHandles = 0;
+    std::size_t m_maxEnemyDeathsPerUpdate = 0;
 private:
     std::unordered_map<Effekseer::Handle, const char*>
         m_debugEffects;

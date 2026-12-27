@@ -4,15 +4,15 @@
 #include <wrl/client.h>
 #include "profiler.h"
 //--- グローバル変数
-ID3D11Device*				g_pDevice;
-ID3D11DeviceContext*		g_pContext;
-IDXGISwapChain*				g_pSwapChain;
-RenderTarget*				g_pRTV;
-DepthStencil*				g_pDSV;
-ID3D11RasterizerState*		g_pRasterizerState[3];
-ID3D11DepthStencilState*	g_pDepthStencilState[DEPTH_MAX];
-ID3D11BlendState*			g_pBlendState[BLEND_MAX];
-ID3D11SamplerState*			g_pSamplerState[SAMPLER_MAX];
+ID3D11Device* g_pDevice;
+ID3D11DeviceContext* g_pContext;
+IDXGISwapChain* g_pSwapChain;
+RenderTarget* g_pRTV;
+DepthStencil* g_pDSV;
+ID3D11RasterizerState* g_pRasterizerState[3];
+ID3D11DepthStencilState* g_pDepthStencilState[DEPTH_MAX];
+ID3D11BlendState* g_pBlendState[BLEND_MAX];
+ID3D11SamplerState* g_pSamplerState[SAMPLER_MAX];
 
 
 ID3D11Device* GetDevice()
@@ -63,7 +63,9 @@ HRESULT InitDirectX(HWND hWnd, UINT width, UINT height, bool fullscreen)
 	UINT numDriverTypes = ARRAYSIZE(driverTypes);
 
 	UINT createDeviceFlags = 0;
+#ifdef _DEBUG
 	createDeviceFlags |= D3D11_CREATE_DEVICE_DEBUG;
+#endif
 
 	// 機能レベル
 	D3D_FEATURE_LEVEL featureLevels[] =
@@ -191,6 +193,7 @@ HRESULT InitDirectX(HWND hWnd, UINT width, UINT height, bool fullscreen)
 	D3D11_FILTER filter[] = {
 		D3D11_FILTER_MIN_MAG_MIP_LINEAR,
 		D3D11_FILTER_MIN_MAG_MIP_POINT,
+		D3D11_FILTER_ANISOTROPIC,
 	};
 	samplerDesc.AddressU = D3D11_TEXTURE_ADDRESS_WRAP;
 	samplerDesc.AddressV = D3D11_TEXTURE_ADDRESS_WRAP;
@@ -198,6 +201,12 @@ HRESULT InitDirectX(HWND hWnd, UINT width, UINT height, bool fullscreen)
 	for (int i = 0; i < SAMPLER_MAX; ++i)
 	{
 		samplerDesc.Filter = filter[i];
+		samplerDesc.MaxAnisotropy = (i == SAMPLER_ANISOTROPIC) ? 8 : 1;
+		samplerDesc.ComparisonFunc = D3D11_COMPARISON_NEVER;
+		samplerDesc.MinLOD = 0.0f;
+		// Permit mip selection for world textures. UI stays on the base level.
+		samplerDesc.MaxLOD = (i == SAMPLER_ANISOTROPIC)
+			? D3D11_FLOAT32_MAX : 0.0f;
 		hr = g_pDevice->CreateSamplerState(&samplerDesc, &g_pSamplerState[i]);
 		if (FAILED(hr)) { return hr; }
 	}
@@ -217,7 +226,7 @@ void UninitDirectX()
 		SAFE_RELEASE(g_pBlendState[i]);
 	for (int i = 0; i < DEPTH_MAX; ++i)
 		SAFE_RELEASE(g_pDepthStencilState[i]);
-	for(int i = 0; i < 3; ++ i)
+	for (int i = 0; i < 3; ++i)
 		SAFE_RELEASE(g_pRasterizerState[i]);
 	if (g_pContext)
 	{
@@ -260,7 +269,7 @@ void BeginDrawDirectX()
 }
 void EndDrawDirectX()
 {
-	
+
 	g_pSwapChain->Present(0, 0);
 }
 

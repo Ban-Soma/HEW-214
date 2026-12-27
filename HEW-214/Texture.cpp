@@ -66,14 +66,44 @@ HRESULT Texture::Create(const char* fileName, bool isSRGB)
 	// 画像データと一致するメタデータを使用
 	mdata = image.GetMetadata();
 
-	// SRVを生成
+	// FBX base-color file textures already pass isSRGB=true.
+	// Generate once at load time; keep existing UI and raw/RT textures unchanged.
+	DirectX::ScratchImage mipChain;
+	const DirectX::ScratchImage* source = &image;
+	if (isSRGB && mdata.mipLevels == 1 &&
+		(mdata.width > 1 || mdata.height > 1))
+	{
+		const HRESULT mipHr = DirectX::GenerateMipMaps(
+			image.GetImages(), image.GetImageCount(), mdata,
+			DirectX::TEX_FILTER_DEFAULT, 0, mipChain);
+		if (SUCCEEDED(mipHr))
+			source = &mipChain;
+	}
+
+	// Use the metadata belonging to the selected image.
+	mdata = source->GetMetadata();
+	ID3D11ShaderResourceView* newSRV = nullptr;
 	hr = DirectX::CreateShaderResourceView(
-		GetDevice(),
-		image.GetImages(),
-		image.GetImageCount(),
-		mdata,
-		&m_pSRV
-	);
+		GetDevice(), source->GetImages(), source->GetImageCount(),
+		mdata, &newSRV);
+	// A failed mip upload must not prevent the original texture loading.
+	if (FAILED(hr) && source != &image)
+	{
+		SAFE_RELEASE(newSRV);
+		mdata = image.GetMetadata();
+		hr = DirectX::CreateShaderResourceView(
+			GetDevice(), image.GetImages(), image.GetImageCount(),
+			mdata, &newSRV);
+	}
+	if (SUCCEEDED(hr))
+	{
+		SAFE_RELEASE(m_pSRV);
+		m_pSRV = newSRV;
+	}
+	else
+	{
+		SAFE_RELEASE(newSRV);
+	}
 	if (SUCCEEDED(hr))
 	{
 		m_width = (UINT)mdata.width;
@@ -93,7 +123,7 @@ HRESULT Texture::Create(const char* fileName, bool isSRGB)
 				srvDesc.Format == DXGI_FORMAT_BC3_UNORM_SRGB ||
 				srvDesc.Format == DXGI_FORMAT_BC7_UNORM_SRGB;
 			char message[320] = {};
-		
+
 		}
 #endif
 	}
@@ -247,7 +277,6 @@ void DepthStencil::Clear()
 }
 HRESULT DepthStencil::Create(UINT width, UINT height, bool useStencil)
 {
-	// https://docs.microsoft.com/ja-jp/windows/win32/direct3d11/d3d10-graphics-programming-guide-depth-stencil#compositing
 	D3D11_TEXTURE2D_DESC desc = MakeTexDesc(useStencil ? DXGI_FORMAT_R24G8_TYPELESS : DXGI_FORMAT_R32_TYPELESS, width, height);
 	desc.BindFlags |= D3D11_BIND_DEPTH_STENCIL;
 	return CreateResource(desc);

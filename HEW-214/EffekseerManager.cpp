@@ -3,6 +3,9 @@
 #include "DirectX.h"
 #include "Camera.h"
 #include <cstring>
+#include <algorithm>
+#include <map>
+#include <string>
 #include "Profiler.h"
 EffekseerManager::~EffekseerManager()
 {
@@ -95,6 +98,11 @@ bool EffekseerManager::Init()
         Effekseer::CoordinateSystem::LH
     );
 
+    m_enemyDeathHandles.reserve(32);
+#ifdef _DEBUG
+    m_debugEffects.reserve(256);
+#endif
+
     return true;
 }
 
@@ -102,6 +110,8 @@ void EffekseerManager::Uninit()
 {
     m_debugEffects.clear();
     m_debugTimer = 0.0f;
+    m_enemyDeathHandles.clear();
+    m_enemyDeathsThisUpdate = 0;
     m_effect.Reset();
     m_trailEffect.Reset();
     m_dashEndEffect.Reset();
@@ -343,6 +353,14 @@ Effekseer::Handle EffekseerManager::PlayEnemyDeathEffect(
         return -1;
     }
 
+    if ((m_maxEnemyDeathHandles > 0 &&
+        m_enemyDeathHandles.size() >= m_maxEnemyDeathHandles) ||
+        (m_maxEnemyDeathsPerUpdate > 0 &&
+            m_enemyDeathsThisUpdate >= m_maxEnemyDeathsPerUpdate))
+    {
+        return -1;
+    }
+
     const Effekseer::Handle handle = m_manager->Play(
         m_enemyDeathEffect,
         pos.x,
@@ -356,6 +374,8 @@ Effekseer::Handle EffekseerManager::PlayEnemyDeathEffect(
     SetScale(handle, scale);
     SetSpeed(handle, speed);
 
+    m_enemyDeathHandles.push_back(handle);
+    ++m_enemyDeathsThisUpdate;
     return RegisterDebugEffect(handle, __FUNCTION__);
 }
 
@@ -524,6 +544,7 @@ void EffekseerManager::SetPosition(Effekseer::Handle handle,const DirectX::XMFLO
 
 void EffekseerManager::Update(float deltaTime)
 {
+    PROFILE_SCOPE("Effekseer.Update");
     
     if (m_manager.Get() == nullptr)
         return;
@@ -540,19 +561,31 @@ void EffekseerManager::Update(float deltaTime)
     // •b ¨ 60FPSŠî€‚ÌƒtƒŒ[ƒ€’PˆÊ
     m_manager->Update(deltaTime * 60.0f);
 
+    m_enemyDeathHandles.erase(
+        std::remove_if(m_enemyDeathHandles.begin(), m_enemyDeathHandles.end(),
+            [this](Effekseer::Handle handle)
+            {
+                return !m_manager->Exists(handle);
+            }),
+        m_enemyDeathHandles.end());
+    m_enemyDeathsThisUpdate = 0;
+
+#ifdef _DEBUG
     m_debugTimer += deltaTime;
 
-    if (m_debugTimer >= 0.5f)
+    if (m_debugTimer >= 1.0f)
     {
         m_debugTimer = 0.0f;
 
         DrawDebugEffectCount();
     }
+#endif
 }
 
 
 void EffekseerManager::Draw(Camera* camera)
 {
+    PROFILE_SCOPE("Effekseer.Draw");
     
     if (camera == nullptr ||
         m_manager.Get() == nullptr ||
@@ -660,13 +693,20 @@ Effekseer::Handle EffekseerManager::RegisterDebugEffect(
     Effekseer::Handle handle,
     const char* name)
 {
+#ifdef _DEBUG
     if (handle >= 0)
         m_debugEffects[handle] = name;
+#else
+	(void)name;
+#endif
 
     return handle;
 }
 void EffekseerManager::DrawDebugEffectCount()
 {
+#ifdef _DEBUG
+    PROFILE_SCOPE("Effekseer.DebugStats");
+
     if (m_manager.Get() == nullptr)
         return;
 
@@ -690,17 +730,21 @@ void EffekseerManager::DrawDebugEffectCount()
             continue;
         }
 
+        if (m_debugOutputEnabled)
+        {
         auto& count = counts[it->second];
-
-        count.handles++;
-        count.instances +=
-            m_manager->GetInstanceCount(handle);
+        ++count.handles;
+        count.instances += m_manager->GetInstanceCount(handle);
+        }
 
         ++it;
     }
 
-    OutputDebugStringA(
-        "\n===== Effekseer Debug =====\n");
+    if (!m_debugOutputEnabled)
+        return;
+
+    std::string report = "\n===== Effekseer Debug =====\n";
+   
 
     for (const auto& pair : counts)
     {
@@ -712,6 +756,9 @@ void EffekseerManager::DrawDebugEffectCount()
             pair.second.handles,
             pair.second.instances);
 
-        OutputDebugStringA(buffer);
+        report += buffer;
     }
+
+    OutputDebugStringA(report.c_str());
+#endif
 }
