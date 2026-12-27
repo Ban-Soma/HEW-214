@@ -120,10 +120,11 @@ SceneGame::SceneGame()
 	m_pPlayer->LoadFbx("Assets/Model/hero.fbx");
 	m_pPlayer->GetPlayerAfterimage()->Initialize();
 	m_pPlayer->SetCamera(m_pCamera);
-	m_pCamera->FollowPlayer(m_pPlayer->GetPos(), false);
-	m_pCamera->Update();
 	m_pPlayer->SetWallManager(&m_wallManager);
 	m_pPlayer->Update();
+	m_pCamera->FollowPlayer(m_pPlayer->GetPos(), false);
+	m_pCamera->Update();
+	m_pCamera->StartIntroCamera(m_pPlayer->GetPos(), m_pPlayer->GetRotationY());
 
 	
 	m_pWaveManager = new WaveManager();
@@ -243,6 +244,8 @@ void SceneGame::Update()
 	//スタートカウントダウンステートがフェード待機状態の処理
 	if (m_startCountdownState == StartCountdownState::WaitFadeIn)
 	{
+		m_wallManager.UpdateOcclusion(m_pCamera->GetPos(), m_pPlayer->GetPos());
+
 		//フェートが終わっていたらステートをカウントダウンに切り替える
 		if (!m_pFade || (m_pFade->IsFadeIn() && m_pFade->IsFinish()))
 		{
@@ -254,7 +257,12 @@ void SceneGame::Update()
 	//スタートカウントダウンステートがカウントダウン状態の処理
 	if (m_startCountdownState == StartCountdownState::Countdown)
 	{
-		m_countdownNum -= GameTime::UnScaleDeltaTime();//一秒ずつカウントダウン
+		const float dt = GameTime::UnScaleDeltaTime();
+		m_countdownNum -= dt;//一秒ずつカウントダウン
+
+		m_pCamera->UpdateIntroCamera(dt);
+
+		m_wallManager.UpdateOcclusion(m_pCamera->GetPos(), m_pPlayer->GetPos());
 
 		if (m_countdownNum <= 0.0f)
 		{
@@ -521,8 +529,8 @@ void SceneGame::Draw()
 	if (m_GameOverState == GameOverState::NowPlay) // 通常プレイ中のみ描画
 	{
 		m_pEnemyManager->DrawEnemyManager();
+		m_combatSystem->Draw(m_pCamera, &m_bloom);
 	}
-	m_combatSystem->Draw(m_pCamera,&m_bloom);
 	// Effekseer
 	m_effekseer.Draw(m_pCamera);
 

@@ -190,3 +190,70 @@ bool Camera::IsResultCameraFinished() const
 {
 	return m_isResultCamera && m_resultCameraTimer >= m_resultCameraDuration;
 }
+
+void Camera::StartIntroCamera(const DirectX::XMFLOAT3& playerPos, float playerRotateY)
+{
+	// 通常プレイ時のカメラ位置を保存
+	m_introNormalPos = m_pos;
+	m_introNormalLook = m_look;
+	// 終了演出用カメラの設定を再利用
+	StartResultCamera(playerPos, playerRotateY);
+	// 開始演出用の初期化
+	m_isIntroCamera = true;
+	m_introCameraTimer = 0.0f;
+	// 終了演出用カメラのフラグを解除
+	m_isResultCamera = false;
+
+	// 補間開始時点のカメラ位置を設定
+	UpdateIntroCamera(0.0f);
+}
+
+void Camera::UpdateIntroCamera(float deltaTime)
+{
+	if (!m_isIntroCamera)
+		return;
+
+	// 経過時間を加算＆急激なカメラ移動防止
+	m_introCameraTimer += (std::min)(deltaTime,1.0f / 30.0f);
+	// カメラ移動終了
+	if (m_introCameraTimer >= m_introCameraDuration)
+	{
+		m_introCameraTimer = m_introCameraDuration;
+
+		// 通常プレイ時の位置に戻す
+		m_pos = m_introNormalPos;
+		m_look = m_introNormalLook;
+		
+		m_isIntroCamera = false;
+		return;
+	}
+
+	// 進行度0.0-1.0
+	float t = m_introCameraTimer / m_introCameraDuration;
+	// イージング
+	t = t * t * (3.0f - 2.0f * t);
+
+	// カメラの角度を補間
+	const float angle = m_resultTargetAngle +
+		(m_resultStartAngle - m_resultTargetAngle) * t;
+	// カメラの距離を補間
+	const float radius = m_resultTargetRadius +
+		(m_resultStartRadius - m_resultTargetRadius) * t;
+	// カメラの高さを補間
+	const float height = m_resultTargetHeight +
+		(m_resultStartHeight - m_resultTargetHeight) * t;
+
+	// カメラの位置の計算
+	m_pos.x = m_resultPlayerPos.x + sinf(angle) * radius;
+	m_pos.y = m_resultPlayerPos.y + height;
+	m_pos.z = m_resultPlayerPos.z + cosf(angle) * radius;
+
+	// 注視点の補間
+	m_look.x = m_resultTargetLook.x +
+		(m_introNormalLook.x - m_resultTargetLook.x) * t;
+	m_look.y = m_resultTargetLook.y +
+		(m_introNormalLook.y - m_resultTargetLook.y) * t;
+	m_look.z = m_resultTargetLook.z +
+		(m_introNormalLook.z - m_resultTargetLook.z) * t;
+
+}

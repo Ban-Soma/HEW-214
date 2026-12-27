@@ -33,6 +33,13 @@ protected:
 	float m_resultTargetHeight = 2.0f;
 	DirectX::XMFLOAT3 m_resultPlayerPos = {};
 	DirectX::XMFLOAT3 m_resultTargetLook = {};
+	// 開始演出用カメラの情報
+	bool m_isIntroCamera = false;
+	float m_introCameraTimer = 0.0f;
+	float m_introCameraDuration = 1.8f;
+	// 通常プレイ時のカメラ情報
+	DirectX::XMFLOAT3 m_introNormalPos = {};
+	DirectX::XMFLOAT3 m_introNormalLook = {};
 	
 
 public:
@@ -63,4 +70,8 @@ public:
 	void StartResultCamera(const DirectX::XMFLOAT3& playerPos,float playerRotationY);
 	void UpdateResultCamera(float deltaTime);
 	bool IsResultCameraFinished() const;
+
+	// 開始演出用カメラ
+	void StartIntroCamera(const DirectX::XMFLOAT3& playerPos, float playerRotateY);
+	void UpdateIntroCamera(float deltaTime);
 };
