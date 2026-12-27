@@ -146,6 +146,11 @@ private:
 	int m_overHeatEffectHandle = -1;
 	int m_forceEffectHandle = -1;
 	void StopEffectHandle(int& handle);
+
+	float m_clearActionTimer = 0.0f;
+	float m_clearActionDuration = 0.7f;
+	float m_clearStartY = 0.0f;
+	float m_clearJumpHeight = 0.8f;
 	
 public:
 	// ========================================
@@ -289,6 +294,10 @@ public:
 	// ========================================
 	void SetCamera(Camera* camera); // ÉJÉÅÉâÇÃê›íË
 	float GetRotationY() const;
+
+	void StartClearAction();
+	void UpdateClearAction(float deltaTime);
+	bool IsClearActionFinished() const;
 
 	void SetWallManager(WallManager* wallManager);
 	WallManager* GetWallManager() const;

@@ -1732,6 +1732,34 @@ float Player::GetRotationY() const
 	return m_rotation.y;
 }
 
+void Player::StartClearAction()
+{
+	m_clearActionTimer = 0.0f; // タイマー初期化
+	m_clearStartY = m_pos.y; // 現在の高さを保存
+}
+
+void Player::UpdateClearAction(float deltaTime)
+{
+	m_clearActionTimer += deltaTime;
+	// 演出時間を超えない
+	if (m_clearActionTimer >= m_clearActionDuration)
+	{
+		m_clearActionTimer = m_clearActionDuration;
+		m_pos.y = m_clearStartY;
+		return;
+	}
+	// 進行度0.0-1.0
+	const float t = m_clearActionTimer / m_clearActionDuration;
+	// 放物線を利用したジャンプ
+	const float height = 4.0f * m_clearJumpHeight * t * (1.0f - t);
+	m_pos.y = m_clearStartY + height;
+}
+
+bool Player::IsClearActionFinished() const
+{
+	return m_clearActionTimer >= m_clearActionDuration;
+}
+
 void Player::SetWallManager(WallManager* wallManager)
 {
 	m_pWallManager = wallManager;

@@ -26,7 +26,8 @@ SceneGame::SceneGame()
 	,m_countdownNum(3.0f)
 	,m_countdownText(m_fontsystem)
 	,m_GameOverState(GameOverState::NowPlay)
-	,m_DeadAnimeTimer(2.0f)
+	,m_DeadAnimeTimer(0.7f)
+	, m_DeadWaitTimer(0.8f)
 {
 	// 乱数の初期化
 	ResultStorage::Reset();
@@ -268,27 +269,141 @@ void SceneGame::Update()
 		return;
 	}
 
-	if (m_GameOverState == GameOverState::DeadAnime)
+	if (m_GameOverState != GameOverState::NowPlay &&
+		m_GameOverState != GameOverState::FadeIn)
 	{
-		m_DeadAnimeTimer -= GameTime::UnScaleDeltaTime();//一秒ずつカウントダウン
-		m_pPlayer->Update();//プレイヤーのアニメーションのため更新する
-		m_pCamera->UpdateResultCamera(GameTime::UnScaleDeltaTime()); // 演出用カメラ更新
-		m_wallManager.UpdateOcclusion(m_pCamera->GetPos(), m_pPlayer->GetPos());
-		m_effekseer.Update(GameTime::UnScaleDeltaTime());
-		//アニメーションタイマーが０ならステートを切り替える
-		if (m_DeadAnimeTimer <= 0.0f)
+		const float dt = GameTime::UnScaleDeltaTime();
+
+		switch (m_GameOverState)
 		{
-			m_DeadAnimeTimer = 0.0f;
-			m_GameOverState = GameOverState::FadeIn;
+		case GameOverState::CameraMove:
+		{
+			// カメラだけ移動
+			m_pCamera->UpdateResultCamera(dt);
+
+			if (m_pCamera->IsResultCameraFinished())
+			{
+				// クリア
+				if (m_isClearResult)
+				{
+					m_pPlayer->StartClearAction();
+					m_GameOverState = GameOverState::ClearAnime;
+				}
+				// ゲームオーバー
+				else
+				{
+					m_GameOverState = GameOverState::DeadAnime;
+				}
+			}
+			break;
 		}
+		case GameOverState::DeadAnime:
+		{
+			m_pPlayer->Update(); // プレイヤーが倒れる
+			m_DeadAnimeTimer -= dt; // 死亡演出時間を減らす
+
+			// 倒れる演出が終了したら待機状態
+			if (m_DeadAnimeTimer <= 0.0f)
+			{
+				m_DeadAnimeTimer = 0.0f;
+				m_GameOverState = GameOverState::DeadWait;
+			}
+			break;
+		}
+		case GameOverState::DeadWait:
+		{
+			m_DeadWaitTimer -= dt; // 倒れた状態を一定時間映す
+
+			if (m_DeadWaitTimer <= 0.0f)
+			{
+				m_DeadWaitTimer = 0.0f;
+				m_GameOverState = GameOverState::FadeIn;
+			}
+			break;
+		}
+		case GameOverState::ClearAnime:
+		{
+			// 勝利アクション更新
+			m_pPlayer->UpdateClearAction(dt);
+			// アクション終了後待機状態
+			if (m_pPlayer->IsClearActionFinished())
+			{
+				m_GameOverState = GameOverState::ClearWait;
+			}
+			break;
+		}
+		case GameOverState::ClearWait:
+		{
+			// クリア演出後の待機時間
+			m_ClearWaitTimer -= dt;
+
+			if (m_ClearWaitTimer <= 0.0f)
+			{
+				m_ClearWaitTimer = 0.0f;
+				m_GameOverState = GameOverState::FadeIn;
+			}
+			break;
+		}
+
+		default:
+			break;
+		}
+
+		// 壁の遮蔽判定
+		m_wallManager.UpdateOcclusion(m_pCamera->GetPos(), m_pPlayer->GetPos());
+		// 演出中もエフェクト更新
+		m_effekseer.Update(dt);
+
+		return;
+	}
+
+	// プレイヤー死亡判定
+	if (m_GameOverState == GameOverState::NowPlay &&
+		m_pPlayer->GetLife() <= 0)
+	{
+		m_isClearResult = false;
+
+		// カメラ演出
+		m_GameOverState = GameOverState::CameraMove;
+
+		// 演出の初期化
+		m_DeadAnimeTimer = 0.7f;
+		m_DeadWaitTimer = 0.8f;
+		
+		// 敵エフェクトの停止
+		m_pEnemyManager->StopAllEnemyEffects();
+
+		// 終了演出用のカメラの開始
+		m_pCamera->StartResultCamera(m_pPlayer->GetPos(), m_pPlayer->GetRotationY());
+
+		return;
+	}
+	// ゲームクリア判定
+	if (m_GameOverState == GameOverState::NowPlay &&
+		m_pWaveManager->IsGameClear() &&
+		m_pPlayer->GetLife() > 0)
+	{
+		// ゲームクリア演出であることを記録
+		m_isClearResult = true;
+		// カメラ演出から開始
+		m_GameOverState = GameOverState::CameraMove;
+		// クリア演出後の待機時間
+		m_ClearWaitTimer = 0.8f;
+		// 敵エフェクトを停止
+		m_pEnemyManager->StopAllEnemyEffects();
+		// 終了演出用カメラの開始
+		m_pCamera->StartResultCamera(m_pPlayer->GetPos(), m_pPlayer->GetRotationY());
+
 		return;
 	}
 
 	// ゲーム終了判定
 	if (m_pWaveManager->IsGameOver() ||
-		m_pWaveManager->IsGameClear() ||
 		m_GameOverState == GameOverState::FadeIn)
 	{
+		// フェード中もエフェクト更新
+		m_effekseer.Update(GameTime::UnScaleDeltaTime());
+		
 		if (NextScene() == -1)
 		{
 			ResultData& result = ResultStorage::Get();
@@ -302,20 +417,9 @@ void SceneGame::Update()
 
 			SetNext(2);
 		}
-
 		return;
 	}
 
-	// プレイヤー死亡判定
-	if (m_pPlayer->GetLife() <= 0)
-	{
-		m_GameOverState = GameOverState::DeadAnime;
-		// 敵のエフェクトを停止
-		m_pEnemyManager->StopAllEnemyEffects();
-		// 終了演出用カメラの開始
-		m_pCamera->StartResultCamera(m_pPlayer->GetPos(), m_pPlayer->GetRotationY());
-		return;
-	}
 	ResultStorage::Get().playTime += GameTime::UnScaleDeltaTime();
 	//m_pGoal->Update();
 	m_pGround->Update();

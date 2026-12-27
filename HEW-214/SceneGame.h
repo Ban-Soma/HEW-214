@@ -81,12 +81,22 @@ private:
 	enum GameOverState//ゲームオーバー時のステート管理
 	{
 		NowPlay,//プレイ時
+		CameraMove,//演出用カメラ移動
 		DeadAnime,//死亡時のアニメーション
+		DeadWait,//倒れた状態で待機
+		ClearAnime,//クリアアニメーション
+		ClearWait,//クリア後の待機
 		FadeIn,//フェードイン開始
 	};
 
 	GameOverState m_GameOverState;
 	float m_DeadAnimeTimer;//ゲームオーバー時のアニメーション時間
+	float m_DeadWaitTimer; //アニメーション後の待機時間
+
+	// ゲームクリア演出
+	bool m_isClearResult = false;
+	float m_ClearAnimeTimer = 0.0f;
+	float m_ClearWaitTimer = 0.0f;
 };
 
 #endif // __SCENE_GAME_H__
