@@ -7,6 +7,160 @@
 #include <map>
 #include <string>
 #include "Profiler.h"
+#include <wrl/client.h>
+#include <d3d11.h>
+
+// Background refraction for the active DirectX11 render target.
+// Effekseer owns the callback after SetDistortingCallback().
+namespace
+{
+constexpr bool ENABLE_EFFEKSEER_DISTORTION = false;
+
+class SceneDistortionCallback final : public EffekseerRenderer::DistortingCallback
+{
+public:
+    void BeginFrame()
+    {
+        m_attempted = false;
+        m_captured = false;
+    }
+
+    bool OnDistorting(EffekseerRenderer::Renderer* renderer) override
+    {
+        if (!ENABLE_EFFEKSEER_DISTORTION || !renderer)
+            return false;
+
+        // Multiple distortion batches share one capture per manager Draw().
+        if (m_attempted)
+            return m_captured;
+        m_attempted = true;
+        PROFILE_SCOPE("Effekseer.DistortionCapture");
+
+        auto* dx = static_cast<EffekseerRendererDX11::Renderer*>(renderer);
+        auto* context = dx->GetContext();
+        auto* device = dx->GetDevice();
+        if (!context || !device)
+            return Fail();
+
+        // Read whichever target is active (HDR scene, or the fallback backbuffer).
+        // Never feed the currently writable RTV directly to a pixel shader.
+        Microsoft::WRL::ComPtr<ID3D11RenderTargetView> rtv;
+        context->OMGetRenderTargets(1, rtv.GetAddressOf(), nullptr);
+        if (!rtv)
+            return Fail();
+
+        D3D11_RENDER_TARGET_VIEW_DESC viewDesc = {};
+        rtv->GetDesc(&viewDesc);
+        if (viewDesc.ViewDimension != D3D11_RTV_DIMENSION_TEXTURE2D &&
+            viewDesc.ViewDimension != D3D11_RTV_DIMENSION_TEXTURE2DMS)
+            return Fail();
+
+        Microsoft::WRL::ComPtr<ID3D11Resource> resource;
+        rtv->GetResource(resource.GetAddressOf());
+        Microsoft::WRL::ComPtr<ID3D11Texture2D> source;
+        if (!resource || FAILED(resource.As(&source)))
+            return Fail();
+
+        D3D11_TEXTURE2D_DESC src = {};
+        source->GetDesc(&src);
+        // The project's HDR target and backbuffer are single-mip 2D textures.
+        if (src.Width == 0 || src.Height == 0 || src.ArraySize != 1 ||
+            src.MipLevels != 1 || viewDesc.Format == DXGI_FORMAT_UNKNOWN)
+            return Fail();
+
+        if (!EnsureBackground(renderer, device, src.Width, src.Height, viewDesc.Format))
+            return Fail();
+
+        if (src.SampleDesc.Count > 1)
+        {
+            UINT support = 0;
+            if (FAILED(device->CheckFormatSupport(viewDesc.Format, &support)) ||
+                !(support & D3D11_FORMAT_SUPPORT_MULTISAMPLE_RESOLVE))
+                return Fail();
+            context->ResolveSubresource(m_copy.Get(), 0, source.Get(), 0, viewDesc.Format);
+        }
+        else
+        {
+            // GPU-to-GPU copy; no staging resource, Map(), or CPU readback.
+            context->CopyResource(m_copy.Get(), source.Get());
+        }
+
+        // This is a separate SRV, not the active scene RTV.
+        renderer->SetBackground(m_background);
+        m_captured = true;
+        if (!m_reportedSuccess)
+        {
+            OutputDebugStringA("[Effekseer] Distortion background capture OK.\n");
+            m_reportedSuccess = true;
+        }
+        return true;
+    }
+
+private:
+    bool EnsureBackground(EffekseerRenderer::Renderer* renderer,
+        ID3D11Device* device, UINT width, UINT height, DXGI_FORMAT format)
+    {
+        if (m_copy && m_background.Get() &&
+            width == m_width && height == m_height && format == m_format)
+            return true;
+
+        D3D11_TEXTURE2D_DESC desc = {};
+        desc.Width = width;
+        desc.Height = height;
+        desc.MipLevels = 1;
+        desc.ArraySize = 1;
+        desc.Format = format;
+        desc.SampleDesc.Count = 1;
+        desc.Usage = D3D11_USAGE_DEFAULT;
+        desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+
+        Microsoft::WRL::ComPtr<ID3D11Texture2D> copy;
+        if (FAILED(device->CreateTexture2D(&desc, nullptr, copy.GetAddressOf())))
+            return false;
+
+        Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> srv;
+        if (FAILED(device->CreateShaderResourceView(copy.Get(), nullptr, srv.GetAddressOf())))
+            return false;
+
+        // Use the non-deprecated backend API declared in the project's SDK.
+        auto background = EffekseerRendererDX11::CreateTexture(
+            renderer->GetGraphicsDevice(), srv.Get(), nullptr, nullptr);
+        if (!background.Get())
+            return false;
+
+        m_copy = copy;
+        m_srv = srv;
+        m_background = background;
+        m_width = width;
+        m_height = height;
+        m_format = format;
+        return true;
+    }
+
+    bool Fail()
+    {
+        // A false callback result skips the distortion batch instead of using
+        // a missing or stale scene texture.
+        if (!m_reportedFailure)
+        {
+            OutputDebugStringA("[Effekseer] Distortion background capture unavailable.\n");
+            m_reportedFailure = true;
+        }
+        return false;
+    }
+
+    Microsoft::WRL::ComPtr<ID3D11Texture2D> m_copy;
+    Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_srv;
+    Effekseer::Backend::TextureRef m_background;
+    UINT m_width = 0;
+    UINT m_height = 0;
+    DXGI_FORMAT m_format = DXGI_FORMAT_UNKNOWN;
+    bool m_attempted = false;
+    bool m_captured = false;
+    bool m_reportedSuccess = false;
+    bool m_reportedFailure = false;
+};
+} // namespace
 EffekseerManager::~EffekseerManager()
 {
     Uninit();
@@ -49,6 +203,7 @@ bool EffekseerManager::Init()
         return false;
     }
     m_renderer->SetRestorationOfStatesFlag(true);
+    m_renderer->SetDistortingCallback(new SceneDistortionCallback());
 
     // ==================================
     // 描画モジュール
@@ -354,9 +509,9 @@ Effekseer::Handle EffekseerManager::PlayEnemyDeathEffect(
     }
 
     if ((m_maxEnemyDeathHandles > 0 &&
-        m_enemyDeathHandles.size() >= m_maxEnemyDeathHandles) ||
+         m_enemyDeathHandles.size() >= m_maxEnemyDeathHandles) ||
         (m_maxEnemyDeathsPerUpdate > 0 &&
-            m_enemyDeathsThisUpdate >= m_maxEnemyDeathsPerUpdate))
+         m_enemyDeathsThisUpdate >= m_maxEnemyDeathsPerUpdate))
     {
         return -1;
     }
@@ -561,6 +716,7 @@ void EffekseerManager::Update(float deltaTime)
     // 秒 → 60FPS基準のフレーム単位
     m_manager->Update(deltaTime * 60.0f);
 
+    // Prune after Update, not during Play (several kills may occur in one frame).
     m_enemyDeathHandles.erase(
         std::remove_if(m_enemyDeathHandles.begin(), m_enemyDeathHandles.end(),
             [this](Effekseer::Handle handle)
@@ -572,11 +728,10 @@ void EffekseerManager::Update(float deltaTime)
 
 #ifdef _DEBUG
     m_debugTimer += deltaTime;
-
     if (m_debugTimer >= 1.0f)
     {
         m_debugTimer = 0.0f;
-
+        // Also removes completed handles when printing is disabled.
         DrawDebugEffectCount();
     }
 #endif
@@ -633,6 +788,9 @@ void EffekseerManager::Draw(Camera* camera)
     m_renderer->SetProjectionMatrix(efkProjection);
 
     // 描画開始
+    if (auto* callback = m_renderer->GetDistortingCallback())
+        static_cast<SceneDistortionCallback*>(callback)->BeginFrame();
+
     if (!m_renderer->BeginRendering())
         return;
 
@@ -697,7 +855,7 @@ Effekseer::Handle EffekseerManager::RegisterDebugEffect(
     if (handle >= 0)
         m_debugEffects[handle] = name;
 #else
-	(void)name;
+    (void)name;
 #endif
 
     return handle;
@@ -719,11 +877,9 @@ void EffekseerManager::DrawDebugEffectCount()
     std::map<std::string, EffectCount> counts;
 
     for (auto it = m_debugEffects.begin();
-        it != m_debugEffects.end();)
+         it != m_debugEffects.end();)
     {
         const auto handle = it->first;
-
-        // 終了済みエフェクトは記録から削除
         if (!m_manager->Exists(handle))
         {
             it = m_debugEffects.erase(it);
@@ -732,9 +888,9 @@ void EffekseerManager::DrawDebugEffectCount()
 
         if (m_debugOutputEnabled)
         {
-        auto& count = counts[it->second];
-        ++count.handles;
-        count.instances += m_manager->GetInstanceCount(handle);
+            auto& count = counts[it->second];
+            ++count.handles;
+            count.instances += m_manager->GetInstanceCount(handle);
         }
 
         ++it;
@@ -744,12 +900,10 @@ void EffekseerManager::DrawDebugEffectCount()
         return;
 
     std::string report = "\n===== Effekseer Debug =====\n";
-   
 
     for (const auto& pair : counts)
     {
         char buffer[256];
-
         sprintf_s(buffer,
             "%s : Handles %d / Instances %d\n",
             pair.first.c_str(),
