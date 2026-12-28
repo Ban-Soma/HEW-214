@@ -18,7 +18,7 @@ public:
     TrajectoryRenderer(const TrajectoryRenderer&) = delete;
     TrajectoryRenderer& operator=(const TrajectoryRenderer&) = delete;
 
-    void Draw(const std::vector<DirectX::XMFLOAT3>& points,const std::vector<float>& pointTimes,float lifeTime,float elapsedTime,Camera* camera,float brightness = 1.0f);
+    void Draw(const std::vector<DirectX::XMFLOAT3>& points, const std::vector<float>& pointTimes, const std::vector<float>& fadePointTimes, float lifeTime, float elapsedTime, Camera* camera, float brightness = 1.0f, float fadeDistance = 0.0f, float fadeWidth = 0.5f, bool useFade = false, float trailDistanceOffset = 0.0f);
 
     void SetWidth(float width) { m_width = width; }
     void SetSparkIntensity(float intensity) { m_sparkIntensity = intensity; }
@@ -33,6 +33,7 @@ private:
         float age;
         float width;
         float kind; // 0: 本体, 1: 放電
+        float fadeAge; // ポイント追加からの経過時間
     };
 
     struct VSConstants
@@ -45,6 +46,7 @@ private:
     struct PSConstants
     {
         DirectX::XMFLOAT4 parameters; // x: 時間, y: 寿命, z: 明るさ, w: 放電強度
+        DirectX::XMFLOAT4 fadeParameters; // x: フェード開始までの待機時間, y: フェードにかかる時間, z: フェード有効フラグ
     };
 
     bool Init();
@@ -53,6 +55,8 @@ private:
         const DirectX::XMFLOAT3& b,
         float ageA,
         float ageB,
+        float fadeAgeA,
+        float fadeAgeB,
         float width,
         float kind,
         float u0,
@@ -78,4 +82,7 @@ private:
     float m_width = 0.22f;
     float m_sparkIntensity = 1.0f;
     float m_sparkSpacing = 0.80f;
+
+    float m_pointFadeDelay = 2.0f; // 各ポイントの透明化が始まるまでの時間
+    float m_pointFadeDuration = 2.0f; // 透明化にかかる時間
 };

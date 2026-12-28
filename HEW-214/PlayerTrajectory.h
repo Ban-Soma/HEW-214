@@ -5,6 +5,9 @@
 #include <random>
 #include "EffekseerManager.h"
 #include <deque>
+
+#include <algorithm>
+
 class Player;
 class Camera;
 
@@ -62,6 +65,21 @@ private:
 
 	// 放電位置の乱数生成
 	std::mt19937 m_sparkRandom{ 12345u };
+
+	// 軌跡の消滅処理
+	float m_fadeDistance = 0.0f; // 消滅境界の位置
+	float m_trailDistanceOffset = 0.0f;
+	float m_fadeSpeed = 5.0f; // 透明化の速度
+	float m_fadeWidth = 3.0f; // 透明化の範囲
+
+	float m_fadeDelay = 2.0f; // 透明化が始まるまでの時間
+	float m_fadeDelayTimer = 0.0f; // 透明化開始までの経過時間
+
+	float m_pointFadeDelay = 2.0f; // 各ポイントの透明化が始まるまでの時間
+	float m_pointFadeDuration = 2.0f; // 透明化にかかる時間
+
+	std::vector<float> m_fadePointTimer; // 各ポイントのフェード用経過時間
+	std::vector<float> m_highlightFadeTimes; // ポイントごとのフェードも適用しない
 private:
 	// ２次元の外積
 	static float Cross2D(float ax, float az, float bx, float bz);
@@ -77,6 +95,12 @@ private:
 	// 放電をすべて停止
 	void StopAllTrailSparks();
 	void EffectUpdate(float dt);
+
+	// 軌跡の消滅速度の設定
+	void SetFadeSpeed(float speed);
+
+	// フェード幅を設定
+	void SetFadeWidth(float width);
 	
 public:
 	PlayerTrajectory();
