@@ -90,6 +90,14 @@ void Player::Update()
 	// ***** 毎フレームの初期化 *****
 	ResetFrameData();
 
+	// ***** 死亡時は死亡演出のみ更新 *****
+	if (m_state == State::DEAD)
+	{
+		m_fever.End();
+		UpdateDead();
+		return;
+	}
+
 	// ***** アニメーション・エネルギー更新 *****
 	if(m_pModel)
 	{
