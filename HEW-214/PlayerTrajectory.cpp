@@ -30,14 +30,60 @@ void PlayerTrajectory::Update()
 		time += dt;
 	}
 
+
 	EffectUpdate(dt);
-	// 軌跡の寿命を超えた座標を削除
-	while (!m_pointTimes.empty() && m_pointTimes.front() > m_lifeTime)
+
+	
+	// ========================================
+    // 軌跡の消滅境界を進める
+    // ========================================
+
+	// 透明化開始まで待機
+	if (m_fadeDelayTimer < m_fadeDelay )
 	{
-		m_pointTimes.erase(m_pointTimes.begin());
-		m_points.erase(m_points.begin());
+		m_fadeDelayTimer += dt;
+	}
+	else
+	{
+		m_fadeDistance += m_fadeSpeed * dt;
 	}
 
+	// フェードが完了した古い線分を削除
+	while (m_points.size() >= 2)
+	{
+		const float dx = m_points[1].x - m_points[0].x;
+		const float dz = m_points[1].z - m_points[0].z;
+
+		const float segmentLength = sqrtf(dx * dx + dz * dz);
+
+		// 先頭の線分の終点までが消滅済みか確認
+		if (m_trailDistanceOffset + segmentLength >=
+			m_fadeDistance - m_fadeWidth)
+		{
+			break;
+		}
+
+		// 削除した線分の距離を累計
+		m_trailDistanceOffset += segmentLength;
+
+		
+		// 古い座標を削除
+		m_points.erase(m_points.begin());
+		m_pointTimes.erase(m_pointTimes.begin());
+		m_fadePointTimer.erase(m_fadePointTimer.begin());
+	}
+
+	// 軌跡が古くなり、座標が1つだけ残った場合
+	if (m_points.size() == 1 &&
+		m_trailDistanceOffset < m_fadeDistance - m_fadeWidth)
+	{
+		m_points.clear();
+		m_pointTimes.clear();
+		m_fadePointTimer.clear();
+
+		// 次に追加される軌跡を境界位置から開始する
+		m_trailDistanceOffset = m_fadeDistance;
+	}
 	
     // ========================================
     // 軌跡上のランダムな位置に放電を発生
@@ -133,11 +179,12 @@ void PlayerTrajectory::Update()
 		m_trailSparks.push_back(spark);
 	}
 }
+
 void PlayerTrajectory::Draw(Camera* camera)
 {
 	
 	// 通常軌跡
-	m_renderer.Draw(m_points,m_pointTimes,m_lifeTime,m_visualTime,camera);
+	m_renderer.Draw(m_points,m_pointTimes,m_fadePointTimer, m_lifeTime,m_visualTime,camera, 1.0f, m_fadeDistance, m_fadeWidth, true, m_trailDistanceOffset);
 
 	// 発光軌跡専用の描画
 	auto DrawHighlight =[&](const std::vector<DirectX::XMFLOAT3>& points)
@@ -147,8 +194,9 @@ void PlayerTrajectory::Draw(Camera* camera)
 
 			// 爆破待ちの軌跡は寿命によって消えない
 			m_highlightTimes.assign(points.size(), 0.0f);
+			m_highlightFadeTimes.assign(points.size(), 0.0f);
 
-			m_renderer.Draw(points,m_highlightTimes,m_lifeTime,m_visualTime,camera,3.0f);
+			m_renderer.Draw(points,m_highlightTimes,m_highlightFadeTimes, m_lifeTime,m_visualTime,camera,3.0f, 0.0f, 0.5f, false);
 		};
 
 	// 爆破中の軌跡
@@ -261,6 +309,7 @@ void PlayerTrajectory::AddPoint(DirectX::XMFLOAT3 pos)
 	{
 		m_points.push_back(pos);
 		m_pointTimes.push_back(0.0f);
+		m_fadePointTimer.push_back(0.0f);
 		return;
 	}
 
@@ -271,7 +320,7 @@ void PlayerTrajectory::AddPoint(DirectX::XMFLOAT3 pos)
 	float dx = pos.x - last.x;
 	float dz = pos.z - last.z;
 
-	float distance =dx * dx + dz * dz;
+	float distance = dx * dx + dz * dz;
 
 
 	// 一定距離未満なら座標を追加しない
@@ -285,28 +334,90 @@ void PlayerTrajectory::AddPoint(DirectX::XMFLOAT3 pos)
 	float nearestT = 2.0f;
 
 	// 交差地点を検索
+// フェードによって完全に透明になった部分は判定しない
+
+// 透明化が始まる距離
+	/*const float collisionStartDistance =
+		(std::max)(m_trailDistanceOffset,
+			m_fadeDistance - m_fadeWidth);*/
+
+	// 現在の線分の開始距離
+	/*float distanceAlongTrail = m_trailDistanceOffset;*/
+
 	for (size_t i = 0; i + 2 < m_points.size(); ++i)
 	{
+		const auto& a = m_points[i];
+		const auto& b = m_points[i + 1];
+
+		const float segmentDx = b.x - a.x;
+		const float segmentDy = b.y - a.y;
+		const float segmentDz = b.z - a.z;
+
+		const float segmentLength = sqrtf(
+			segmentDx * segmentDx +
+			segmentDz * segmentDz
+		);
+
+		if (segmentLength < 0.0001f)
+			continue;
+
+		//const float segmentEndDistance =
+		//	distanceAlongTrail + segmentLength;
+
+		//// 線分全体が透明なら判定しない
+		//if (segmentEndDistance <= collisionStartDistance)
+		//{
+		//	distanceAlongTrail = segmentEndDistance;
+		//	continue;
+		//}
+		// 両端のポイントが完全に透明なら交差判定しない
+		const float fadeEndTime =
+			m_pointFadeDelay + m_pointFadeDuration;
+
+		if (m_fadePointTimer[i] >= fadeEndTime &&
+			m_fadePointTimer[i + 1] >= fadeEndTime)
+		{
+			continue;
+		}
+
+		// 判定に使用する線分の始点
+		//DirectX::XMFLOAT3 checkStart = a;
+
+		//// フェード境界が線分の途中にある場合は始点をずらす
+		//if (distanceAlongTrail < collisionStartDistance)
+		//{
+		//	const float clipT =
+		//		(collisionStartDistance - distanceAlongTrail)
+		//		/ segmentLength;
+
+		//	checkStart.x = a.x + segmentDx * clipT;
+		//	checkStart.y = a.y + segmentDy * clipT;
+		//	checkStart.z = a.z + segmentDz * clipT;
+		//}
+
 		DirectX::XMFLOAT3 hitPos;
 
-		if (!CheckIntersection(m_points[i],m_points[i + 1],last,pos,hitPos))
+		if (CheckIntersection(
+			a, b, last, pos, hitPos))
 		{
-			continue;
+			const float t =
+				((hitPos.x - last.x) * dx +
+					(hitPos.z - last.z) * dz) / distance;
+
+			// 移動開始地点での接触を除外
+			if (t > 0.0001f && t <= 1.0f)
+			{
+				// 移動方向で最初に交差する地点
+				if (t < nearestT)
+				{
+					nearestT = t;
+					nearestHit = hitPos;
+					intersected = true;
+				}
+			}
 		}
 
-		const float t =((hitPos.x - last.x) * dx +(hitPos.z - last.z) * dz)/ distance;
-
-		// 移動開始地点での接触を除外
-		if (t <= 0.0001f || t > 1.0f)
-			continue;
-
-		// 移動方向で最初に交差する地点
-		if (t < nearestT)
-		{
-			nearestT = t;
-			nearestHit = hitPos;
-			intersected = true;
-		}
+		/*distanceAlongTrail = segmentEndDistance;*/
 	}
 
 	if (intersected)
@@ -320,17 +431,26 @@ void PlayerTrajectory::AddPoint(DirectX::XMFLOAT3 pos)
 
 		path.swap(m_points);
 
+		// 新しい通常軌跡の距離をリセット
+		m_fadeDistance = 0.0f;
+		m_trailDistanceOffset = 0.0f;
+
+		// 透明化開始までの時間をリセット
+		m_fadeDelayTimer = 0.0f;
+
 		// 正確な交差地点を爆破の終点にする
 		path.push_back(nearestHit);
 
 		m_pointTimes.clear();
 		m_intersectionPoints.clear();
+		m_fadePointTimer.clear();
 
 		StopAllTrailSparks();
 
 		// 交差地点から新しい通常軌跡を開始
 		m_points.push_back(nearestHit);
 		m_pointTimes.push_back(0.0f);
+		m_fadePointTimer.push_back(0.0f);
 
 		const float rx = pos.x - nearestHit.x;
 		const float rz = pos.z - nearestHit.z;
@@ -339,6 +459,7 @@ void PlayerTrajectory::AddPoint(DirectX::XMFLOAT3 pos)
 		{
 			m_points.push_back(pos);
 			m_pointTimes.push_back(0.0f);
+			m_fadePointTimer.push_back(0.0f);
 		}
 
 		return;
@@ -346,6 +467,7 @@ void PlayerTrajectory::AddPoint(DirectX::XMFLOAT3 pos)
 
 	m_points.push_back(pos);
 	m_pointTimes.push_back(0.0f);
+	m_fadePointTimer.push_back(0.0f);
 }
 
 void PlayerTrajectory::SetEffekseerManager(
@@ -392,6 +514,16 @@ void PlayerTrajectory::EffectUpdate(float dt)
 		else
 			++it;
 	}
+}
+
+void PlayerTrajectory::SetFadeSpeed(float speed)
+{
+	m_fadeSpeed = (std::max)(0.0f, speed);
+}
+
+void PlayerTrajectory::SetFadeWidth(float width)
+{
+	m_fadeWidth = (std::max)(0.0f, width);
 }
 
 const std::vector<DirectX::XMFLOAT3>& PlayerTrajectory::GetExplosionPoints() const

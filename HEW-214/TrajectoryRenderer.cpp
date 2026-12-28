@@ -17,6 +17,7 @@ struct VS_IN
     float age : TEXCOORD2;
     float width : TEXCOORD3;
     float kind : TEXCOORD4;
+    float fadeAge : TEXCOORD5;
 };
 struct VS_OUT
 {
@@ -24,6 +25,7 @@ struct VS_OUT
     float2 uv : TEXCOORD0;
     float age : TEXCOORD1;
     float kind : TEXCOORD2;
+    float fadeAge : TEXCOORD3;
 };
 cbuffer TrailVS : register(b0)
 {
@@ -42,7 +44,9 @@ VS_OUT main(VS_IN vin)
     v.uv = vin.uv;
     v.age = vin.age;
     v.kind = vin.kind;
+    v.fadeAge = vin.fadeAge;
     return v;
+
 }
 )HLSL";
 
@@ -53,10 +57,12 @@ struct PS_IN
     float2 uv : TEXCOORD0;
     float age : TEXCOORD1;
     float kind : TEXCOORD2;
+    float fadeAge : TEXCOORD3;
 };
 cbuffer TrailPS : register(b0)
 {
     float4 parameters;
+    float4 fadeParameters;
 };
 float4 main(PS_IN pin) : SV_TARGET0
 {
@@ -65,6 +71,19 @@ float4 main(PS_IN pin) : SV_TARGET0
     float edge = abs(pin.uv.y);
     float glow = pow(saturate(1.0f - edge), 1.6f);
     float core = pow(saturate(1.0f - edge * 3.0f), 4.0f);
+   float fade = 1.0f;
+
+    if (fadeParameters.z > 0.5f)
+    {
+        float fadeBoundary = fadeParameters.x;
+        float fadeWidth = max(fadeParameters.y, 0.001f);
+
+        fade = smoothstep(
+            fadeBoundary - fadeWidth,
+            fadeBoundary,
+            pin.uv.x
+        );
+    }
     if (pin.kind > 0.5f)
     {
         float3 color = float3(0.55f, 2.0f, 3.5f) * (0.55f + 0.45f * core)
@@ -76,9 +95,16 @@ float4 main(PS_IN pin) : SV_TARGET0
     float flicker = 0.78f + 0.22f * wave;
     float3 glowColor = float3(0.02f, 0.44f, 1.35f) * glow;
     float3 coreColor = float3(1.4f, 2.5f, 3.1f) * core;
-    float3 color = (glowColor + coreColor) * flicker * parameters.z;
-    float alpha = saturate((glow * 0.48f + core) * life);
-    return float4(color, alpha);
+   float trailLife =
+        (fadeParameters.z > 0.5f) ? 1.0f : life;
+
+    float3 color =
+        (glowColor + coreColor) * flicker * parameters.z * trailLife;
+
+    float alpha =
+        saturate((glow * 0.48f + core) * trailLife);
+
+     return float4(color * fade, alpha * fade);
 }
 )HLSL";
 
@@ -183,6 +209,7 @@ void TrajectoryRenderer::AddRibbonSegment(
     const DirectX::XMFLOAT3& a,
     const DirectX::XMFLOAT3& b,
     float ageA, float ageB,
+    float fadeAgeA, float fadeAgeB,
     float width, float kind,
     float u0, float u1)
 {
@@ -194,10 +221,10 @@ void TrajectoryRenderer::AddRibbonSegment(
     if (length < 0.0001f) return;
 
     const DirectX::XMFLOAT2 perp(-dz / length, dx / length);
-    const Vertex aLeft = { a, perp, {u0, -1.0f}, ageA, width, kind };
-    const Vertex aRight = { a, perp, {u0, 1.0f}, ageA, width, kind };
-    const Vertex bLeft = { b, perp, {u1, -1.0f}, ageB, width, kind };
-    const Vertex bRight = { b, perp, {u1, 1.0f}, ageB, width, kind };
+    const Vertex aLeft = { a, perp, {u0, -1.0f}, ageA, width, kind, fadeAgeA };
+    const Vertex aRight = { a, perp, {u0, 1.0f}, ageA, width, kind, fadeAgeA };
+    const Vertex bLeft = { b, perp, {u1, -1.0f}, ageB, width, kind, fadeAgeB };
+    const Vertex bRight = { b, perp, {u1, 1.0f}, ageB, width, kind, fadeAgeB };
     m_vertices.push_back(aLeft);
     m_vertices.push_back(aRight);
     m_vertices.push_back(bLeft);
@@ -268,15 +295,15 @@ void TrajectoryRenderer::AddSparks(
             const float age = pointTimes[i] +
                 (pointTimes[i + 1] - pointTimes[i]) * tm;
             const float width = 0.012f + Hash01(seed + 5u) * 0.018f;
-            AddRibbonSegment(p0, p1, age, age, width, 1.0f, 0.0f, 0.5f);
-            AddRibbonSegment(p1, p2, age, age, width, 1.0f, 0.5f, 1.0f);
+            AddRibbonSegment(p0, p1, age, age, 0.0f, 0.0f, width, 1.0f, 0.0f, 0.5f);
+            AddRibbonSegment(p1, p2, age, age, 0.0f, 0.0f, width, 1.0f, 0.5f, 1.0f);
         }
     }
 }
 
-void TrajectoryRenderer::Draw(const std::vector<DirectX::XMFLOAT3>& points,const std::vector<float>& pointTimes,float lifeTime,float elapsedTime,Camera* camera,float brightness)
+void TrajectoryRenderer::Draw(const std::vector<DirectX::XMFLOAT3>& points,const std::vector<float>& pointTimes, const std::vector<float>& fadePointTimes, float lifeTime,float elapsedTime,Camera* camera,float brightness, float fadeDistance, float fadeWidth, bool useFade, float trailDistanceOffset)
 {
-    if (!camera || points.size() < 2 || points.size() != pointTimes.size()) return;
+    if (!camera || points.size() < 2 || points.size() != pointTimes.size() || points.size() != fadePointTimes.size()) return;
     if (!m_initialized)
     {
         if (m_attempted || !Init()) return;
@@ -285,16 +312,27 @@ void TrajectoryRenderer::Draw(const std::vector<DirectX::XMFLOAT3>& points,const
     m_vertices.clear();
     const size_t numSegments = points.size() - 1;
     const size_t firstSegment = numSegments > kMaxSegments ? numSegments - kMaxSegments : 0;
-    float distanceAlongTrail = 0.0f;
+    float distanceAlongTrail = trailDistanceOffset;
+
+    // ï`âÊëŒè€äOÇÃå√Ç¢ê¸ï™Ç‡ãóó£Ç…â¡éZ
+    for (size_t i = 0; i < firstSegment; ++i)
+    {
+        const float dx = points[i + 1].x - points[i].x;
+        const float dz = points[i + 1].z - points[i].z;
+
+        distanceAlongTrail += sqrtf(dx * dx + dz * dz);
+    }
+
 
     for (size_t i = firstSegment; i < numSegments; ++i)
     {
         const float dx = points[i + 1].x - points[i].x;
         const float dz = points[i + 1].z - points[i].z;
-        const float length = std::sqrt(dx * dx + dz * dz);
+        const float length = sqrtf(dx * dx + dz * dz);
         if (length < 0.0001f) continue;
         AddRibbonSegment(points[i], points[i + 1],
             pointTimes[i], pointTimes[i + 1],
+            fadePointTimes[i], fadePointTimes[i + 1],
             m_width*5, 0.0f,
             distanceAlongTrail, distanceAlongTrail + length);
         distanceAlongTrail += length;
@@ -318,6 +356,8 @@ void TrajectoryRenderer::Draw(const std::vector<DirectX::XMFLOAT3>& points,const
     PSConstants psConstants = {};
     psConstants.parameters = DirectX::XMFLOAT4(
         elapsedTime, lifeTime, brightness, m_sparkIntensity*brightness);
+    psConstants.fadeParameters = DirectX::XMFLOAT4(
+        fadeDistance, fadeWidth, useFade ? 1.0f : 0.0f, 0.0f);
     m_vs.WriteBuffer(0, &vsConstants);
     m_ps.WriteBuffer(0, &psConstants);
 
