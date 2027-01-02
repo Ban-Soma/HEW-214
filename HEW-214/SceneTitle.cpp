@@ -1,4 +1,5 @@
 ﻿#include "SceneTitle.h"
+#include "LightningRenderer.h"
 #include "Input.h"
 #include "DirectX.h"
 #include "Defines.h"
@@ -63,7 +64,6 @@ namespace
     constexpr float LogoAfterglow=0.28f;    // 雷の残光が消える時間
     constexpr float TitleExposure=1.05f;
     constexpr float BloomStrength=0.50f;
-    constexpr int SegmentCount=12;
 
     float Clamp01(float x) { return (std::max)(0.0f,(std::min)(1.0f,x)); }
     float Smooth(float x) {x=Clamp01(x);return x*x*(3.0f-2.0f*x);}
@@ -393,7 +393,6 @@ float4 main(VOut i):SV_TARGET
         {
             XMFLOAT4 timing; // 時刻、密度、画面比、前景フラグ
             XMFLOAT4 light; // 雷の強さ、位置、速度
-            XMFLOAT4 segments[SegmentCount];
         };
     public:
         bool Init()
@@ -409,7 +408,7 @@ VOut main(uint id:SV_VertexID)
             const char* p=R"HLSL(
 cbuffer Atmosphere:register(b0)
 {
-    float4 timing,light;float4 segments[12];
+    float4 timing,light;
 };
 struct VOut {float4 p:SV_POSITION;float2 uv:TEXCOORD0;};
 Texture2D noiseImage:register(t0);
@@ -428,10 +427,7 @@ float fbm(float2 p)
     }
     return v;
 }
-float distSeg(float2 p,float2 a,float2 b)
-{
-    float2 d=b-a;return length(p-a-d*saturate(dot(p-a,d)/max(dot(d,d),1e-7)));
-}
+
 float4 main(VOut i):SV_TARGET
 {
     float2 uv=i.uv;
@@ -459,14 +455,6 @@ float4 main(VOut i):SV_TARGET
     float3 color=float3(.004,.007,.011)+density*float3(.16,.19,.235);
     color*=1-smoothstep(.52,1.18,edge)*.52;
     color+=float3(.11,.31,.53)*nearFlash*(.21+.79*density);
-    [branch] if(light.x>.002)
-    {
-        float d=100;
-        [unroll] for(int k=0;k<12;++k)d=min(d,distSeg(p,segments[k].xy,segments[k].zw));
-        float core=exp(-d*d/0.000005);
-        float halo=exp(-d*d/0.00043);
-        color+=light.x*(core*float3(1.50,3.05,4.2)+halo*float3(.06,.23,.65));
-    }
     return float4(color,1);
 }
 )HLSL";
@@ -494,13 +482,11 @@ float4 main(VOut i):SV_TARGET
             ready=SUCCEEDED(noiseTexture.Create(DXGI_FORMAT_R8G8B8A8_UNORM,128,128,data.data()));
             return ready;
         }
-        void Draw(float time,float aspect,bool foreground,float flash,XMFLOAT2 strike,
-            const std::array<XMFLOAT4,SegmentCount>& lines)
+        void Draw(float time,float aspect,bool foreground,float flash,XMFLOAT2 strike)
         {
             if(!ready)return;
             Params p={};p.timing={time,SmokeDensity,aspect,foreground?1.0f:0.0f};
             p.light={flash,strike.x,strike.y,SmokeSpeed};
-            for(int i=0;i<SegmentCount;++i)p.segments[i]=lines[i];
             auto* context=GetContext();
             context->UpdateSubresource(cb.Get(),0,nullptr,&p,0,0);
             ID3D11Buffer* buffer=cb.Get();
@@ -593,7 +579,6 @@ float4 main(VOut i):SV_TARGET
             XMFLOAT4 viewport;   // 画面幅・高さ、描画モード、解像度倍率
             XMFLOAT4 tint;       // 文字色または雷の色・強さ
             XMFLOAT4 anim;       // 雷の先端、雷の末尾、文字の出現率、雷の移動フラグ
-            XMFLOAT4 lines[10];  // 正規化された雷の線分
         };
         void Draw(Params p,ID3D11ShaderResourceView* srv,bool additive)
         {
@@ -614,7 +599,7 @@ float4 main(VOut i):SV_TARGET
         bool Init()
         {
             const char* v=R"HLSL(
-cbuffer UI:register(b0){float4 bounds,viewport,tint,anim;float4 lines[10];};
+cbuffer UI:register(b0){float4 bounds,viewport,tint,anim;};
 struct Out{float4 p:SV_POSITION;float2 uv:TEXCOORD0;};
 Out main(uint id:SV_VertexID)
 {
@@ -625,13 +610,10 @@ Out main(uint id:SV_VertexID)
 }
 )HLSL";
             const char* p=R"HLSL(
-cbuffer UI:register(b0){float4 bounds,viewport,tint,anim;float4 lines[10];};
+cbuffer UI:register(b0){float4 bounds,viewport,tint,anim;};
 Texture2D image:register(t0);SamplerState samp:register(s0);
 struct Out{float4 p:SV_POSITION;float2 uv:TEXCOORD0;};
-float sd(float2 p,float2 a,float2 b)
-{
-    float2 ba=b-a;return length(p-a-ba*saturate(dot(p-a,ba)/max(dot(ba,ba),.0001)));
-}
+
 float4 main(Out i):SV_TARGET
 {
     if(viewport.z<.5)
@@ -642,19 +624,7 @@ float4 main(Out i):SV_TARGET
         float edge=(anim.z<.999)?exp(-abs(i.uv.x-anim.z)*65)*reveal:0;
         return float4(lerp(tint.rgb,float3(.48,.92,1),edge*.55),a*tint.a*reveal);
     }
-    float2 scale=bounds.zw/max(viewport.w,.001);
-    float2 p=i.uv*scale;
-    float d=1000;
-    [unroll]for(int j=0;j<10;++j)d=min(d,sd(p,lines[j].xy*scale,lines[j].zw*scale));
-    // 細い白い芯と青い光のにじみ。加算合成なので四角い板は出ない。
-    float core=exp(-d*d/1.1);
-    float halo=exp(-d*d/15.0);
-    float haze=exp(-d*d/67.0);
-    // ロゴ用だけ、放電の先端を進めて後ろを消す。メニュー雷は従来の固定形状。
-    float window=anim.w>.5?smoothstep(anim.y-.08,anim.y+.02,i.uv.x)
-        *(1-smoothstep(anim.x-.005,anim.x+.035,i.uv.x)):1;
-    float3 rgb=(core*float3(1,1,1)+halo*tint.rgb*.78+haze*tint.rgb*.13)*tint.a*window;
-    return float4(rgb,1);
+    return float4(0,0,0,0);
 }
 )HLSL";
             auto* d=GetDevice();if(!d)return false;
@@ -680,15 +650,7 @@ float4 main(Out i):SV_TARGET
             p.viewport={w,h,0,s};p.tint=color;p.anim={0,0,reveal,0};
             Draw(p,label.texture->GetResource(),false);
         }
-        void Lightning(float w,float h,float x,float y,float s,float length,float intensity,
-            const std::array<XMFLOAT4,10>& segments,float front=1,float tail=0,bool travelling=false)
-        {
-            if(intensity<=0)return;
-            Params p={};p.rect={x,y-28*s,length*s,56*s};p.viewport={w,h,1,s};
-            p.tint={.12f,.64f,1.0f,intensity};p.anim={front,tail,1,travelling?1.0f:0.0f};
-            for(int i=0;i<10;++i)p.lines[i]=segments[i];
-            Draw(p,nullptr,true);
-        }
+
     };
 
     // フォント描画の代替経路。標準描画が使えない場合にのみ使用。
@@ -730,6 +692,10 @@ struct SceneTitle::Presentation
     BloomEffect bloom;
     FontSystem font;
     TitleOverlay overlay;
+    LightningRenderer bolts;
+    bool boltsOK=false;
+    uint32_t menuSeed=0,logoSeed=0,backgroundSeed=0;
+    XMFLOAT2 backgroundStart={0,0};
     Rect2DRenderer rect;
     bool heroOK=false,airOK=false,fontOK=false,rectOK=false,bloomOK=false,overlayOK=false,nativeOK=false;
     UINT width=0,height=0;
@@ -738,7 +704,6 @@ struct SceneTitle::Presentation
     float gazeAge=0,gazeDuration=.35f,gazeWait=1.0f;
     float yaw=0,pitch=0,oldYaw=0,oldPitch=0,targetYaw=0,targetPitch=0;
     XMFLOAT2 strike={.65f,-.1f};
-    std::array<XMFLOAT4,SegmentCount> lines={};
     int selected=0,pendingAction=0,stickLatch=0;
     WORD oldButtons=0;
     float confirmAge=0;
@@ -746,19 +711,10 @@ struct SceneTitle::Presentation
     enum TextID{Title,Start,Exit,Controls,TextCount};
     std::array<Label,TextCount> labels;
     std::array<NativeLabel,TextCount> nativeLabels;
-    std::array<XMFLOAT4,10> menuBolt={};
-    std::array<XMFLOAT4,10> logoBolt={};
     float logoAge=0;
     void InitLogoBolt()
     {
-        // 入場時だけ線分を生成。画面全体ではなく、文字が出る範囲に限定。
-        std::array<XMFLOAT2,9> p={};
-        p[0]={.015f,.50f};
-        for(int i=1;i<8;++i)p[i]={.015f+.97f*i/8.0f,Rand(.28f,.72f)};
-        p[8]={.985f,.50f};
-        for(int i=0;i<8;++i)logoBolt[i]={p[i].x,p[i].y,p[i+1].x,p[i+1].y};
-        logoBolt[8]={p[2].x,p[2].y,p[2].x+.13f,.12f};
-        logoBolt[9]={p[5].x,p[5].y,p[5].x+.15f,.89f};
+        logoSeed=rng();
     }
     void AdvanceLogo(float dt,bool fadeFinished)
     {
@@ -775,13 +731,7 @@ struct SceneTitle::Presentation
     {
         uiFlashRow=selected;uiConfirmed=confirm;
         uiFlashAge=0;uiFlashDuration=confirm?MenuConfirmFlashTime:MenuMoveFlashTime;
-        std::array<XMFLOAT2,9> p={};
-        p[0]={.07f,.50f};
-        for(int i=1;i<8;++i)p[i]={.07f+.86f*i/8.0f,Rand(.30f,.70f)};
-        p[8]={.93f,.50f};
-        for(int i=0;i<8;++i)menuBolt[i]={p[i].x,p[i].y,p[i+1].x,p[i+1].y};
-        menuBolt[8]={p[3].x,p[3].y,p[3].x+.15f,.16f};
-        menuBolt[9]={p[5].x,p[5].y,p[5].x+.14f,.85f};
+        menuSeed=rng();
     }
 
     float TextWidth(int id,float s) const
@@ -807,25 +757,8 @@ struct SceneTitle::Presentation
         float aspect=height?float(width)/height:16.0f/9.0f;
         float side=Rand(0,1)>.5f?1.0f:-1.0f;
         strike={side*aspect*Rand(.30f,.44f),Rand(-.20f,.12f)};
-        XMFLOAT2 a={side*aspect*Rand(.42f,.55f),-.54f};
-        std::array<XMFLOAT2,9> points={};
-        points[0]=a;
-        // 主線を8本、枝を4本。一本の放電中は形状を変えない。
-        for(int i=1;i<=8;++i)
-        {
-            float k=float(i)/8;
-            points[i]={a.x+(strike.x-a.x)*k+side*Rand(-.07f,.07f),
-                a.y+(strike.y-a.y)*k+Rand(-.025f,.025f)};
-            lines[i-1]={points[i-1].x,points[i-1].y,points[i].x,points[i].y};
-        }
-        for(int j=0;j<2;++j)
-        {
-            XMFLOAT2 from=points[2+j*3];
-            XMFLOAT2 mid={from.x+side*Rand(.07f,.15f),from.y+Rand(.02f,.12f)};
-            XMFLOAT2 end={mid.x+side*Rand(.08f,.22f),mid.y+Rand(.04f,.15f)};
-            lines[8+j*2]={from.x,from.y,mid.x,mid.y};
-            lines[9+j*2]={mid.x,mid.y,end.x,end.y};
-        }
+        backgroundStart={side*aspect*Rand(.42f,.55f),-.54f};
+        backgroundSeed=rng();
         flashAge=0;untilFlash=Rand(FlashIntervalMin,FlashIntervalMax);
     }
 
@@ -845,6 +778,8 @@ struct SceneTitle::Presentation
         if(!airOK)OutputDebugStringA("Title: atmosphere shader unavailable.\n");
         rectOK=rect.Initialize(GetDevice());
         overlayOK=overlay.Init();
+        boltsOK=bolts.Init();
+        if(!boltsOK)OutputDebugStringA("Title: lightning shader unavailable.\n");
         InitLogoBolt();
         // 本体メニューは「Yu Gothic UI」の標準描画。タイトルはやや字間を広げた技術的な書体。
         nativeOK=overlayOK
@@ -975,17 +910,8 @@ struct SceneTitle::Presentation
         // 雷が先行し、少し遅れて同じ位置の文字が左から現れる。
         // 雷を先に描くことで、ロゴの文字はその上に重なる。
         const float age=logoAge-LogoDelay;
-        const float front=Clamp01(age/LogoStrikeTime);
         const float reveal=Clamp01((age-LogoRevealDelay)/LogoStrikeTime);
-        const float fade=1-Clamp01((age-LogoStrikeTime)/LogoAfterglow);
-        const float tail=front-.43f+.43f*Clamp01((age-LogoStrikeTime)/LogoAfterglow);
         const float logoWidth=TextWidth(Title,s);
-        if(overlayOK&&age>0&&fade>0&&logoWidth>0)
-        {
-            float intensity=1.25f*fade*Smooth(front*12);
-            overlay.Lightning(w,h,left-4*s,h*.09f,s,logoWidth/(std::max)(s,.001f),
-                intensity,logoBolt,front,tail,true);
-        }
         DrawText(Title,w,h,left-4*s,h*.09f,s,{.88f,.92f,.94f,1},reveal);
         Rect(left,h*.13f,(std::max)(0.0f,logoWidth-8*s)*reveal,1.5f*s,{.33f,.44f,.48f,.65f});
         for(int i=0;i<2;++i)
@@ -998,15 +924,6 @@ struct SceneTitle::Presentation
                 Rect(left+17*s,y+25*s,TextWidth(Start+i,s)*ConfirmProgress(),2*s,{.95f,.20f,.20f,1});
         }
         DrawText(Controls,w,h,left-4*s,h*.93f,s,{.61f,.69f,.73f,1});
-        if(overlayOK&&uiFlashAge<uiFlashDuration)
-        {
-            float k=1-Clamp01(uiFlashAge/uiFlashDuration);
-            // 決定のほうが少し長く、強い。顔や他のUIまで光らせない。
-            float strength=std::pow(k,.65f)*(uiConfirmed?1.3f:1.0f);
-            float x=left+15*s+TextWidth(Start+uiFlashRow,s)+12*s;
-            float y=h*(.74f+uiFlashRow*.071f);
-            overlay.Lightning(w,h,x,y,s,MenuBoltLength*(uiConfirmed?1.18f:1.0f),strength,menuBolt);
-        }
         if(pendingAction)Rect(0,0,w,h,{0,0,0,ConfirmProgress()*ConfirmProgress()});
         // 次に呼ばれるFadeBlackの描画ステートを元に戻しておく。
         Sprite::SetVertexShader(nullptr);Sprite::SetPixelShader(nullptr);
@@ -1014,6 +931,45 @@ struct SceneTitle::Presentation
         Sprite::SetColor({1,1,1,1});Sprite::SetTexture(nullptr);
         SetDepthTest(DEPTH_DISABLE);SetBlendMode(BLEND_ALPHA);
         SetCullingMode(D3D11_CULL_NONE);SetSamplerState(SAMPLER_LINEAR);
+    }
+    // 同じLightningRendererをピクセル座標でも利用。HDRシーン内で先に合成する。
+    void DrawBolts(bool background)
+    {
+        if(!boltsOK)return;
+        const float w=float(width),h=float(height),s=(std::min)(w/1920.f,h/1080.f);
+        const XMFLOAT3 eye={w*.5f,h*.5f,-100000.f};
+        const XMFLOAT3 tint={.12f,.55f,1.f};
+        if(background)
+        {
+            const float f=Flash();
+            if(f>.002f)
+            {
+                auto convert=[&](XMFLOAT2 p){return XMFLOAT3{w*.5f+p.x*h,h*.5f+p.y*h,.5f};};
+                bolts.AddBolt(convert(backgroundStart),convert(strike),eye,backgroundSeed,32,
+                    39*s,4.5f*s,1.55f*f,tint,4,1,0,true,int(flashAge*24));
+            }
+        }
+        else
+        {
+            const float left=w*.065f,age=logoAge-LogoDelay;
+            const float front=Clamp01(age/LogoStrikeTime);
+            const float fade=1-Clamp01((age-LogoStrikeTime)/LogoAfterglow);
+            const float tail=(std::max)(0.f,front-.43f+.43f*Clamp01((age-LogoStrikeTime)/LogoAfterglow));
+            float length=TextWidth(Title,s);
+            if(age>0&&fade>0&&length>0)
+                bolts.AddBolt({left-4*s,h*.09f,.5f},{left-4*s+length,h*.09f,.5f},
+                    eye,logoSeed,32,12*s,3.2f*s,1.45f*fade,tint,3,front,tail,true,int(age*20));
+            if(uiFlashAge<uiFlashDuration)
+            {
+                float k=1-Clamp01(uiFlashAge/uiFlashDuration);
+                float x=left+15*s+TextWidth(Start+uiFlashRow,s)+12*s;
+                float y=h*(.74f+uiFlashRow*.071f);
+                bolts.AddBolt({x,y,.5f},{x+MenuBoltLength*s*(uiConfirmed?1.18f:1.f),y,.5f},
+                    eye,menuSeed,16,8*s,2.6f*s,std::pow(k,.65f)*(uiConfirmed?1.55f:1.1f),
+                    tint,2,1,0,true,int(uiFlashAge*24));
+            }
+        }
+        bolts.Flush(Matrix(XMMatrixIdentity()),Matrix(XMMatrixOrthographicOffCenterLH(0,w,h,0,0,1)),false);
     }
     void Draw()
     {
@@ -1027,10 +983,12 @@ struct SceneTitle::Presentation
         GetContext()->ClearRenderTargetView(hdr?bloom.GetSceneRTV():rtv->GetView(),bg);
         GetContext()->ClearDepthStencilView(dsv->GetView(),D3D11_CLEAR_DEPTH,1,0);
         float aspect=float(width)/height,f=Flash();
-        if(airOK)air.Draw(time,aspect,false,f,strike,lines);
+        if(airOK)air.Draw(time,aspect,false,f,strike);
+        DrawBolts(true);
         SetDepthTest(DEPTH_ENABLE);SetBlendMode(BLEND_NONE);SetCullingMode(D3D11_CULL_NONE);SetSamplerState(SAMPLER_ANISOTROPIC);
         if(heroOK)hero.Draw(shot,yaw,pitch,f,strike.x>0?-1.0f:1.0f);
-        if(airOK)air.Draw(time,aspect,true,f,strike,lines);
+        if(airOK)air.Draw(time,aspect,true,f,strike);
+        DrawBolts(false);
         if(hdr)bloom.EndScene(rtv->GetView());
         SetRenderTargets(1,&rtv,dsv);
         DrawUI();

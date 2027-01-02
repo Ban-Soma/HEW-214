@@ -1,4 +1,5 @@
 #include "LightningArc.h"
+#include "ElectricBoltStyle.h"
 #include <algorithm>
 #include <cmath>
 #include <random>
@@ -14,7 +15,7 @@ void LightningArc::Start(const XMFLOAT3& start, const XMFLOAT3& end,
     m_settings.lifetime = (std::max)(0.001f, settings.lifetime);
     m_settings.width = (std::max)(0.0001f, settings.width);
     m_settings.jitter = (std::max)(0.0f, settings.jitter);
-    m_settings.refreshInterval = (std::max)(0.0f, settings.refreshInterval);
+    m_settings.refreshInterval = settings.refreshInterval>0.f ? (std::max)(1.f/18.f,settings.refreshInterval) : 0.f;
     m_settings.branchProbability = (std::max)(0.0f, (std::min)(settings.branchProbability, 1.0f));
     m_settings.branchLength = (std::max)(0.0f, settings.branchLength);
     m_settings.maxBranches = (std::max)(0, (std::min)(settings.maxBranches, 32));
@@ -29,82 +30,31 @@ void LightningArc::Start(const XMFLOAT3& start, const XMFLOAT3& end,
 
 void LightningArc::RegenerateShape()
 {
-    m_points.clear();
-    m_branches.clear();
-    const int segments = m_settings.segments;
-    m_points.reserve(static_cast<size_t>(segments) + 1);
-    XMVECTOR a = XMLoadFloat3(&m_start);
-    XMVECTOR b = XMLoadFloat3(&m_end);
-    XMVECTOR axis = XMVectorSubtract(b, a);
-    const float length = XMVectorGetX(XMVector3Length(axis));
-    if (length < 0.0001f)
+    using namespace ElectricBoltStyle;
+    const auto axis=Unit(Sub(m_end,m_start));
+    auto side=Unit(Cross(axis,{0,1,0}));
+    if(Len(side)<.01f)side=Unit(Cross(axis,{1,0,0}));
+    if(Len(axis)<.01f){m_points.clear();m_branches.clear();return;}
+    XMFLOAT3 p[65];
+    const uint32_t seed=m_random();
+    int n=ElectricBoltStyle::Path(p,m_start,m_end,side,m_settings.jitter,m_settings.segments,seed);
+    m_points.assign(p,p+n+1);
+    int used=0;
+    const int maxBranches=(std::min)(m_settings.maxBranches,4);
+    if(m_settings.branchLength>0)
+    for(int i=1;i<n&&used<maxBranches;++i)
     {
-        m_points.push_back(m_start);
-        m_points.push_back(m_end);
-        return;
+        uint32_t k=seed+uint32_t(i)*371u;
+        if(Rnd(k)>m_settings.branchProbability)continue;
+        float sign=Rnd(k+1)>.5f?1.f:-1.f;
+        float length=m_settings.branchLength*(.6f+.7f*Rnd(k+2));
+        auto dir=Unit(Add(Mul(axis,.65f),Add(Mul(side,sign),Mul(Cross(axis,side),Signed(k+3)*.6f))));
+        XMFLOAT3 twig[65];
+        int sub=ElectricBoltStyle::Path(twig,p[i],Add(p[i],Mul(dir,length)),side,length*.23f,4,k);
+        if(used>=int(m_branches.size()))m_branches.emplace_back();
+        m_branches[used++].assign(twig,twig+sub+1);
     }
-    axis = XMVectorScale(axis, 1.0f / length);
-    XMVECTOR ref = std::abs(XMVectorGetY(axis)) < 0.9f
-        ? XMVectorSet(0, 1, 0, 0) : XMVectorSet(1, 0, 0, 0);
-    XMVECTOR side1 = XMVector3Normalize(XMVector3Cross(axis, ref));
-    XMVECTOR side2 = XMVector3Normalize(XMVector3Cross(axis, side1));
-    std::uniform_real_distribution<float> rnd(-1.0f, 1.0f);
-    std::uniform_real_distribution<float> chance(0.0f, 1.0f);
-
-    for (int i = 0; i <= segments; ++i)
-    {
-        float t = static_cast<float>(i) / segments;
-        XMVECTOR p = XMVectorLerp(a, b, t);
-        if (i > 0 && i < segments)
-        {
-            float amount = m_settings.jitter * std::sin(t * XM_PI);
-            p = XMVectorAdd(p, XMVectorScale(side1, rnd(m_random) * amount));
-            p = XMVectorAdd(p, XMVectorScale(side2, rnd(m_random) * amount));
-        }
-        XMFLOAT3 result;
-        XMStoreFloat3(&result, p);
-        m_points.push_back(result);
-    }
-
-    if (m_settings.branchLength <= 0 || m_settings.maxBranches == 0)
-        return;
-
-    for (int i = 1; i < segments &&
-        static_cast<int>(m_branches.size()) < m_settings.maxBranches; ++i)
-    {
-        if (chance(m_random) > m_settings.branchProbability)
-            continue;
-
-        XMVECTOR start = XMLoadFloat3(&m_points[i]);
-        XMVECTOR dir = XMVectorAdd(
-            XMVectorScale(axis, 0.25f),
-            XMVectorAdd(XMVectorScale(side1, rnd(m_random)),
-                XMVectorScale(side2, rnd(m_random))));
-        float dirLen = XMVectorGetX(XMVector3Length(dir));
-        if (dirLen < 0.001f) dir = side1;
-        dir = XMVector3Normalize(dir);
-        float branchLen = m_settings.branchLength * (0.45f + chance(m_random) * 0.75f);
-
-        const int branchSegments = 3;
-        std::vector<XMFLOAT3> branch;
-        branch.reserve(branchSegments + 1);
-        branch.push_back(m_points[i]);
-        for (int j = 1; j <= branchSegments; ++j)
-        {
-            float t = static_cast<float>(j) / branchSegments;
-            XMVECTOR point = XMVectorAdd(start, XMVectorScale(dir, branchLen * t));
-            if (j < branchSegments)
-            {
-                float deviation = branchLen * 0.18f * std::sin(t * XM_PI);
-                point = XMVectorAdd(point, XMVectorScale(side1, rnd(m_random) * deviation));
-                point = XMVectorAdd(point, XMVectorScale(side2, rnd(m_random) * deviation));
-            }
-            XMFLOAT3 out;
-            XMStoreFloat3(&out, point);
-            branch.push_back(out);
-        }
-        m_branches.push_back(std::move(branch));
-    }
+    m_branches.resize(used);
 }
 
 void LightningArc::Update(float dt)

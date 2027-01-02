@@ -734,6 +734,9 @@
     <ClInclude Include="ElectricVisual.h">
       <Filter>ヘッダー ファイル\Shockwave</Filter>
     </ClInclude>
+    <ClInclude Include="ElectricBoltStyle.h">
+      <Filter>ヘッダー ファイル\Lightning</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="ShockwavePS.hlsl">

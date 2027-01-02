@@ -1,4 +1,5 @@
 #include "TrajectoryRenderer.h"
+#include "ElectricBoltStyle.h"
 #include "Camera.h"
 #include "DirectX.h"
 #include <algorithm>
@@ -76,7 +77,7 @@ VS_OUT main(VS_IN vin)
 }
 )HLSL";
 
-    const char* kTrailPS = R"HLSL(
+    const char* kTrailPS = ELECTRIC_BOLT_PROFILE R"HLSL(
 struct PS_IN
 {
     float4 position : SV_POSITION;
@@ -110,24 +111,13 @@ float4 main(PS_IN pin) : SV_TARGET0
     }
     if (pin.kind < 1.5f)
     {
-        float edge = 1.0f-smoothstep(0.15f,1.0f,abs(y));
-        float3 color = float3(0.30f,1.2f,2.65f)*(0.75f+0.5f*pending);
-        return float4(color, edge*life*saturate(parameters.w));
+        float3 color=ElectricRadiance(y,u, fmod(floor(t*12.0),8.0),float3(.12,.55,1));
+        return float4(color*(.80+.35*pending),life*saturate(parameters.w));
     }
-    // Stationary, narrow hot core and a soft blue envelope.
-    // A round-looking cross section is shaded on the camera-facing sheet.
-    float r = abs(y);
-    float field = 1.0f-smoothstep(0.08f,1.0f,r);
-    float shoulder = 1.0f-smoothstep(0.10f,0.52f,r);
-    float core = 1.0f-smoothstep(0.035f,0.22f,r);
-    float3 color = float3(0.035f,0.24f,0.96f)*field
-        + float3(0.12f,0.62f,1.45f)*shoulder
-        + float3(1.45f,2.25f,3.0f)*core;
-    // Brief energy packets are a brightness accent, not a moving wavy mesh.
-    float surge = 1.0f + 0.20f*charge
-        + pending*(0.50f+0.25f*charge);
-    float alpha = saturate((field*0.24f + shoulder*0.30f + core*0.78f)*life);
-    return float4(color*pulse*surge,alpha);
+    // Same emissive profile as free bolts, but the centerline never wobbles.
+    float3 color=ElectricRadiance(y,u*.12, fmod(floor(t*12.0),8.0),float3(.12,.55,1));
+    float surge=1.0+0.18*charge+pending*(0.5+0.20*charge);
+    return float4(color*pulse*surge,life);
 }
 )HLSL";
 
@@ -348,7 +338,7 @@ void TrajectoryRenderer::AddSparks(
 
             const float age = pointTimes[i] +
                 (pointTimes[i + 1] - pointTimes[i]) * tm;
-            const float width = 0.030f + Hash01(seed + 5u) * 0.035f;
+            const float width = 0.09f + Hash01(seed + 5u) * 0.07f;
             AddRibbonSegment(p0, p1, age, age, width, 1.0f, 0.0f, 0.5f);
             AddRibbonSegment(p1, p2, age, age, width, 1.0f, 0.5f, 1.0f);
         }
