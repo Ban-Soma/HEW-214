@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include <Windows.h>
 #include <cri_adx2le.h>
@@ -29,7 +29,13 @@ private:
     bool m_criInitialized = false;
     bool m_acfRegistered = false;
 
-    CriAtomExVoicePoolHn m_voicePool = nullptr;
+    void FinalizeSoundScopes();
+
+    // BGMとSEで発音枠と再生数制限を共有しない。
+    CriAtomExVoicePoolHn m_bgmVoicePool = nullptr;
+    CriAtomExVoicePoolHn m_seVoicePool = nullptr;
+    CriAtomExSoundObjectHn m_bgmScope = nullptr;
+    CriAtomExSoundObjectHn m_seScope = nullptr;
     CriAtomExAcbHn m_bgmAcb = nullptr;
     CriAtomExAcbHn m_seAcb = nullptr;
     CriAtomExPlayerHn m_bgmPlayer = nullptr;

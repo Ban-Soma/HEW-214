@@ -1,20 +1,19 @@
-#pragma once
+ï»¿#pragma once
 #include "Scene.h"
-#include "Texture.h"
+#include <memory>
 
-class SceneTitle:public Scene {
-private:
-	Texture* m_pLogo;//ƒ^ƒCƒgƒ‹‰æ–Ê‚É•\¦‚·‚é‰æ‘œ
-
+// ã‚¿ã‚¤ãƒˆãƒ«ã‚·ãƒ¼ãƒ³ã€‚3DèƒŒæ™¯ã¨ãƒ¡ãƒ‹ãƒ¥ãƒ¼ã‚’ç®¡ç†ã™ã‚‹ã€‚
+class SceneTitle : public Scene
+{
 public:
-	SceneTitle();
-	~SceneTitle();
-	//XVˆ—
-	void Update() final;
-	//•`‰æˆ—
-	void Draw() final;
-
+    SceneTitle();
+    ~SceneTitle() override;
+    void Update() final;
+    void Draw() final;
 
 private:
-	bool m_IsKeyPut; //ƒL[‚ª‰Ÿ‚³‚ê‚Ä‚¢‚È‚¢
+    // æç”»ãƒ»æ¼”å‡ºãƒ»å…¥åŠ›ã®å®Ÿè£…ã‚’ cpp å†…éƒ¨ã«ã¾ã¨ã‚ã‚‹ã€‚
+    struct Presentation;
+    std::unique_ptr<Presentation> m_presentation;
+    bool m_committed = false; // æ±ºå®šå¾Œã®äºŒé‡å…¥åŠ›ã‚’é˜²ã
 };

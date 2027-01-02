@@ -10,8 +10,7 @@
 #include <wrl/client.h>
 #include <d3d11.h>
 
-// Background refraction for the active DirectX11 render target.
-// Effekseer owns the callback after SetDistortingCallback().
+
 namespace
 {
 constexpr bool ENABLE_EFFEKSEER_DISTORTION = false;
@@ -30,7 +29,7 @@ public:
         if (!ENABLE_EFFEKSEER_DISTORTION || !renderer)
             return false;
 
-        // Multiple distortion batches share one capture per manager Draw().
+ 
         if (m_attempted)
             return m_captured;
         m_attempted = true;
@@ -42,8 +41,6 @@ public:
         if (!context || !device)
             return Fail();
 
-        // Read whichever target is active (HDR scene, or the fallback backbuffer).
-        // Never feed the currently writable RTV directly to a pixel shader.
         Microsoft::WRL::ComPtr<ID3D11RenderTargetView> rtv;
         context->OMGetRenderTargets(1, rtv.GetAddressOf(), nullptr);
         if (!rtv)
@@ -81,11 +78,10 @@ public:
         }
         else
         {
-            // GPU-to-GPU copy; no staging resource, Map(), or CPU readback.
+
             context->CopyResource(m_copy.Get(), source.Get());
         }
 
-        // This is a separate SRV, not the active scene RTV.
         renderer->SetBackground(m_background);
         m_captured = true;
         if (!m_reportedSuccess)
