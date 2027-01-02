@@ -196,16 +196,22 @@ void Player::Draw()
 		{
 			m_pModel->SetGlobalBones();
 		}
-		//メッシュ別にモデルを表示
+
 		for (int i = 0; i < m_pModel->GetMeshNum(); ++i)
 		{
-			//モデルのメッシュを取得
 			const Model::Mesh* mesh = m_pModel->GetMesh(i);
-			//メッシュに割り当てられるマテリアルを取得
-			Model::Material material = *m_pModel->GetMaterial(mesh->materialID);
-			//シェーダーにマテリアルを設定
+
+			Model::Material material =
+				*m_pModel->GetMaterial(mesh->materialID);
+
 			ShaderList::SetMaterial(material);
-			//モデルの描画(内部的に一括で行っていた描画処理を、メッシュごとの描画処理に変更)
+
+			// メッシュごとのボーン行列をGPUへ転送
+			if (!m_pModel->UsesGlobalBones())
+			{
+				m_pModel->SetMeshBones(i);
+			}
+
 			m_pModel->Draw(i);
 		}
 	}
@@ -1405,7 +1411,7 @@ bool Player::LoadFbx(const char* file)
 		return false;
 	}
 	m_idleAnime = m_pModel->AddAnimation("Assets/Animation/hero_idle.fbx");
-	m_dashAnime = m_pModel->AddAnimation("Assets/Animation/hero_dash.fbx");
+	m_dashAnime = m_pModel->AddAnimation("Assets/Animation/hero_walk.fbx");
 	if (m_idleAnime != Model::ANIME_NONE)
 	{
 		m_pModel->Play(m_idleAnime, true);

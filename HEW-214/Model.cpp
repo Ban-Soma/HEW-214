@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <chrono>
 #include <array>
+#include <set>
 #ifdef _DEBUG
 #include "Geometory.h"
 #endif
@@ -604,6 +605,83 @@ Model::AnimeNo Model::AddAnimation(const char* file)
 		}
 
 		++ channelIt;
+	}
+	// 有効なアニメーションを持つノードを記録
+	std::vector<bool> hasChannel(m_nodes.size(), false);
+
+	for (const auto& channel : anime.channels)
+	{
+		if (channel.index != INDEX_NONE &&
+			!channel.timeline.empty())
+		{
+			hasChannel[channel.index] = true;
+		}
+	}
+
+	// アニメーションキーを持たないノードの姿勢を補完
+	for (size_t i = 0; i < m_nodes.size(); ++i)
+	{
+		// 既にアニメーションがある場合は変更しない
+		if (hasChannel[i])
+			continue;
+
+		// ルートノードは除外
+		if (m_nodes[i].parent == INDEX_NONE)
+			continue;
+
+		// アニメーションFBXから同名ノードを検索
+		aiString nodeName;
+		nodeName.Set(m_nodes[i].name);
+
+		const aiNode* animNode =
+			pScene->mRootNode->FindNode(nodeName);
+
+		if (!animNode || !animNode->mParent)
+			continue;
+
+		// 同じ階層のノードであることを確認
+		if (m_nodes[m_nodes[i].parent].name !=
+			animNode->mParent->mName.C_Str())
+			continue;
+
+		// メッシュノードは対象外
+		if (animNode->mNumMeshes > 0)
+			continue;
+
+		// アニメーションFBX内の固定姿勢を取得
+		DirectX::XMMATRIX local =
+			GetMatrixFromAssimpMatrix(
+				animNode->mTransformation);
+
+		DirectX::XMVECTOR scale;
+		DirectX::XMVECTOR rotation;
+		DirectX::XMVECTOR position;
+
+		// 行列を位置・回転・拡縮に分解
+		if (!DirectX::XMMatrixDecompose(
+			&scale, &rotation, &position, local))
+		{
+			continue;
+		}
+
+		Transform transform{};
+
+		DirectX::XMStoreFloat3(
+			&transform.translate, position);
+
+		DirectX::XMStoreFloat4(
+			&transform.quaternion, rotation);
+
+		DirectX::XMStoreFloat3(
+			&transform.scale, scale);
+
+		// 固定姿勢を0秒のキーフレームとして登録
+		Channel channel{};
+		channel.index = static_cast<NodeIndex>(i);
+
+		channel.timeline.insert(Key(0.0f, transform));
+
+		anime.channels.push_back(channel);
 	}
 
 	// アニメ番号を返す
